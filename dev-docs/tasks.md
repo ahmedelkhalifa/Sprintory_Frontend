@@ -77,7 +77,8 @@ first.)
 
 - `type`: `CREATED`, `FIELD_CHANGED`, `COMMENT_DELETED`, `SUBTASK_ADDED` / `SUBTASK_REMOVED` (on the parent, value =
   "KEY title"), `ATTACHMENT_ADDED` / `ATTACHMENT_REMOVED` (value = the file name, see [attachments.md](attachments.md)),
-  `RESTORED`. `field`: `TITLE`, `TYPE`, `PRIORITY`, `STATUS` (column names), `ASSIGNEE` (names),
+  `TIME_ENTRY_ADDED` / `TIME_ENTRY_CHANGED` / `TIME_ENTRY_DELETED` (value = "1h 30m on 2026-11-28", never the note,
+  see [time-logging.md](time-logging.md)), `RESTORED`. `field`: `TITLE`, `TYPE`, `PRIORITY`, `STATUS` (column names), `ASSIGNEE` (names),
   `ESTIMATE`, `ESTIMATE_MINUTES`, `LABELS`, `DESCRIPTION` (no values). Values and `actor.name` are snapshots from
   the time; enums come as stored. A subtask has its own feed.
 - `historyLine` in [utils/task.js](../src/utils/task.js) turns an entry into words (null = "None", unknown types
