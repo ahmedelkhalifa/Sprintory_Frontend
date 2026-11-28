@@ -2,6 +2,7 @@ import { PERMISSIONS } from "../constants/projects.js";
 import { can, projectPath } from "./project.js";
 import { dependencyHistoryLine } from "./dependency.js";
 import { formatMinutes } from "./format.js";
+import { timeHistoryValue } from "./timeLog.js";
 
 // the full task page (built separately); the drawer links to it
 export const taskPath = (workspace, project, taskId) => `${projectPath(workspace, project)}/tasks/${taskId}`;
@@ -298,6 +299,14 @@ export const historyLine = (entry, { subtask = false } = {}) => {
     case "DEPENDENCY_ADDED":
     case "DEPENDENCY_REMOVED":
       return dependencyHistoryLine(entry);
+    // someone's logged time (backend time-logging-docs §5), "1h 30m on 2026-11-28": only words, never a link, since
+    // entries are private to their author; refId is the entry, not a task
+    case "TIME_ENTRY_ADDED":
+      return { text: `logged ${timeHistoryValue(newValue) || "time"}` };
+    case "TIME_ENTRY_CHANGED":
+      return { text: "changed logged time", from: timeHistoryValue(oldValue), to: timeHistoryValue(newValue), kind: "values" };
+    case "TIME_ENTRY_DELETED":
+      return { text: `deleted logged time ${timeHistoryValue(oldValue)}`.trim() };
     case "FIELD_CHANGED":
       break;
     default:
