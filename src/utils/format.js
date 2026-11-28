@@ -15,6 +15,16 @@ export const formatDate = (date) => {
   });
 };
 
+// minutes the way people read them: 90 → "1h 30m", 45 → "45m", 120 → "2h", 0 → "0m"; "" for none
+export const formatMinutes = (minutes) => {
+  if (minutes == null || minutes === "") return "";
+  const total = Math.round(Number(minutes));
+  const hours = Math.floor(total / 60);
+  const rest = total % 60;
+  if (!hours) return `${rest}m`;
+  return rest ? `${hours}h ${rest}m` : `${hours}h`;
+};
+
 const UNITS = [
   [60 * 60 * 24, "day"],
   [60 * 60, "hour"],

@@ -1,6 +1,7 @@
 import { PERMISSIONS } from "../constants/projects.js";
 import { can, projectPath } from "./project.js";
 import { dependencyHistoryLine } from "./dependency.js";
+import { formatMinutes } from "./format.js";
 
 // the full task page (built separately); the drawer links to it
 export const taskPath = (workspace, project, taskId) => `${projectPath(workspace, project)}/tasks/${taskId}`;
@@ -201,15 +202,8 @@ export const subtaskChanges = (subtask, values) => {
   return changes;
 };
 
-// a time estimate in minutes the way people read it: 90 → "1h 30m", 45 → "45m", 120 → "2h"; "" for none
-export const formatMinutes = (minutes) => {
-  if (minutes == null || minutes === "") return "";
-  const total = Math.round(Number(minutes));
-  const hours = Math.floor(total / 60);
-  const rest = total % 60;
-  if (!hours) return `${rest}m`;
-  return rest ? `${hours}h ${rest}m` : `${hours}h`;
-};
+// a time estimate in minutes the way people read it (it lives in format.js, next to the other formats)
+export { formatMinutes };
 
 // a parent's "3 / 5 done" from its response (the backend counts subtasks in Done-category columns)
 export const subtaskProgress = (task) => {
