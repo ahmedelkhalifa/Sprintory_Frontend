@@ -35,6 +35,7 @@ import { isRichTextError, richTextValue } from "../../utils/richText";
 import { TASK_TITLE_MAX, validateTask } from "../../utils/validation";
 import { useLatched } from "../../hooks/useLatched";
 import TaskMilestoneField from "../milestones/TaskMilestoneField";
+import TaskTimeSummary from "../timelog/TaskTimeSummary";
 
 // a label above a field that isn't a FormField (the pickers)
 const Field = ({ id, label, children }) => (
@@ -154,6 +155,10 @@ const TaskForm = ({ project, task, columns, members, labels, canEdit, onClose, o
               writable={canEdit}
               onUpdated={(updated) => onChanged(updated)}
           />
+        </Field>
+        {/* saved on its own (its own window), not with the form's Save */}
+        <Field id="task-time" label="Time tracking">
+          <TaskTimeSummary id="task-time" task={task} />
         </Field>
 
         <Field id="task-labels" label="Labels">

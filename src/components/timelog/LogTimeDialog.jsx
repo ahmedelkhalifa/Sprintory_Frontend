@@ -34,6 +34,8 @@ const LogTimeDialog = ({ open = true, task, entry = null, onClose, onSaved, onSt
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    // React passes a submit up through the portal: in the task drawer it would also save the drawer's own form
+    e.stopPropagation();
     if (submit.submitting) return;
     const found = validateTimeEntry(values, today);
     setErrors(found);
