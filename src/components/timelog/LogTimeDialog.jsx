@@ -7,7 +7,7 @@ import { TIME_ERROR_MESSAGES } from "../../constants/timeLog";
 import { errorCode } from "../../utils/apiError";
 import { formatMinutes } from "../../utils/format";
 import { TIME_NOTE_MAX, localIsoDate, parseDuration, timeEntryRequest, timeEntryValues } from "../../utils/timeLog";
-import { timeEntryFieldErrors, validateTimeEntry } from "../../utils/validation";
+import { validateTimeEntry } from "../../utils/validation";
 
 // refusals after which the caller's list or buttons are out of date (the entry is gone, the project became read-only,
 // the caller lost the permission): it loads again behind the window, which keeps the message and the typed values
@@ -16,9 +16,9 @@ const STALE_CODES = ["RESOURCE_NOT_FOUND", "CONFLICT", "WORKSPACE_ARCHIVED", "AC
 // The one "Log time" window (backend time-logging-docs §4), for the task page, a subtask's page, the task drawer and a
 // backlog row: how long (typed, "1h 30m"), which day (today by default, never later) and an optional plain note.
 // `entry` = an own entry to edit (PUT replaces every field), null to log new time (POST). `task` is { id, key, title,
-// parentTaskId }. Checked here first; then the backend's answer: field errors go under the fields, anything else (the
-// daily 24h limit, a read-only project) shows above the buttons, and what was typed stays. `onSaved(entry)` after a
-// save, `onStale()` after a refusal that means the caller should load again.
+// parentTaskId }. Checked here first (validateTimeEntry), under each field; the backend's refusals (the daily 24h
+// limit, a rule it checks again, a read-only project) are one message, shown above the buttons, and what was typed
+// stays. `onSaved(entry)` after a save, `onStale()` after a refusal that means the caller should load again.
 const LogTimeDialog = ({ open = true, task, entry = null, onClose, onSaved, onStale }) => {
   // the user's own day, fixed while the window is open (one left open past midnight still offers the day it showed)
   const [today] = useState(() => localIsoDate());
@@ -49,13 +49,7 @@ const LogTimeDialog = ({ open = true, task, entry = null, onClose, onSaved, onSt
       onSaved(result);
       return;
     }
-    const code = errorCode(error);
-    if (code === "VALIDATION_ERROR" && error.response.data?.fieldErrors) {
-      setErrors(timeEntryFieldErrors(error.response.data.fieldErrors));
-      submit.clearError();
-    } else if (STALE_CODES.includes(code)) {
-      onStale?.();
-    }
+    if (STALE_CODES.includes(errorCode(error))) onStale?.();
   };
 
   // what the typed time means, once it reads as one ("1.5h" → "That's 1h 30m")

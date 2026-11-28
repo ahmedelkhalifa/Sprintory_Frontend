@@ -11,7 +11,7 @@ import {
 } from "../src/utils/timeLog.js";
 import { formatMinutes } from "../src/utils/format.js";
 import { formatMinutes as formatMinutesFromTask } from "../src/utils/task.js";
-import { timeEntryFieldErrors, validateTimeEntry } from "../src/utils/validation.js";
+import { validateTimeEntry } from "../src/utils/validation.js";
 
 test("parseDuration reads the backend doc's formats as minutes", () => {
   assert.equal(parseDuration("1h 30m"), 90);
@@ -93,14 +93,6 @@ test("validateTimeEntry checks the duration, the day and the note", () => {
 
   assert.equal(validateTimeEntry({ ...ok, note: "x".repeat(500) }, today).note, undefined);
   assert.equal(validateTimeEntry({ ...ok, note: "x".repeat(501) }, today).note, "Use at most 500 characters");
-});
-
-test("timeEntryFieldErrors puts the backend's fields on the window's, with our texts", () => {
-  assert.deepEqual(timeEntryFieldErrors({ minutes: "must be less than or equal to 1440", note: "size must be..." }), {
-    duration: "One entry is 1 minute to 24h",
-    note: "Use at most 500 characters",
-  });
-  assert.deepEqual(timeEntryFieldErrors(undefined), {});
 });
 
 test("timeTotals gives the total and, with subtask time, the breakdown", () => {

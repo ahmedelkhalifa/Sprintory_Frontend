@@ -186,7 +186,8 @@ const isIsoDate = (value) =>
   /^\d{4}-\d{2}-\d{2}$/.test(value) && new Date(`${value}T00:00:00Z`).toISOString().startsWith(value);
 
 // logging time (backend time-logging-docs §1, §3): a duration of 1 minute to 24h, a work day that isn't after
-// `today` (the user's own, localIsoDate) and a note of at most 500 characters. The daily 24h total is the backend's
+// `today` (the user's own, localIsoDate) and a note of at most 500 characters. The daily 24h total is the backend's.
+// The backend checks the same rules again, answering one INVALID_TIME_ENTRY message (no fieldErrors)
 export const validateTimeEntry = (values, today) => {
   const workDate = values.workDate ?? "";
   return onlyErrors({
@@ -200,16 +201,6 @@ export const validateTimeEntry = (values, today) => {
           : "",
     note: (values.note ?? "").trim().length > TIME_NOTE_MAX ? `Use at most ${TIME_NOTE_MAX} characters` : "",
   });
-};
-
-// the backend's fieldErrors for a time entry on the window's fields (its `minutes` is our `duration`), with our texts
-export const timeEntryFieldErrors = (fieldErrors) => {
-  const { minutes, ...rest } = fieldErrorsAs(fieldErrors, {
-    minutes: "One entry is 1 minute to 24h",
-    workDate: "Enter a valid date",
-    note: `Use at most ${TIME_NOTE_MAX} characters`,
-  });
-  return onlyErrors({ ...rest, ...(minutes && { duration: minutes }) });
 };
 
 const attachmentsError = (files) => {
