@@ -11,7 +11,8 @@ import { timeTotals } from "../../utils/timeLog";
 
 // The task drawer's short version of the Time tracking panel: the logged total and Log time (the Board's cards are
 // drag handles with no menu, so this is the Board's way in). The own entries are on the task's full page.
-// `id` goes on the Log time button, for the drawer's label.
+// `id` goes on the wrapper, not the button: a <label> pointing at a button would rename it ("Time tracking" instead of
+// "Log time") for screen readers.
 const TaskTimeSummary = ({ id, task }) => {
   const state = useAsync((signal) => getTimeSummary(task.id, signal), [task.id], {
     fallback: "Couldn't load the logged time.",
@@ -25,7 +26,7 @@ const TaskTimeSummary = ({ id, task }) => {
   const totals = timeTotals(summary);
 
   return (
-    <Box sx={{ display: "flex", alignItems: "center", gap: 1, minHeight: 32 }}>
+    <Box id={id} sx={{ display: "flex", alignItems: "center", gap: 1, minHeight: 32 }}>
       <Box sx={{ flexGrow: 1, minWidth: 0 }}>
         {summary ? (
           <>
@@ -50,7 +51,7 @@ const TaskTimeSummary = ({ id, task }) => {
         )}
       </Box>
       {summary?.canLog && (
-        <Button id={id} size="small" startIcon={<AddIcon />} onClick={() => setLogging(true)}>
+        <Button size="small" startIcon={<AddIcon />} onClick={() => setLogging(true)}>
           Log time
         </Button>
       )}

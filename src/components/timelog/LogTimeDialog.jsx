@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Stack, Typography } from "@mui/material";
 import FormField from "../forms/FormField";
 import { createTimeEntry, updateTimeEntry } from "../../api/timeEntriesApi";
@@ -25,6 +25,7 @@ const LogTimeDialog = ({ open = true, task, entry = null, onClose, onSaved, onSt
   const [values, setValues] = useState(() => timeEntryValues(entry, today));
   const [errors, setErrors] = useState({});
   const submit = useSubmit(TIME_ERROR_MESSAGES);
+  const durationRef = useRef(null);
 
   const set = (field) => (e) => {
     const { value } = e.target;
@@ -57,7 +58,14 @@ const LogTimeDialog = ({ open = true, task, entry = null, onClose, onSaved, onSt
   const durationHint = Number.isInteger(minutes) && minutes > 0 ? `That's ${formatMinutes(minutes)}` : "Like 1h 30m, 90m or 1.5h";
 
   return (
-    <Dialog open={open} onClose={submit.submitting ? undefined : onClose} maxWidth="xs" fullWidth>
+    <Dialog
+      open={open}
+      onClose={submit.submitting ? undefined : onClose}
+      maxWidth="xs"
+      fullWidth
+      // once it has grown in: autoFocus loses to the dialog's own focus handling (like ColumnFieldDialog)
+      slotProps={{ transition: { onEntered: () => durationRef.current?.focus() } }}
+    >
       <Box component="form" noValidate onSubmit={handleSubmit}>
         <DialogTitle sx={{ fontWeight: 700, pb: 0.5 }}>{entry ? "Edit logged time" : "Log time"}</DialogTitle>
         <DialogContent>
@@ -72,7 +80,7 @@ const LogTimeDialog = ({ open = true, task, entry = null, onClose, onSaved, onSt
                 id="time-duration"
                 label="Time spent"
                 required
-                autoFocus
+                inputRef={durationRef}
                 value={values.duration}
                 onChange={set("duration")}
                 placeholder="1h 30m"
