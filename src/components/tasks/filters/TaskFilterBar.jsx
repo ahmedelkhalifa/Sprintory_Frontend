@@ -24,7 +24,7 @@ const filterGroups = ({ members, columns, labels, milestones = [], hideMilestone
     name: "Assignee",
     anyLabel: "Any assignee",
     Icon: PersonOutlinedIcon,
-    searchPlaceholder: "Search peopleâ€¦",
+    searchPlaceholder: "Search people…",
     emptyText: "No members in this project yet.",
     options: members.map((member) => ({
       value: member.userId,
@@ -59,7 +59,7 @@ const filterGroups = ({ members, columns, labels, milestones = [], hideMilestone
     name: "Label",
     anyLabel: "Any label",
     Icon: LabelOutlinedIcon,
-    searchPlaceholder: "Search labelsâ€¦",
+    searchPlaceholder: "Search labels…",
     emptyText: "No labels used yet. Add one to a task to filter by it.",
     options: labels.map((label) => ({ value: label, label, dotTone: labelTone(label) })),
   },
@@ -70,7 +70,7 @@ const filterGroups = ({ members, columns, labels, milestones = [], hideMilestone
           name: "Milestone",
           anyLabel: "Any milestone",
           Icon: FlagCircleOutlinedIcon,
-          searchPlaceholder: "Search milestonesâ€¦",
+          searchPlaceholder: "Search milestones…",
           emptyText: "No milestones in this project yet.",
           options: [
             { value: NO_MILESTONE_VALUE, label: "No milestone" },
