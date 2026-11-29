@@ -1,7 +1,7 @@
 # Velocity chart (R17, PMP-42 / PMP-165)
 
-Summary of the velocity part of the backend's `docs/burndown-docs.md` (§4, §7.3; written 28 Nov 2026, before the
-backend PMP-156), for the frontend. API call in [velocityApi.js](../src/api/velocityApi.js), pure helpers in
+Summary of the velocity part of the backend's `docs/burndown-docs.md` (§4, §7.3; backend PMP-156, merged into the
+backend `main`), for the frontend. API call in [velocityApi.js](../src/api/velocityApi.js), pure helpers in
 [utils/velocity.js](../src/utils/velocity.js). The burndown (PMP-157) sits next to it in Reports.
 
 ## Rules
@@ -53,9 +53,3 @@ Errors: `400 BAD_REQUEST` (bad `limit`, Kanban project), `401`, `403 ACCESS_DENI
   how much of the commitment was done. The chart has an `aria-label` with every sprint's numbers.
 - **Table** ([VelocityTable](../src/components/reports/VelocityTable.jsx)): "Show as table" under the chart gives the
   same numbers without a pointer (keyboard, screen readers, phones).
-
-## Until the backend is built
-
-`VITE_MOCK_VELOCITY=true` (in `.env.local`) makes `getVelocity` return the contract's example (committed 30 / 30 /
-34, completed 28 / 30 / 32, average 30) from [velocitySample.js](../src/api/velocitySample.js). Delete both once
-PMP-156 is merged.
