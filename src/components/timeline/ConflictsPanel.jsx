@@ -38,8 +38,8 @@ const ConflictsPanel = ({ conflicts, onSelect }) => {
   return (
     <Paper elevation={0} sx={{ border: 1, borderColor: "divider", borderRadius: 2, overflow: "hidden" }}>
       <Box sx={{ display: "flex", alignItems: "center", gap: 1, px: 1.5, py: 1 }}>
-        <WarningAmberRoundedIcon sx={{ color: "error.main", fontSize: 20 }} />
-        <Typography variant="body2" sx={{ fontWeight: 700, flexGrow: 1 }}>
+        <WarningAmberRoundedIcon fontSize="small" sx={{ color: "error.main" }} />
+        <Typography variant="h6" sx={{ flexGrow: 1 }}>
           {conflicts.length} schedule {conflicts.length === 1 ? "conflict" : "conflicts"}
         </Typography>
         <Typography variant="caption" color="text.secondary" sx={{ display: { xs: "none", sm: "block" } }}>

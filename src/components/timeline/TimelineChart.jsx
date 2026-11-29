@@ -40,7 +40,6 @@ const BAR_BASE = {
   whiteSpace: "nowrap",
   textDecoration: "none",
   typography: "caption",
-  fontWeight: 600,
   lineHeight: 1,
   transition: hoverTransition("opacity"),
   "&:focus-visible": { outline: "2px solid", outlineColor: (theme) => theme.palette.primary.main, outlineOffset: 2 },
@@ -78,7 +77,7 @@ const ROW_SX = {
   borderColor: "divider",
 };
 const ROW_HIGHLIGHT_SX = { ...ROW_SX, bgcolor: "action.selected" };
-const ROW_KEY_SX = { fontWeight: 700, color: "text.secondary", flexShrink: 0 };
+const ROW_KEY_SX = { color: "text.secondary", flexShrink: 0 };
 const ROW_TITLE_SX = { flex: 1, minWidth: 0 };
 const ROW_WARNING_SX = { fontSize: 18, color: "error.main", flexShrink: 0 };
 
@@ -298,7 +297,7 @@ const TimelineChart = ({ ref, workspace, project, schedule, zoom, members, highl
             }}
             style={{ height: headerHeight }}
           >
-            <Typography variant="caption" sx={{ fontWeight: 700, color: "text.secondary" }}>
+            <Typography variant="caption" color="text.secondary">
               {layout.rows.length} {layout.rows.length === 1 ? "task" : "tasks"}
             </Typography>
           </Box>

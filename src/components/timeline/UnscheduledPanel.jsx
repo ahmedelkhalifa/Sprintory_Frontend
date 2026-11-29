@@ -34,12 +34,10 @@ const UnscheduledPanel = ({ workspace, project, tasks, canEditDates }) => {
   return (
     <Paper elevation={0} component="section" aria-label="Unscheduled tasks" sx={{ border: 1, borderColor: "divider", borderRadius: 2, overflow: "hidden" }}>
       <Box sx={{ display: "flex", alignItems: "center", gap: 1, px: 1.5, py: 1.25 }}>
-        <EventBusyOutlinedIcon sx={{ fontSize: 20, color: "text.secondary" }} />
-        <Typography variant="body2" sx={{ fontWeight: 700 }}>
-          Unscheduled
-          <Box component="span" sx={{ ml: 0.75, color: "text.secondary", fontWeight: 500 }}>
-            {tasks.length}
-          </Box>
+        <EventBusyOutlinedIcon fontSize="small" sx={{ color: "text.secondary" }} />
+        <Typography variant="h6">Unscheduled</Typography>
+        <Typography variant="body2" color="text.secondary">
+          {tasks.length}
         </Typography>
         <Typography variant="caption" color="text.secondary" sx={{ ml: "auto", display: { xs: "none", sm: "block" } }}>
           No start and due dates yet, so they aren't on the chart
@@ -50,7 +48,7 @@ const UnscheduledPanel = ({ workspace, project, tasks, canEditDates }) => {
         return (
           <Box key={task.id} sx={ROW_SX}>
             <StageIcon category={task.statusCategory} statusName={task.statusName} />
-            <Link href={href} {...NEW_TAB} variant="caption" underline="hover" sx={{ fontWeight: 700, color: "text.secondary", display: { xs: "none", sm: "inline" } }}>
+            <Link href={href} {...NEW_TAB} variant="caption" underline="hover" sx={{ color: "text.secondary", display: { xs: "none", sm: "inline" } }}>
               {task.key}
             </Link>
             <Box sx={{ minWidth: 0 }}>
@@ -69,7 +67,7 @@ const UnscheduledPanel = ({ workspace, project, tasks, canEditDates }) => {
               color="inherit"
               href={href}
               {...NEW_TAB}
-              endIcon={<OpenInNewIcon sx={{ fontSize: "16px !important" }} />}
+              endIcon={<OpenInNewIcon />}
               aria-label={`${canEditDates ? "Set dates for" : "Open"} ${task.key} in a new tab`}
             >
               {canEditDates ? "Set dates" : "Open"}

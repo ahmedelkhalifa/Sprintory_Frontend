@@ -18,9 +18,10 @@ const CELL_SX = {
 const GROUP_SX = { ...CELL_SX, top: 0, px: 1, overflow: "clip" };
 const UNIT_SX = { ...CELL_SX, top: LINE, px: 0.75 };
 const DAY_SX = { ...UNIT_SX, px: 0, justifyContent: "center" };
-const GROUP_TEXT_SX = { fontWeight: 700, color: "text.primary" };
-const UNIT_TEXT_SX = { fontWeight: 500, color: "text.secondary" };
-const WEEKEND_TEXT_SX = { fontWeight: 500, color: "text.disabled" };
+// the weight comes from the theme's variants (subtitle2 over caption), only the colour is set here
+const GROUP_TEXT_SX = { color: "text.primary" };
+const UNIT_TEXT_SX = { color: "text.secondary" };
+const WEEKEND_TEXT_SX = { color: "text.disabled" };
 
 // The Timeline's date header (axisTicks): months over days or weeks, or years over months, each cell placed where
 // its first day begins, so it lines up with the bars below at every zoom. A month (or year) label sticks just right
@@ -31,7 +32,7 @@ const TimelineAxis = memo(({ ticks, range, dayWidth, zoom, stickyLeft }) => {
     <Box sx={{ position: "relative", height: AXIS_HEIGHT }} style={{ width: range.days * dayWidth }}>
       {ticks.groups.map((group) => (
         <Box key={group.key} sx={GROUP_SX} style={at(group)}>
-          <Typography variant="caption" noWrap sx={GROUP_TEXT_SX} style={{ position: "sticky", left: stickyLeft }}>
+          <Typography variant="subtitle2" noWrap sx={GROUP_TEXT_SX} style={{ position: "sticky", left: stickyLeft }}>
             {group.label}
           </Typography>
         </Box>

@@ -11,9 +11,7 @@ const Conflicts = ({ messages }) =>
   messages.map((message) => (
     <Box key={message} sx={{ ...LINE_SX, alignItems: "flex-start", color: "error.main" }}>
       <WarningAmberRoundedIcon sx={{ fontSize: 16, mt: 0.125 }} />
-      <Typography variant="caption" sx={{ fontWeight: 600 }}>
-        {message}
-      </Typography>
+      <Typography variant="caption">{message}</Typography>
     </Box>
   ));
 
@@ -22,7 +20,7 @@ const TaskDetails = ({ task, conflicts, milestone }) => {
   const days = dayNumber(task.dueDate) - dayNumber(task.startDate) + 1;
   return (
     <Stack spacing={0.75}>
-      <Typography variant="body2" sx={{ fontWeight: 700 }}>
+      <Typography variant="subtitle1">
         {task.key} {task.title}
       </Typography>
       <Typography variant="caption" color="text.secondary">
@@ -51,9 +49,7 @@ const TaskDetails = ({ task, conflicts, milestone }) => {
 // what a diamond is about: name, target date, conflicts; a click opens its page
 const MilestoneDetails = ({ milestone, conflicts }) => (
   <Stack spacing={0.75}>
-    <Typography variant="body2" sx={{ fontWeight: 700 }}>
-      {milestone.name}
-    </Typography>
+    <Typography variant="subtitle1">{milestone.name}</Typography>
     <Typography variant="caption" color="text.secondary">
       Milestone · {formatDate(milestone.targetDate)}
     </Typography>
