@@ -52,8 +52,9 @@ Optional filters (AND): `assigneeId`, `statusId`, `statusCategory`, `milestoneId
   `timelineLayout`: sticky task list and date header, Day / Week / Month zoom (36 / 14 / 4 px a day, remembered), a
   Today line and Go to today, one SVG for the arrows (red for a conflict), milestone diamonds with a dashed line, red
   ring and warning icon on conflict bars, one shared hover card. Each bar only sets its position inline, so 500 rows stay light.
-- **Clicking a bar** opens the task page **in a new browser tab**; coming back (the tab shows again, or the window gets
-  the focus) reloads the schedule, so fixed dates and conflicts show at once. There is a Refresh button too.
+- **Clicking a bar** opens the task page **in a new browser tab**, and **clicking a diamond** its milestone page
+  (`milestonePath`, §4); coming back (the tab shows again, or the window gets the focus) reloads the schedule, so fixed
+  dates and conflicts show at once. There is a Refresh button too.
 - **Panels:** [ConflictsPanel](../src/components/timeline/ConflictsPanel.jsx) (pick one to scroll to it: the blocked row,
   else the blocker) and [UnscheduledPanel](../src/components/timeline/UnscheduledPanel.jsx) (the hint, Set dates / Open).
 - **Filters:** [TimelineFilters](../src/components/timeline/TimelineFilters.jsx) reuses the Board's Filter window:
@@ -61,6 +62,5 @@ Optional filters (AND): `assigneeId`, `statusId`, `statusCategory`, `milestoneId
 
 ## Not done yet
 
-- A milestone diamond doesn't link anywhere: the frontend has no milestone page yet (PMP-46 frontend).
 - The task page can't tell that a project is completed (the project response has no status yet, PMP-63), so it shows
   the date fields and the backend's `409` message explains the refusal.

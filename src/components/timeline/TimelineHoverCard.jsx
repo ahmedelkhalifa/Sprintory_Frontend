@@ -48,6 +48,7 @@ const TaskDetails = ({ task, conflicts, milestone }) => {
   );
 };
 
+// what a diamond is about: name, target date, conflicts; a click opens its page
 const MilestoneDetails = ({ milestone, conflicts }) => (
   <Stack spacing={0.75}>
     <Typography variant="body2" sx={{ fontWeight: 700 }}>
@@ -57,6 +58,9 @@ const MilestoneDetails = ({ milestone, conflicts }) => (
       Milestone · {formatDate(milestone.targetDate)}
     </Typography>
     <Conflicts messages={conflicts} />
+    <Typography variant="caption" color="text.disabled">
+      Click to open the milestone in a new tab
+    </Typography>
   </Stack>
 );
 

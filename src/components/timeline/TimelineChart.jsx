@@ -10,6 +10,7 @@ import TimelineAxis from "./TimelineAxis";
 import TimelineHoverCard from "./TimelineHoverCard";
 import { axisTicks, dayNumber, timelineLayout, timelineRange, zoomOf } from "../../utils/schedule";
 import { taskPath } from "../../utils/task";
+import { milestonePath } from "../../utils/project";
 import { formatDate } from "../../utils/format";
 import { hoverTransition, prefersReducedMotion } from "../../theme/motion";
 import {
@@ -97,7 +98,8 @@ const diamondSx = (conflict) => ({
   transform: "rotate(45deg)",
   borderRadius: "2px",
   bgcolor: conflict ? "error.main" : "text.primary",
-  cursor: "default",
+  transition: hoverTransition("opacity"),
+  "&:hover": { opacity: 0.75 },
   "&:focus-visible": { outline: "2px solid", outlineColor: (theme) => theme.palette.primary.main, outlineOffset: 2 },
 });
 const DIAMOND_SX = diamondSx(false);
@@ -184,16 +186,18 @@ const RowLabels = memo(({ rows, people, hrefFor, highlightId }) =>
   }),
 );
 
-// the milestones' diamonds on their target days (AC 11), red when a task ends after one (AC 20). There is no
-// milestone page in the app yet, so a diamond shows its details on hover and focus instead of linking
-const Diamonds = memo(({ milestones, onHover }) =>
+// the milestones' diamonds on their target days (AC 11), red when a task ends after one (AC 20). Each links to its
+// milestone page (schedule-docs §4), in a new tab like the bars; hover and focus show its name, date and conflicts
+const Diamonds = memo(({ milestones, hrefFor, onHover }) =>
   milestones.map((milestone) => {
     const show = (e) => onHover({ anchor: e.currentTarget, milestone, conflicts: milestone.conflicts });
     return (
       <Box
         key={milestone.id}
-        tabIndex={0}
-        role="img"
+        component="a"
+        href={hrefFor(milestone.id)}
+        {...NEW_TAB}
+        data-milestone-id={milestone.id}
         aria-label={[`Milestone ${milestone.name}, ${formatDate(milestone.targetDate)}`, ...milestone.conflicts].join(". ")}
         onMouseEnter={show}
         onFocus={show}
@@ -226,6 +230,7 @@ const TimelineChart = ({ ref, workspace, project, schedule, zoom, members, highl
   const layout = useMemo(() => timelineLayout(schedule, range, { dayWidth, rowHeight: ROW_HEIGHT }), [schedule, range, dayWidth]);
   const people = useMemo(() => new Map(members.map((member) => [member.userId, member])), [members]);
   const hrefFor = useCallback((taskId) => taskPath(workspace, project, taskId), [workspace, project]);
+  const milestoneHrefFor = useCallback((id) => milestonePath(workspace, project, id), [workspace, project]);
   const highlightRow = highlightId == null ? null : layout.byId.get(highlightId);
   const headerHeight = AXIS_HEIGHT + (layout.milestones.length > 0 ? MILESTONE_LANE : 0);
   // a hover belongs to the layout it was made on: after a reload or a filter its bar may be gone
@@ -303,7 +308,7 @@ const TimelineChart = ({ ref, workspace, project, schedule, zoom, members, highl
             <TimelineAxis ticks={ticks} range={range} dayWidth={dayWidth} zoom={zoom} stickyLeft={listWidth + 8} />
             {layout.milestones.length > 0 && (
               <Box sx={{ position: "relative", height: MILESTONE_LANE, borderTop: 1, borderColor: "divider" }}>
-                <Diamonds milestones={layout.milestones} onHover={showHover} />
+                <Diamonds milestones={layout.milestones} hrefFor={milestoneHrefFor} onHover={showHover} />
               </Box>
             )}
             <Box sx={{ ...TODAY_SX, top: AXIS_HEIGHT / 2 }} style={{ left: layout.todayX }} />
