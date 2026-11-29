@@ -35,7 +35,8 @@ const SprintTooltip = ({ active, payload }) => {
   );
 };
 
-// a small key under the chart: Recharts' own legend can't show the average line next to the bars
+// a small key under the chart: Recharts' own legend can't show the average line next to the bars. The line itself
+// carries no label, which would cover the bars of the latest sprints
 const LegendItem = ({ color, label, line = false }) => (
   <Box sx={{ display: "inline-flex", alignItems: "center", gap: 0.75 }}>
     <Box
@@ -98,7 +99,6 @@ const VelocityChart = ({ velocity }) => {
                 strokeWidth={2}
                 strokeDasharray="6 4"
                 ifOverflow="extendDomain"
-                label={{ value: label, position: "insideTopRight", fill: palette.text.secondary, fontSize: 12 }}
               />
             )}
           </BarChart>

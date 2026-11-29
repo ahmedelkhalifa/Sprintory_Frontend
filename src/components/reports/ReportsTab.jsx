@@ -1,10 +1,11 @@
 import { Link, Navigate, useParams } from "react-router-dom";
-import { Box, Stack, Tab, Tabs, Typography } from "@mui/material";
+import { Box, Stack, Tab, Tabs } from "@mui/material";
 import { useProjectAccess, useWorkspaceAccess } from "../../hooks/useResourceAccess";
 import { PERMISSIONS } from "../../constants/projects";
 import { can, projectPath } from "../../utils/project";
 import NoWorkAccess from "../tasks/NoWorkAccess";
 import BurndownView from "./BurndownView";
+import VelocityView from "./VelocityView";
 
 const VIEWS = [
   { id: "burndown", label: "Burndown" },
@@ -32,8 +33,7 @@ const ReportsTab = () => {
       {view === "burndown" ? (
         <BurndownView key={project.id} projectId={project.id} />
       ) : (
-        // PMP-165 replaces this with the velocity view
-        <Typography color="text.secondary">Velocity is coming soon.</Typography>
+        <VelocityView key={project.id} projectId={project.id} />
       )}
     </Stack>
   );
