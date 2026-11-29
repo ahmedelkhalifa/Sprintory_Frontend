@@ -1,7 +1,7 @@
 # Backend contract summaries (frontend view)
 
 Short summaries of the backend API contracts, for whoever works on the frontend (people and Claude).
-**Source of truth:** `sprintory_backend/docs/*.md`. These summaries match those docs as of **26 Oct 2026** (workspaces, teams and roles as of 24 Oct; tasks, comments, mentions, history, board, chat and notifications as of 6 Nov; attachments as of 7 Nov; sprints and the project charter as of 9 Nov; retrospectives and their notifications as of 25 Nov; task dependencies as of 24 Nov). When a backend doc changes, update the matching file here in the same PR.
+**Source of truth:** `sprintory_backend/docs/*.md`. These summaries match those docs as of **26 Oct 2026** (workspaces, teams and roles as of 24 Oct; tasks, comments, mentions, history, board, chat and notifications as of 6 Nov; attachments as of 7 Nov; sprints and the project charter as of 9 Nov; retrospectives and their notifications as of 25 Nov; task dependencies as of 24 Nov; velocity as of 28 Nov). When a backend doc changes, update the matching file here in the same PR.
 
 | File | Covers | Backend doc |
 | --- | --- | --- |
@@ -13,6 +13,7 @@ Short summaries of the backend API contracts, for whoever works on the frontend 
 | [sprints.md](sprints.md) | sprints: planning, capacity suggestion and availability, start, close, scope changes; the Backlog, Board and Sprints tabs | `sprints-docs.md` |
 | [retrospectives.md](retrospectives.md) | sprint retrospectives: cards, votes, actions, closing (**backend on its branch, not in main yet**) | `retrospectives-docs.md` |
 | [dependencies.md](dependencies.md) | task dependencies: blocks / blocked by, cycles, the Blocked mark and filter, the move warning | `dependencies-docs.md` |
+| [velocity.md](velocity.md) | the velocity chart in Reports: committed / completed points per sprint and the average (**backend not built yet**) | `burndown-docs.md` §4 |
 | [jira-import.md](jira-import.md) | one-time Jira CSV migration, preview, mapping, permissions and rollout | `jira-import-docs.md` |
 | [attachments.md](attachments.md) | files on tasks and subtasks: upload, preview, download, delete (**backend not built yet**) | `attachments-docs.md` |
 | [charter.md](charter.md) | the project charter: goals, scope, stakeholders, history (Charter tab) | `project-charter-docs.md` |
@@ -86,4 +87,5 @@ Where the frontend is behind these contracts. Fix them, then update this table.
 | Deleted tasks can only be restored right after the delete (the Undo snackbar): the backend has no list of deleted tasks | [tasks.md](tasks.md#tasks-real--the-parts-the-frontend-uses) | [UndoDeleteProvider](../src/context/UndoDeleteProvider.jsx) |
 | Archive / restore / delete a project, project `status` / `createdAt`, and the Archived tab are built against **assumed** endpoints the backend doesn't have yet (R30) | [projects.md](projects.md#assumed-by-the-frontend-not-in-the-backend-yet) | the `ASSUMED` block in [projectsApi.js](../src/api/projectsApi.js) |
 | Notifications: no full notifications page (the bell has "Load more" only) and no workspace filter; a subtask's page has no Watch toggle. | [notifications.md](notifications.md) | [NotificationBell](../src/components/layouts/NotificationBell.jsx) |
+| The velocity chart is built from the contract; the backend (PMP-156) isn't built yet, so Reports → Velocity shows a load error until it is. `VITE_MOCK_VELOCITY=true` shows the contract's example meanwhile | [velocity.md](velocity.md) | [VelocityView](../src/components/reports/VelocityView.jsx), [velocitySample.js](../src/api/velocitySample.js) |
 | No UI for removing a workspace member or leaving a workspace (changing the workspace role is done: the Members page) | [roles.md](roles.md#endpoints) | `workspacesApi.js`, [WorkspaceMembersPage](../src/pages/workspace/WorkspaceMembersPage.jsx) |
