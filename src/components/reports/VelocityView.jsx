@@ -1,8 +1,10 @@
-import { useEffect } from "react";
-import { Alert, Box, Paper, Stack, Typography } from "@mui/material";
+import { useEffect, useState } from "react";
+import { Alert, Box, Button, Collapse, Paper, Stack, Typography } from "@mui/material";
+import TableChartOutlinedIcon from "@mui/icons-material/TableChartOutlined";
 import InsightsOutlinedIcon from "@mui/icons-material/InsightsOutlined";
 import LoadState from "../general/LoadState";
 import VelocityChart from "./VelocityChart";
+import VelocityTable from "./VelocityTable";
 import { getVelocity } from "../../api/velocityApi";
 import { useAsync } from "../../hooks/useAsync";
 import {
@@ -77,6 +79,8 @@ const VelocityView = ({ projectId }) => {
     messages: VELOCITY_ERROR_MESSAGES,
   });
 
+  const [showTable, setShowTable] = useState(false);
+
   const { reload } = velocity;
   useEffect(() => {
     window.addEventListener("focus", reload);
@@ -100,9 +104,25 @@ const VelocityView = ({ projectId }) => {
       <Paper variant="outlined" sx={{ p: { xs: 1.5, sm: 2.5 } }}>
         <VelocityChart velocity={data} />
       </Paper>
-      <Typography variant="body2" color="text.secondary">
-        {velocityCaption(data)}
-      </Typography>
+      <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 1 }}>
+        <Typography variant="body2" color="text.secondary">
+          {velocityCaption(data)}
+        </Typography>
+        <Button
+          size="small"
+          startIcon={<TableChartOutlinedIcon />}
+          aria-expanded={showTable}
+          aria-controls="velocity-table"
+          onClick={() => setShowTable((shown) => !shown)}
+        >
+          {showTable ? "Hide table" : "Show as table"}
+        </Button>
+      </Box>
+      <Collapse in={showTable} unmountOnExit>
+        <Paper variant="outlined" id="velocity-table">
+          <VelocityTable velocity={data} />
+        </Paper>
+      </Collapse>
     </Stack>
   );
 };
