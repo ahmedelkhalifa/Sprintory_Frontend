@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   EMPTY_TASK_FILTERS,
+  NO_MILESTONE_VALUE,
   countSetFilters,
   countTaskFilters,
   hasTaskFilters,
@@ -28,11 +29,18 @@ test("taskFilterParams: sends only the filters that are set", () => {
 });
 
 // the Board and Backlog's Filter window groups (TaskFilterBar)
-const BOARD_GROUPS = ["assigneeId", "type", "priority", "statusId", "label"].map((id) => ({ id }));
+const BOARD_GROUPS = ["assigneeId", "type", "priority", "statusId", "label", "milestoneId"].map((id) => ({ id }));
 
 test("countSetFilters: the Filter button counts its own groups, leaving the search out", () => {
   assert.equal(countSetFilters({ ...EMPTY_TASK_FILTERS, q: "login" }, BOARD_GROUPS), 0);
   assert.equal(countSetFilters({ ...EMPTY_TASK_FILTERS, q: "login", type: "BUG", assigneeId: 7 }, BOARD_GROUPS), 2);
+});
+
+test("countSetFilters counts the Board's milestone filter, its No milestone choice too", () => {
+  assert.equal(countSetFilters({ ...EMPTY_TASK_FILTERS, milestoneId: 4 }, BOARD_GROUPS), 1);
+  assert.equal(countSetFilters({ ...EMPTY_TASK_FILTERS, milestoneId: NO_MILESTONE_VALUE, type: "BUG" }, BOARD_GROUPS), 2);
+  // on the milestone's own page the group is hidden, so its value doesn't count
+  assert.equal(countSetFilters({ ...EMPTY_TASK_FILTERS, milestoneId: 4 }, BOARD_GROUPS.slice(0, -1)), 0);
 });
 
 test("countSetFilters counts the Timeline's groups too (milestone, sprint)", () => {

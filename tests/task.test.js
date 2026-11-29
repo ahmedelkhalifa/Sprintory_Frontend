@@ -366,6 +366,22 @@ test("historyLine: attachments name the file, in whichever value it comes", () =
   assert.deepEqual(historyLine(entry("ATTACHMENT_ADDED")), { text: "attached a file" });
 });
 
+test("historyLine: logged time is words with the app's dates, never the private note", () => {
+  assert.deepEqual(historyLine(entry("TIME_ENTRY_ADDED", null, null, "1h 30m on 2026-11-28")), {
+    text: "logged 1h 30m on Nov 28, 2026",
+  });
+  assert.deepEqual(historyLine(entry("TIME_ENTRY_CHANGED", null, "1h 30m on 2026-11-28", "2h on 2026-11-27 (note changed)")), {
+    text: "changed logged time",
+    from: "1h 30m on Nov 28, 2026",
+    to: "2h on Nov 27, 2026 (note changed)",
+    kind: "values",
+  });
+  assert.deepEqual(historyLine(entry("TIME_ENTRY_DELETED", null, "2h on 2026-11-27", null)), {
+    text: "deleted logged time 2h on Nov 27, 2026",
+  });
+  assert.deepEqual(historyLine(entry("TIME_ENTRY_ADDED")), { text: "logged time" });
+});
+
 test("historyLine: sprint scope changes and carry-overs name the sprints", () => {
   assert.deepEqual(historyLine(entry("SPRINT_SCOPE_CHANGED", null, null, "MOB Sprint 2")), { text: "added it to MOB Sprint 2" });
   assert.deepEqual(historyLine(entry("SPRINT_SCOPE_CHANGED", null, "MOB Sprint 2", null)), {

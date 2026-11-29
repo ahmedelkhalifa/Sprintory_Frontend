@@ -3,6 +3,7 @@ import FilterAltOffOutlinedIcon from "@mui/icons-material/FilterAltOffOutlined";
 import PersonOutlinedIcon from "@mui/icons-material/PersonOutlined";
 import CheckBoxOutlinedIcon from "@mui/icons-material/CheckBoxOutlined";
 import FlagOutlinedIcon from "@mui/icons-material/FlagOutlined";
+import FlagCircleOutlinedIcon from "@mui/icons-material/FlagCircleOutlined";
 import ViewColumnOutlinedIcon from "@mui/icons-material/ViewColumnOutlined";
 import LabelOutlinedIcon from "@mui/icons-material/LabelOutlined";
 import BlockIcon from "@mui/icons-material/Block";
@@ -14,16 +15,16 @@ import { filterButtonSx } from "./filterStyles";
 import { TASK_PRIORITIES, TASK_TYPES } from "../../../constants/tasks";
 import { memberLabel } from "../../../utils/people";
 import { labelTone } from "../../../utils/task";
-import { EMPTY_TASK_FILTERS, hasTaskFilters } from "../../../utils/taskFilters";
+import { EMPTY_TASK_FILTERS, NO_MILESTONE_VALUE, hasTaskFilters } from "../../../utils/taskFilters";
 
 // the Filter window's types, in order; `id` is the filter's name in EMPTY_TASK_FILTERS
-const filterGroups = ({ members, columns, labels }) => [
+const filterGroups = ({ members, columns, labels, milestones = [], hideMilestone = false }) => [
   {
     id: "assigneeId",
     name: "Assignee",
     anyLabel: "Any assignee",
     Icon: PersonOutlinedIcon,
-    searchPlaceholder: "Search people…",
+    searchPlaceholder: "Search peopleâ€¦",
     emptyText: "No members in this project yet.",
     options: members.map((member) => ({
       value: member.userId,
@@ -58,20 +59,48 @@ const filterGroups = ({ members, columns, labels }) => [
     name: "Label",
     anyLabel: "Any label",
     Icon: LabelOutlinedIcon,
-    searchPlaceholder: "Search labels…",
+    searchPlaceholder: "Search labelsâ€¦",
     emptyText: "No labels used yet. Add one to a task to filter by it.",
     options: labels.map((label) => ({ value: label, label, dotTone: labelTone(label) })),
   },
+  ...(!hideMilestone
+      ? [
+        {
+          id: "milestoneId",
+          name: "Milestone",
+          anyLabel: "Any milestone",
+          Icon: FlagCircleOutlinedIcon,
+          searchPlaceholder: "Search milestonesâ€¦",
+          emptyText: "No milestones in this project yet.",
+          options: [
+            { value: NO_MILESTONE_VALUE, label: "No milestone" },
+            ...milestones.map((m) => ({ value: m.id, label: m.name })),
+          ],
+        },
+      ]
+      : []),
 ];
 
 // The Board and Backlog's filter row (Jira's "filter by"): the search box (title or key), the Filter button with
-// its two-pane window (Assignee / Type / Priority / Status / Label), the Blocked only toggle (tasks with an open
+// its two-pane window (Assignee / Type / Priority / Status / Label / Milestone), the Blocked only toggle (tasks with an open
 // blocker, PMP-45), the picked filters as chips, and how many tasks show. One value per filter; the backend does the
 // matching (useTaskFilterMatches).
 // `match` is that hook's result, `shown` / `total` count the tasks for "Showing 4 of 23 tasks",
 // `actions` sits on the right (e.g. Create sprint, Create task).
-const TaskFilterBar = ({ filters, onChange, members, columns, labels, match, shown, total, actions }) => {
-  const groups = filterGroups({ members, columns, labels });
+const TaskFilterBar = ({
+                         filters,
+                         onChange,
+                         members,
+                         columns,
+                         milestones = [],
+                         hideMilestone = false,
+                         labels,
+                         match,
+                         shown,
+                         total,
+                         actions,
+                       }) => {
+  const groups = filterGroups({ members, columns, labels, milestones, hideMilestone });
   const filtering = hasTaskFilters(filters);
 
   return (

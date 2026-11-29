@@ -54,6 +54,8 @@ import { confirmedMove, moveConfirmation } from "../../utils/dependency";
 import { isWorkspaceArchived } from "../../utils/workspace";
 import { useLatched } from "../../hooks/useLatched";
 import { LOADING_DELAY_SX, revealChildren } from "../../theme/motion";
+import TaskMilestoneField from "../../components/milestones/TaskMilestoneField";
+import TaskTimeSection from "../../components/timelog/TaskTimeSection";
 
 // The loaded task and its fields. Every change is saved at once, like in Jira: one field at a time (useFieldSave
 // with validateTask and taskChanges: only what changed, clear flags for emptied fields). Under the description
@@ -227,7 +229,7 @@ const TaskView = ({ workspace, project, initialTask, columns, members, labels, c
           <TaskActivity project={project} task={task} members={people} historyVersion={historyChanges} />
         </Box>
 
-        {/* right: the status, the details and the dates */}
+        {/* right: the status, the details, the time tracking and the dates */}
         <Box>
           <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 2 }}>
             <TaskStatusSelect
@@ -330,8 +332,22 @@ const TaskView = ({ workspace, project, initialTask, columns, members, labels, c
                 onSave={(dates) => saveFields(dates)}
                 readOnlyNote={canEdit && !datesEditable ? "Dates can't change in a completed project." : null}
               />
+              <DetailRow id="task-milestone" label="Milestone">
+                <TaskMilestoneField
+                    id="task-milestone"
+                    project={project}
+                    task={task}
+                    writable={canEdit} // !workspaceArchived && !projectArchived
+                    onUpdated={(updated) => {
+                      setTask(updated);
+                      setHistoryChanges((c) => c + 1);
+                    }}
+                />
+              </DetailRow>
             </AccordionDetails>
           </Accordion>
+
+          <TaskTimeSection task={task} onChanged={() => setHistoryChanges((count) => count + 1)} />
 
           <TaskDates task={task} />
         </Box>
