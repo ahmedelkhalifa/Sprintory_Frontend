@@ -10,7 +10,7 @@ import UserAvatar from "../general/UserAvatar";
 import FilterPanel from "../tasks/filters/FilterPanel";
 import ActiveFilterChips from "../tasks/filters/ActiveFilterChips";
 import { filterButtonSx } from "../tasks/filters/filterStyles";
-import { TASK_TYPES } from "../../constants/tasks";
+import { SPRINT_STATUS, TASK_TYPES } from "../../constants/tasks";
 import { formatDate } from "../../utils/format";
 import { memberLabel } from "../../utils/people";
 import { EMPTY_TIMELINE_FILTERS, hasTimelineFilters } from "../../utils/schedule";
@@ -66,11 +66,12 @@ const filterGroups = ({ members = [], columns = [], sprints = [], milestones = [
           name: "Sprint",
           anyLabel: "Any sprint",
           Icon: TimerOutlinedIcon,
-          emptyText: "No planned or active sprints.",
+          emptyText: "No sprints in this project yet.",
+          // active, planned, then ended (sprintFilterSprints), each with its state
           options: sprints.map((sprint) => ({
             value: sprint.id,
             label: sprint.name,
-            secondary: sprint.status === "ACTIVE" ? "Active" : "Planned",
+            secondary: SPRINT_STATUS[sprint.status]?.label,
           })),
         },
       ]

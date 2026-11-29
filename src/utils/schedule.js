@@ -221,3 +221,14 @@ export const scheduleParams = (filters) => {
 };
 
 export const hasTimelineFilters = (filters) => Object.keys(scheduleParams(filters)).length > 0;
+
+// the Sprint filter's sprints: the running one, the planned ones (in the sprint list's order), then the ended ones
+// (`ended` = the sprint history: completed and cancelled, in its order), each once. A task finished in a sprint keeps
+// that sprint when it ends, so its bar can still be found by it
+export const sprintFilterSprints = (current = [], ended = []) => {
+  const byId = new Map();
+  const active = current.filter((sprint) => sprint.status === "ACTIVE");
+  const planned = current.filter((sprint) => sprint.status !== "ACTIVE");
+  for (const sprint of [...active, ...planned, ...ended]) if (!byId.has(sprint.id)) byId.set(sprint.id, sprint);
+  return [...byId.values()];
+};

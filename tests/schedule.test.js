@@ -13,6 +13,7 @@ import {
   hasTimelineFilters,
   isoDay,
   scheduleParams,
+  sprintFilterSprints,
   timelineLayout,
   timelineRange,
   weekday,
@@ -191,4 +192,20 @@ test("scheduleParams sends only the filters that are set", () => {
     hideDone: true,
   });
   assert.equal(hasTimelineFilters({ ...EMPTY_TIMELINE_FILTERS, hideDone: true }), true);
+});
+
+test("sprintFilterSprints: the running sprint, the planned ones, then the ended ones, each once", () => {
+  const current = [
+    { id: 5, name: "Sprint 5", status: "PLANNED" },
+    { id: 4, name: "Sprint 4", status: "ACTIVE" },
+    { id: 6, name: "Sprint 6", status: "PLANNED" },
+  ];
+  const ended = [
+    { id: 3, name: "Sprint 3", status: "COMPLETED" },
+    { id: 2, name: "Sprint 2", status: "CANCELLED" },
+    { id: 4, name: "Sprint 4", status: "COMPLETED" }, // ended while the lists loaded: shown once
+  ];
+  assert.deepEqual(sprintFilterSprints(current, ended).map((sprint) => sprint.id), [4, 5, 6, 3, 2]);
+  assert.deepEqual(sprintFilterSprints([], ended).map((sprint) => sprint.id), [3, 2, 4]);
+  assert.deepEqual(sprintFilterSprints(), []);
 });

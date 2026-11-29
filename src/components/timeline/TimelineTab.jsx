@@ -9,7 +9,7 @@ import TimelineToolbar from "./TimelineToolbar";
 import UnscheduledPanel from "./UnscheduledPanel";
 import { getSchedule } from "../../api/scheduleApi";
 import { getBoard, listProjectMembers } from "../../api/projectsApi";
-import { listSprints } from "../../api/sprintsApi";
+import { listEndedSprints, listSprints } from "../../api/sprintsApi";
 import { useAsync } from "../../hooks/useAsync";
 import {
   DEFAULT_ZOOM,
@@ -18,6 +18,7 @@ import {
   conflictTarget,
   hasTimelineFilters,
   scheduleParams,
+  sprintFilterSprints,
 } from "../../utils/schedule";
 import { FADE_IN_SX, reveal } from "../../theme/motion";
 import { ZOOM_STORAGE_KEY } from "./timelineLayout";
@@ -43,14 +44,17 @@ const storedZoom = () => {
 };
 
 // what the chart needs besides the schedule: the members (to show assignees, and the assignee filter), the board's
-// columns (the status filter) and, in Scrum, the planned and active sprints (the sprint filter)
+// columns (the status filter) and, in Scrum, every sprint for the sprint filter: the planned and active ones plus the
+// ended ones (the history), whose finished tasks keep their sprint
 const loadContext = async (project, signal) => {
-  const [board, members, sprints] = await Promise.all([
+  const scrum = project.template === "SCRUM";
+  const [board, members, current, ended] = await Promise.all([
     getBoard(project.id, signal),
     listProjectMembers(project.id, { size: MEMBERS_SIZE }, signal),
-    project.template === "SCRUM" ? listSprints(project.id, signal) : [],
+    scrum ? listSprints(project.id, signal) : [],
+    scrum ? listEndedSprints(project.id, signal) : [],
   ]);
-  return { columns: board.columns, members: members.content, sprints };
+  return { columns: board.columns, members: members.content, sprints: sprintFilterSprints(current, ended) };
 };
 
 // a centered message in place of the chart
