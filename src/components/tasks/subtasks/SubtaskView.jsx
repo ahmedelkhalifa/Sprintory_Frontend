@@ -20,6 +20,7 @@ import { findAssignee, formatMinutes, subtaskChanges, subtaskValues, taskPath } 
 import { validateSubtask } from "../../../utils/validation";
 import { revealChildren } from "../../../theme/motion";
 import TaskMilestoneField from "../../milestones/TaskMilestoneField";
+import TaskTimeSection from "../../timelog/TaskTimeSection";
 
 // A subtask's own page, opened from its parent's list (like a Jira child issue): only what a subtask has, i.e. its
 // title, description, status, assignee and time estimate in minutes, each saved on its own (useFieldSave) with the
@@ -30,7 +31,8 @@ const SubtaskView = ({ workspace, project, initialTask, parent, columns, members
   const [task, setTask] = useState(initialTask);
   const [minutes, setMinutes] = useState(null); // the typed time, until it's saved
   const [people, setPeople] = useState(members);
-  const [attachmentChanges, setAttachmentChanges] = useState(0); // the history has a new entry to show
+  // the history has a new entry to show (an attachment or logged time, which don't change the subtask itself)
+  const [attachmentChanges, setAttachmentChanges] = useState(0);
   const fields = useFieldSave(task, {
     toValues: subtaskValues,
     validate: validateSubtask,
@@ -185,6 +187,9 @@ const SubtaskView = ({ workspace, project, initialTask, parent, columns, members
               </DetailRow>
             </AccordionDetails>
           </Accordion>
+
+          {/* its own time; the parent's total includes it */}
+          <TaskTimeSection task={task} onChanged={() => setAttachmentChanges((count) => count + 1)} />
 
           <TaskDates task={task} />
         </Box>

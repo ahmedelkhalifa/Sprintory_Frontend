@@ -137,8 +137,9 @@ export const TaskRowContent = ({ task, handle, onOpen, actions, raised = false, 
   );
 };
 
-// the row's "..." button and its menu: Open details plus the moves, asked from `getMoves` only while it's open
-const RowActions = ({ task, sprintId, getMoves, onMove, onOpen }) => {
+// the row's "..." button and its menu: Open details, Log time (when `onLogTime` is given) and the moves, asked from
+// `getMoves` only while it's open
+const RowActions = ({ task, sprintId, getMoves, onMove, onOpen, onLogTime }) => {
   const [anchor, setAnchor] = useState(null);
   const moves = anchor ? getMoves(task, sprintId) : [];
 
@@ -146,6 +147,11 @@ const RowActions = ({ task, sprintId, getMoves, onMove, onOpen }) => {
     setAnchor(null);
     if (move) onMove(move);
     else onOpen(task.id);
+  };
+
+  const logTime = () => {
+    setAnchor(null);
+    onLogTime(task);
   };
 
   return (
@@ -161,6 +167,7 @@ const RowActions = ({ task, sprintId, getMoves, onMove, onOpen }) => {
         transformOrigin={{ vertical: "top", horizontal: "right" }}
       >
         <MenuItem onClick={() => pick(null)}>Open details</MenuItem>
+        {onLogTime && <MenuItem onClick={logTime}>Log time</MenuItem>}
         {moves.map((move) => (
           <MenuItem key={move.label} onClick={() => pick(move)}>
             {move.label}
@@ -173,9 +180,10 @@ const RowActions = ({ task, sprintId, getMoves, onMove, onOpen }) => {
 
 // One task in the backlog or a sprint (`sprintId`, null = backlog). It can be dragged by its handle when `canDrag`;
 // `getMoves(task, sprintId)` gives the same moves ({ label, sprintId, afterTaskId }) as menu items, for touch and
-// keyboard users, and `onMove(move)` / `onOpen(taskId)` act on them. Memoized: the tab re-renders when a drag starts
-// or crosses into another list, and a row only needs to when its own props change.
-const TaskRow = ({ task, sprintId, canDrag, getMoves, onMove, onOpen }) => {
+// keyboard users, and `onMove(move)` / `onOpen(taskId)` act on them; `onLogTime(task)` (only for someone who may log
+// time) opens the Log time window. Memoized: the tab re-renders when a drag starts or crosses into another list, and a
+// row only needs to when its own props change.
+const TaskRow = ({ task, sprintId, canDrag, getMoves, onMove, onOpen, onLogTime }) => {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
     id: rowId(task.id),
     disabled: !canDrag,
@@ -203,10 +211,12 @@ const TaskRow = ({ task, sprintId, canDrag, getMoves, onMove, onOpen }) => {
           ) : null
         }
         onOpen={() => onOpen(task.id)}
-        actions={<RowActions task={task} sprintId={sprintId} getMoves={getMoves} onMove={onMove} onOpen={onOpen} />}
+        actions={
+          <RowActions task={task} sprintId={sprintId} getMoves={getMoves} onMove={onMove} onOpen={onOpen} onLogTime={onLogTime} />
+        }
       />
     ),
-    [task, sprintId, canDrag, getMoves, onMove, onOpen, attributes, listeners, setActivatorNodeRef],
+    [task, sprintId, canDrag, getMoves, onMove, onOpen, onLogTime, attributes, listeners, setActivatorNodeRef],
   );
 
   return (
