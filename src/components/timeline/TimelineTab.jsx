@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Button, Paper, Stack, Typography } from "@mui/material";
+import { Alert, Button, Paper, Stack, Typography } from "@mui/material";
 import ViewTimelineOutlinedIcon from "@mui/icons-material/ViewTimelineOutlined";
 import LoadState from "../general/LoadState";
 import ConflictsPanel from "./ConflictsPanel";
@@ -28,6 +28,8 @@ const MEMBERS_SIZE = 100;
 
 // the tab is members only; a 404 means the caller isn't (any more)
 const SCHEDULE_MESSAGES = { RESOURCE_NOT_FOUND: "Only members of this project can see its timeline." };
+// the filters' choices failed: always this sentence, since the backend's own message wouldn't say what is missing
+const CONTEXT_ERROR = "Couldn't load the members, statuses and sprints, so the filters and the assignees may be incomplete.";
 
 // how long a row picked from the conflicts stays highlighted
 const HIGHLIGHT_MS = 2500;
@@ -86,9 +88,7 @@ const TimelineTab = ({ workspace, project, taskVersion }) => {
   const chart = useRef(null);
   const params = scheduleParams(filters);
 
-  const context = useAsync((signal) => loadContext(project, signal), [project.id], {
-    fallback: "Couldn't load the project's members. Please try again.",
-  });
+  const context = useAsync((signal) => loadContext(project, signal), [project.id], { fallback: CONTEXT_ERROR });
   const state = useAsync((signal) => getSchedule(project.id, params, signal), [project.id, params, taskVersion], {
     fallback: "Couldn't load the timeline. Please try again.",
     messages: SCHEDULE_MESSAGES,
@@ -203,6 +203,19 @@ const TimelineTab = ({ workspace, project, taskVersion }) => {
       >
         <TimelineFilters filters={filters} onChange={setFilters} options={filterOptions} />
       </TimelineToolbar>
+      {/* the chart doesn't need them, so it still shows; only the filters and the avatars miss them */}
+      {context.error && (
+        <Alert
+          severity="error"
+          action={
+            <Button color="inherit" size="small" onClick={context.reload}>
+              Try again
+            </Button>
+          }
+        >
+          {CONTEXT_ERROR}
+        </Alert>
+      )}
       {schedule ? (
         // the sections come in one after another once the first answer is there
         <Stack spacing={2} sx={reveal(1)}>
