@@ -11,6 +11,7 @@ import SearchField from "../../general/SearchField";
 import UserAvatar from "../../general/UserAvatar";
 import FilterPanel from "./FilterPanel";
 import ActiveFilterChips from "./ActiveFilterChips";
+import { filterButtonSx } from "./filterStyles";
 import { TASK_PRIORITIES, TASK_TYPES } from "../../../constants/tasks";
 import { memberLabel } from "../../../utils/people";
 import { labelTone } from "../../../utils/task";
@@ -103,85 +104,80 @@ const TaskFilterBar = ({
   const filtering = hasTaskFilters(filters);
 
   return (
-      <Box sx={{ mb: 2 }}>
-        <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1.5 }}>
-          <SearchField value={filters.q} onChange={(q) => onChange({ ...filters, q })} placeholder="Search by title or key" />
-          <FilterPanel filters={filters} onChange={onChange} groups={groups} />
-          <Button
-              variant="outlined"
-              color={filters.blockedOnly ? "primary" : "inherit"}
-              startIcon={<BlockIcon />}
-              aria-pressed={Boolean(filters.blockedOnly)}
-              onClick={() => onChange({ ...filters, blockedOnly: !filters.blockedOnly })}
-              sx={{
-                height: 40,
-                fontWeight: 600,
-                borderColor: filters.blockedOnly ? "primary.main" : "divider",
-                bgcolor: filters.blockedOnly ? "navActive.background" : "background.paper",
-              }}
-          >
-            Blocked only
-          </Button>
-          {filtering && (
-              <Button
-                  color="inherit"
-                  startIcon={<FilterAltOffOutlinedIcon />}
-                  onClick={() => onChange(EMPTY_TASK_FILTERS)}
-                  sx={{ height: 40, color: "text.secondary" }}
-              >
-                Clear filters
-              </Button>
-          )}
-          {actions && <Box sx={{ ml: { sm: "auto" } }}>{actions}</Box>}
-        </Box>
-
+    <Box sx={{ mb: 2 }}>
+      <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1.5 }}>
+        <SearchField value={filters.q} onChange={(q) => onChange({ ...filters, q })} placeholder="Search by title or key" />
+        <FilterPanel filters={filters} onChange={onChange} groups={groups} />
+        <Button
+          variant="outlined"
+          color={filters.blockedOnly ? "primary" : "inherit"}
+          startIcon={<BlockIcon />}
+          aria-pressed={Boolean(filters.blockedOnly)}
+          onClick={() => onChange({ ...filters, blockedOnly: !filters.blockedOnly })}
+          sx={filterButtonSx(filters.blockedOnly)}
+        >
+          Blocked only
+        </Button>
         {filtering && (
-            <Box sx={{ mt: 1.25, display: "flex", flexDirection: "column", gap: 1 }}>
-              {(groups.some((group) => filters[group.id] != null) || filters.blockedOnly) && (
-                  <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
-                    <ActiveFilterChips filters={filters} groups={groups} onRemove={(id) => onChange({ ...filters, [id]: null })} />
-                    {filters.blockedOnly && (
-                        <Chip
-                            size="small"
-                            label={
-                              <Box component="strong" sx={{ fontWeight: 700 }}>
-                                Blocked tasks only
-                              </Box>
-                            }
-                            onDelete={() => onChange({ ...filters, blockedOnly: false })}
-                            sx={{
-                              height: 28,
-                              bgcolor: "navActive.background",
-                              color: "navActive.text",
-                              "& .MuiChip-deleteIcon": { color: "navActive.text", opacity: 0.6, "&:hover": { opacity: 1, color: "navActive.text" } },
-                            }}
-                        />
-                    )}
-                  </Box>
-              )}
-              {match.error ? (
-                  <Alert
-                      severity="error"
-                      action={
-                        <Button color="inherit" size="small" onClick={match.reload}>
-                          Try again
-                        </Button>
-                      }
-                  >
-                    {match.error}
-                  </Alert>
-              ) : (
-                  <Box>
-                    <Typography variant="body2" color="text.secondary" aria-live="polite">
-                      {match.loading && match.matches === null ? "Filtering…" : `Showing ${shown} of ${total} ${total === 1 ? "task" : "tasks"}`}
-                    </Typography>
-                    {/* a thin line while the backend answers, so a slow filter doesn't look stuck */}
-                    <LinearProgress sx={{ mt: 0.75, height: 2, borderRadius: 1, visibility: match.loading ? "visible" : "hidden" }} />
-                  </Box>
+          <Button
+            color="inherit"
+            startIcon={<FilterAltOffOutlinedIcon />}
+            onClick={() => onChange(EMPTY_TASK_FILTERS)}
+            sx={{ height: 40, color: "text.secondary" }}
+          >
+            Clear filters
+          </Button>
+        )}
+        {actions && <Box sx={{ ml: { sm: "auto" } }}>{actions}</Box>}
+      </Box>
+
+      {filtering && (
+        <Box sx={{ mt: 1.25, display: "flex", flexDirection: "column", gap: 1 }}>
+          {(groups.some((group) => filters[group.id] != null) || filters.blockedOnly) && (
+            <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
+              <ActiveFilterChips filters={filters} groups={groups} onRemove={(id) => onChange({ ...filters, [id]: null })} />
+              {filters.blockedOnly && (
+                <Chip
+                  size="small"
+                  label={
+                    <Box component="strong" sx={{ fontWeight: 700 }}>
+                      Blocked tasks only
+                    </Box>
+                  }
+                  onDelete={() => onChange({ ...filters, blockedOnly: false })}
+                  sx={{
+                    height: 28,
+                    bgcolor: "navActive.background",
+                    color: "navActive.text",
+                    "& .MuiChip-deleteIcon": { color: "navActive.text", opacity: 0.6, "&:hover": { opacity: 1, color: "navActive.text" } },
+                  }}
+                />
               )}
             </Box>
-        )}
-      </Box>
+          )}
+          {match.error ? (
+            <Alert
+              severity="error"
+              action={
+                <Button color="inherit" size="small" onClick={match.reload}>
+                  Try again
+                </Button>
+              }
+            >
+              {match.error}
+            </Alert>
+          ) : (
+            <Box>
+              <Typography variant="body2" color="text.secondary" aria-live="polite">
+                {match.loading && match.matches === null ? "Filtering…" : `Showing ${shown} of ${total} ${total === 1 ? "task" : "tasks"}`}
+              </Typography>
+              {/* a thin line while the backend answers, so a slow filter doesn't look stuck */}
+              <LinearProgress sx={{ mt: 0.75, height: 2, borderRadius: 1, visibility: match.loading ? "visible" : "hidden" }} />
+            </Box>
+          )}
+        </Box>
+      )}
+    </Box>
   );
 };
 
