@@ -58,11 +58,13 @@ const LegendItem = ({ color, label, line = false }) => (
 // planning uses for its capacity suggestion). Always story points. It only draws what it gets: the sprints, their
 // order and the average all come from the backend.
 const VelocityChart = ({ velocity }) => {
-  const { palette } = useTheme();
+  const { palette, typography } = useTheme();
+  // the theme's caption size, like the burndown chart's axes
+  const { fontSize } = typography.caption;
   const rows = velocityRows(velocity);
   const average = velocity.averageVelocity;
   const label = averageLabel(velocity);
-  const axisProps = { stroke: palette.divider, tick: { fill: palette.text.secondary, fontSize: 12 } };
+  const axisProps = { stroke: palette.divider, tick: { fill: palette.text.secondary, fontSize } };
   const committedColor = palette.text.disabled;
   const completedColor = palette.primary.main;
   const averageColor = palette.warning.main;
@@ -87,7 +89,7 @@ const VelocityChart = ({ velocity }) => {
               width={40}
               domain={[0, velocityAxisMax(rows, average)]}
               allowDecimals={false}
-              label={{ value: "Story points", angle: -90, position: "insideLeft", fill: palette.text.secondary, fontSize: 12, dy: 40 }}
+              label={{ value: "Story points", angle: -90, position: "insideLeft", fill: palette.text.secondary, fontSize, dy: 40 }}
             />
             <Tooltip content={<SprintTooltip />} cursor={{ fill: palette.action.hover }} />
             <Bar dataKey="committed" name="Committed" fill={committedColor} radius={[3, 3, 0, 0]} maxBarSize={44} isAnimationActive={false} />

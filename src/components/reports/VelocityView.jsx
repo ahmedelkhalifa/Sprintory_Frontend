@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Alert, Box, Button, Collapse, Paper, Stack, Typography } from "@mui/material";
 import TableChartOutlinedIcon from "@mui/icons-material/TableChartOutlined";
 import InsightsOutlinedIcon from "@mui/icons-material/InsightsOutlined";
@@ -7,6 +7,8 @@ import VelocityChart from "./VelocityChart";
 import VelocityTable from "./VelocityTable";
 import { getVelocity } from "../../api/velocityApi";
 import { useAsync } from "../../hooks/useAsync";
+import { reveal } from "../../theme/motion";
+import { useReloadOnFocus } from "./useReloadOnFocus";
 import {
   EMPTY_VELOCITY_TEXT,
   VELOCITY_LIMIT,
@@ -63,8 +65,8 @@ const VelocitySummary = ({ velocity }) => {
 
 // no completed sprint yet: the story's message instead of an empty chart
 const EmptyVelocity = () => (
-  <Paper variant="outlined" sx={{ p: { xs: 4, sm: 6 }, textAlign: "center" }}>
-    <InsightsOutlinedIcon sx={{ fontSize: 40, color: "text.secondary", mb: 1 }} />
+  <Paper variant="outlined" sx={{ p: { xs: 4, sm: 6 }, textAlign: "center", ...reveal() }}>
+    <InsightsOutlinedIcon fontSize="large" sx={{ color: "text.secondary", mb: 1 }} />
     <Typography color="text.secondary">{EMPTY_VELOCITY_TEXT}</Typography>
   </Paper>
 );
@@ -81,11 +83,7 @@ const VelocityView = ({ projectId }) => {
 
   const [showTable, setShowTable] = useState(false);
 
-  const { reload } = velocity;
-  useEffect(() => {
-    window.addEventListener("focus", reload);
-    return () => window.removeEventListener("focus", reload);
-  }, [reload]);
+  useReloadOnFocus(velocity.reload);
 
   const data = velocity.data;
   if (!data && FINAL_ERRORS.has(velocity.errorCode)) {
@@ -100,11 +98,13 @@ const VelocityView = ({ projectId }) => {
 
   return (
     <Stack spacing={2}>
-      <VelocitySummary velocity={data} />
-      <Paper variant="outlined" sx={{ p: { xs: 1.5, sm: 2.5 } }}>
+      <Box sx={reveal(0)}>
+        <VelocitySummary velocity={data} />
+      </Box>
+      <Paper variant="outlined" sx={{ p: { xs: 1.5, sm: 2.5 }, ...reveal(1) }}>
         <VelocityChart velocity={data} />
       </Paper>
-      <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 1 }}>
+      <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 1, ...reveal(2) }}>
         <Typography variant="body2" color="text.secondary">
           {velocityCaption(data)}
         </Typography>
