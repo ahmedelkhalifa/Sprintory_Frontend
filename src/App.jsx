@@ -23,6 +23,7 @@ import {
   ProjectComingSoonPage,
   ProjectMilestonePage,
   ProjectOverviewPage,
+  ProjectReportsPage,
   ProjectRetroPage,
   ProjectSettingsPage,
   ProjectSprintsPage,
@@ -89,7 +90,7 @@ const App = () => {
                     <Route path="sprints" element={<ProjectSprintsPage />} />
                     <Route path="sprints/:sprintId" element={<ProjectSprintSummaryPage />} />
                     <Route path="sprints/retros/:retroId" element={<ProjectRetroPage />} />
-                    <Route path="reports" element={<ProjectComingSoonPage tab="reports" />} />
+                    <Route path="reports/:view?" element={<ProjectReportsPage />} />
                     <Route path="files" element={<ProjectComingSoonPage tab="files" />} />
                     <Route path="settings/:section?" element={<ProjectSettingsPage />} />
                     <Route path="milestones/:milestoneId" element={<ProjectMilestonePage />} />

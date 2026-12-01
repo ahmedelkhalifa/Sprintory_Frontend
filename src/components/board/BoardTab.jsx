@@ -28,7 +28,7 @@ import { useTaskFilterMatches } from "../../hooks/useTaskFilterMatches";
 import { PERMISSIONS } from "../../constants/projects";
 import { TASK_ERROR_MESSAGES } from "../../constants/tasks";
 import { errorMessage } from "../../utils/apiError";
-import { can } from "../../utils/project";
+import { can, projectTabPath } from "../../utils/project";
 import { boardMove, groupByColumn, wipWarningText } from "../../utils/board";
 import { sprintEndedText, sprintPath } from "../../utils/sprint";
 import { projectLabels, taskStage } from "../../utils/task";
@@ -320,6 +320,7 @@ const BoardTab = ({
             overdue={data.board.activeSprint?.overdue}
             canComplete={canComplete}
             canCancel={canCancel}
+            burndownPath={`${projectTabPath(workspace, project, "reports")}/burndown?sprint=${sprint.id}`}
             onCompleteSprint={() => setEnding("complete")}
             onCancelSprint={() => setEnding("cancel")}
           />
