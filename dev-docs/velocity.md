@@ -40,9 +40,12 @@ Errors: `400 BAD_REQUEST` (bad `limit`, Kanban project), `401`, `403 ACCESS_DENI
 
 ## How the frontend does it
 
-- **Reports → Velocity** (`…/reports/velocity`, [ReportsTab](../src/components/reports/ReportsTab.jsx)) renders
-  [VelocityView](../src/components/reports/VelocityView.jsx):
-  - loads with `limit=6` and again when the window regains focus (not real-time), keeping the chart on screen;
+- **Card** in Reports ([VelocityPreview](../src/components/reports/VelocityPreview.jsx), the `velocity` entry in
+  [reportList.js](../src/components/reports/reportList.js)): the same bars and average line, small and without axes,
+  labels or a tooltip; no sprints: the empty message. The card opens the full report in a new browser tab.
+- **Full report** (`…/reports/velocity`, [VelocityView](../src/components/reports/VelocityView.jsx)):
+  - loads with `limit=6` and again when the window regains focus (`useReloadOnFocus`, not real-time), keeping the
+    chart on screen;
   - a summary: average velocity and how many sprints it uses, the last sprint's "completed of committed", and how
     many sprints are shown;
   - no sprints: "Velocity appears after the first completed sprint.";
