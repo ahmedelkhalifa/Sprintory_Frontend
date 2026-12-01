@@ -1,20 +1,12 @@
 import { useRef, useState } from "react";
-import {
-  Accordion,
-  AccordionDetails,
-  AccordionSummary,
-  Alert,
-  Autocomplete,
-  Box,
-  Button,
-  Divider,
-  TextField,
-  Typography,
-} from "@mui/material";
-import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
+import { Alert, Box, Button, Divider, Typography } from "@mui/material";
 import FormField from "../forms/FormField";
-import AssigneePicker from "./AssigneePicker";
 import DetailRow from "./DetailRow";
+import AssigneeField from "./details/AssigneeField";
+import DetailsCard from "./details/DetailsCard";
+import DetailSubhead from "./details/DetailSubhead";
+import LabelField from "./details/LabelField";
+import { quietFieldSx } from "./details/quietField";
 import MoveConfirmDialog from "./MoveConfirmDialog";
 import TaskActivity from "./TaskActivity";
 import TaskBreadcrumbs from "./TaskBreadcrumbs";
@@ -276,110 +268,96 @@ const TaskView = ({
     </Box>
   );
 
+  // the Details card, like Jira's: People (the assignee), the planning fields, then Schedule (the two dates)
   const details = (
-    <Accordion
-      defaultExpanded
-      disableGutters
-      elevation={0}
-      sx={{ border: 1, borderColor: "divider", borderRadius: 2, "&:before": { display: "none" } }}
-    >
-      <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-        <Typography sx={{ fontWeight: 600 }}>Details</Typography>
-      </AccordionSummary>
-      <AccordionDetails sx={{ pt: 0 }}>
-        <DetailRow id="task-assignee" label="Assignee">
-          <AssigneePicker
-            id="task-assignee"
-            label={null}
-            projectId={project.id}
-            value={findAssignee(shown.assigneeId, people)}
-            onChange={saveAssignee}
-            disabled={locked}
-          />
-        </DetailRow>
-        <DetailRow id="task-priority" label="Priority">
-          <TaskValueSelect
-            id="task-priority"
-            values={TASK_PRIORITIES}
-            value={shown.priority}
-            disabled={locked}
-            onChange={(e) => saveFields({ priority: e.target.value })}
-          />
-        </DetailRow>
-        <DetailRow id="task-type" label="Type">
-          <TaskValueSelect
-            id="task-type"
-            values={TASK_TYPES}
-            value={shown.type}
-            disabled={locked}
-            onChange={(e) => saveFields({ type: e.target.value })}
-          />
-        </DetailRow>
-        <DetailRow id="task-labels" label="Labels">
-          <Autocomplete
-            id="task-labels"
-            multiple
-            freeSolo
-            options={labels}
-            value={shown.labels ?? []}
-            disabled={locked}
-            onChange={(_, next) =>
-              saveFields({ labels: [...new Set(next.map((label) => label.trim()).filter(Boolean))] })
-            }
-            renderInput={(params) => (
-              <TextField
-                {...params}
-                size="small"
-                placeholder={shown.labels?.length ? "" : canEdit ? "Add labels" : "None"}
-                error={Boolean(errors.labels)}
-                helperText={errors.labels}
-              />
-            )}
-          />
-        </DetailRow>
-        <DetailRow id="task-estimate" label="Story points">
-          <FormField
-            id="task-estimate"
-            type="number"
-            value={estimate ?? formatEstimate(shown.estimate)}
-            disabled={locked}
-            placeholder={canEdit ? "Add an estimate" : "None"}
-            error={Boolean(errors.estimate)}
-            helperText={errors.estimate}
-            onChange={(e) => {
-              setEstimate(e.target.value);
-              fields.clearFieldError("estimate");
-            }}
-            onBlur={saveEstimate}
-            onKeyDown={(e) => e.key === "Enter" && e.target.blur()}
-            slotProps={{ htmlInput: { min: 0, step: 1 } }}
-          />
-        </DetailRow>
-        <TaskDateFields
-          task={shown}
-          canEdit={datesEditable}
-          disabled={fields.submitting}
-          errors={errors}
-          onEdit={fields.clearFieldError}
-          onSave={(dates) => saveFields(dates)}
-          readOnlyNote={canEdit && !datesEditable ? "Dates can't change in a completed project." : null}
+    <DetailsCard>
+      <DetailSubhead>People</DetailSubhead>
+      <DetailRow id="task-assignee" label="Assignee">
+        <AssigneeField
+          id="task-assignee"
+          projectId={project.id}
+          value={findAssignee(shown.assigneeId, people)}
+          people={people}
+          disabled={locked}
+          onChange={saveAssignee}
         />
-        {/* saved on its own, also in the center window's form */}
-        <DetailRow id="task-milestone" label="Milestone">
-          <TaskMilestoneField
-            id="task-milestone"
-            project={project}
-            task={task}
-            writable={canEdit} // !workspaceArchived && !projectArchived
-            onUpdated={(updated) => {
-              setTask(updated);
-              setHistoryChanges((c) => c + 1);
-              onChanged?.(updated);
-            }}
-          />
-        </DetailRow>
-      </AccordionDetails>
-    </Accordion>
+      </DetailRow>
+      <Divider sx={{ my: 1.5 }} />
+      <DetailRow id="task-priority" label="Priority">
+        <TaskValueSelect
+          id="task-priority"
+          values={TASK_PRIORITIES}
+          value={shown.priority}
+          disabled={locked}
+          onChange={(e) => saveFields({ priority: e.target.value })}
+          sx={quietFieldSx}
+        />
+      </DetailRow>
+      <DetailRow id="task-type" label="Type">
+        <TaskValueSelect
+          id="task-type"
+          values={TASK_TYPES}
+          value={shown.type}
+          disabled={locked}
+          onChange={(e) => saveFields({ type: e.target.value })}
+          sx={quietFieldSx}
+        />
+      </DetailRow>
+      <DetailRow id="task-labels" label="Labels">
+        <LabelField
+          id="task-labels"
+          value={shown.labels ?? []}
+          options={labels}
+          disabled={locked}
+          error={errors.labels}
+          onChange={(next) => saveFields({ labels: next })}
+        />
+      </DetailRow>
+      <DetailRow id="task-estimate" label="Story points">
+        <FormField
+          id="task-estimate"
+          type="number"
+          value={estimate ?? formatEstimate(shown.estimate)}
+          disabled={locked}
+          placeholder={canEdit ? "Add an estimate" : "None"}
+          error={Boolean(errors.estimate)}
+          helperText={errors.estimate}
+          onChange={(e) => {
+            setEstimate(e.target.value);
+            fields.clearFieldError("estimate");
+          }}
+          onBlur={saveEstimate}
+          onKeyDown={(e) => e.key === "Enter" && e.target.blur()}
+          slotProps={{ htmlInput: { min: 0, step: 1 } }}
+        />
+      </DetailRow>
+      {/* saved on its own, also in the center window's form */}
+      <DetailRow id="task-milestone" label="Milestone">
+        <TaskMilestoneField
+          id="task-milestone"
+          project={project}
+          task={task}
+          withFlag
+          writable={canEdit} // !workspaceArchived && !projectArchived
+          onUpdated={(updated) => {
+            setTask(updated);
+            setHistoryChanges((c) => c + 1);
+            onChanged?.(updated);
+          }}
+        />
+      </DetailRow>
+
+      <DetailSubhead sx={{ mt: 2, mb: 0.75 }}>Schedule</DetailSubhead>
+      <TaskDateFields
+        task={shown}
+        canEdit={datesEditable}
+        disabled={fields.submitting}
+        errors={errors}
+        onEdit={fields.clearFieldError}
+        onSave={(dates) => saveFields(dates)}
+        readOnlyNote={canEdit && !datesEditable ? "Dates can't change in a completed project." : null}
+      />
+    </DetailsCard>
   );
 
   const time = <TaskTimeSection task={task} onChanged={() => setHistoryChanges((count) => count + 1)} />;

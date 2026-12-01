@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { Box, Button } from "@mui/material";
 
-// the cut-off bottom fades out with a mask, so no color is needed (works on any background, in dark mode too)
-const FADE = "linear-gradient(to bottom, black 55%, transparent)";
+// the cut-off bottom fades out with a mask, so no color is needed (works on any background, in dark mode too); only
+// about the last line fades
+const FADE = "linear-gradient(to bottom, black calc(100% - 28px), transparent)";
 
 // Content taller than `maxHeight` is cut there and fades out, with a "Show more" button under it (like Jira's
 // "Show full description"). Short content shows as it is, without the button. The button sits outside `children`,
@@ -40,7 +41,7 @@ const ClampedContent = ({ maxHeight = 160, moreLabel = "Show more", lessLabel = 
           color="inherit"
           aria-expanded={expanded}
           onClick={() => setExpanded((open) => !open)}
-          sx={{ mt: 2, color: "text.secondary" }}
+          sx={{ mt: 1, color: "text.secondary" }}
         >
           {expanded ? lessLabel : moreLabel}
         </Button>

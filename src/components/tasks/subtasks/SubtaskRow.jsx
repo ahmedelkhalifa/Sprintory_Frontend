@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { Link as RouterLink } from "react-router-dom";
 import { Box, IconButton, Link, Popover, TextField, Tooltip, Typography } from "@mui/material";
-import PersonOutlineIcon from "@mui/icons-material/PersonOutlineOutlined";
 import AccountTreeOutlinedIcon from "@mui/icons-material/AccountTreeOutlined";
 import UserAvatar from "../../general/UserAvatar";
 import AssigneePicker from "../AssigneePicker";
+import NoAssignee from "../NoAssignee";
 import TaskDeleteAction from "../TaskDeleteAction";
 import { columnOptions } from "../columnOptions";
 import { updateSubtask } from "../../../api/tasksApi";
@@ -13,26 +13,6 @@ import { TASK_ERROR_MESSAGES, TASK_STAGES } from "../../../constants/tasks";
 import { memberLabel } from "../../../utils/people";
 import StatusIcon from "../StatusIcon";
 import { findAssignee, formatMinutes, statusFill, subtaskChanges, subtaskValues, taskPath, taskStage } from "../../../utils/task";
-
-// the empty circle for "unassigned"
-const NoAssignee = () => (
-  <Box
-    sx={{
-      width: 26,
-      height: 26,
-      borderRadius: "50%",
-      border: 1,
-      borderStyle: "dashed",
-      borderColor: "text.disabled",
-      color: "text.disabled",
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "center",
-    }}
-  >
-    <PersonOutlineIcon sx={{ fontSize: 16 }} />
-  </Box>
-);
 
 // One subtask in its parent's list, like a Jira child issue: key and title link to the subtask's own page; status and
 // assignee change right here; then its time and "⋯" → Delete. Read-only without `canEdit`.

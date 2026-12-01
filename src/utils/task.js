@@ -115,6 +115,24 @@ export const statusFill = (statusId, columns) => {
   return 0.5 + (0.5 * index) / Math.max(1, working.length);
 };
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+const dayNumber = (isoDate) => Math.round(Date.parse(`${isoDate}T00:00:00Z`) / DAY_MS);
+const dayCount = (count) => `${count} day${count === 1 ? "" : "s"}`;
+
+// the line under a task's two dates, like "7 days · due in 9 days"; `today` is the user's own day (localIsoDate).
+// "" until both dates are set
+export const scheduleSummary = (startDate, dueDate, today) => {
+  if (!startDate || !dueDate) return "";
+  const length = dayNumber(dueDate) - dayNumber(startDate);
+  const left = dayNumber(dueDate) - dayNumber(today);
+  let due;
+  if (left === 0) due = "due today";
+  else if (left === 1) due = "due tomorrow";
+  else if (left > 0) due = `due in ${dayCount(left)}`;
+  else due = `due ${dayCount(-left)} ago`;
+  return `${length === 0 ? "Same day" : dayCount(length)} · ${due}`;
+};
+
 // adds what the screens show but the task response only refers to: the assignee (from the member list) and the stage
 export const describeTasks = (tasks, { members = [], columns = [] }) => {
   const people = new Map(members.map((member) => [member.userId, member]));

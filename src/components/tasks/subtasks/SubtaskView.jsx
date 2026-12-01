@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { Link as RouterLink, useNavigate } from "react-router-dom";
-import { Accordion, AccordionDetails, AccordionSummary, Alert, Box, Button, Divider, Link, Typography } from "@mui/material";
-import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
+import { Alert, Box, Button, Divider, Link, Typography } from "@mui/material";
 import SubdirectoryArrowRightRoundedIcon from "@mui/icons-material/SubdirectoryArrowRightRounded";
 import FormField from "../../forms/FormField";
-import AssigneePicker from "../AssigneePicker";
 import DetailRow from "../DetailRow";
+import AssigneeField from "../details/AssigneeField";
+import DetailsCard from "../details/DetailsCard";
+import DetailSubhead from "../details/DetailSubhead";
 import TaskActivity from "../TaskActivity";
 import TaskAttachments from "../attachments/TaskAttachments";
 import TaskBreadcrumbs from "../TaskBreadcrumbs";
@@ -187,50 +188,43 @@ const SubtaskView = ({
     </Box>
   );
 
+  // the same Details card as a task's: People, then what a subtask has (its time and its parent's milestone)
   const details = (
-    <Accordion
-      defaultExpanded
-      disableGutters
-      elevation={0}
-      sx={{ border: 1, borderColor: "divider", borderRadius: 2, "&:before": { display: "none" } }}
-    >
-      <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-        <Typography sx={{ fontWeight: 600 }}>Details</Typography>
-      </AccordionSummary>
-      <AccordionDetails sx={{ pt: 0 }}>
-        <DetailRow id="subtask-assignee" label="Assignee">
-          <AssigneePicker
-            id="subtask-assignee"
-            label={null}
-            projectId={project.id}
-            value={findAssignee(shown.assigneeId, people)}
-            onChange={saveAssignee}
-            disabled={locked}
-          />
-        </DetailRow>
-        <DetailRow id="subtask-time" label="Time (min)">
-          <FormField
-            id="subtask-time"
-            type="number"
-            value={minutes ?? String(shown.estimateMinutes ?? "")}
-            disabled={locked}
-            placeholder={canEdit ? "e.g. 90" : "None"}
-            error={Boolean(errors.estimateMinutes)}
-            helperText={errors.estimateMinutes || formatMinutes(minutes ?? shown.estimateMinutes)}
-            onChange={(e) => {
-              setMinutes(e.target.value);
-              fields.clearFieldError("estimateMinutes");
-            }}
-            onBlur={saveMinutes}
-            onKeyDown={(e) => e.key === "Enter" && e.target.blur()}
-            slotProps={{ htmlInput: { min: 1, step: 1 } }}
-          />
-        </DetailRow>
-        <DetailRow id="subtask-milestone" label="Milestone">
-          <TaskMilestoneField id="subtask-milestone" project={project} task={task} writable={false} />
-        </DetailRow>
-      </AccordionDetails>
-    </Accordion>
+    <DetailsCard>
+      <DetailSubhead>People</DetailSubhead>
+      <DetailRow id="subtask-assignee" label="Assignee">
+        <AssigneeField
+          id="subtask-assignee"
+          projectId={project.id}
+          value={findAssignee(shown.assigneeId, people)}
+          people={people}
+          disabled={locked}
+          onChange={saveAssignee}
+        />
+      </DetailRow>
+      <Divider sx={{ my: 1.5 }} />
+      <DetailRow id="subtask-time" label="Time (min)">
+        <FormField
+          id="subtask-time"
+          type="number"
+          value={minutes ?? String(shown.estimateMinutes ?? "")}
+          disabled={locked}
+          placeholder={canEdit ? "e.g. 90" : "None"}
+          error={Boolean(errors.estimateMinutes)}
+          helperText={errors.estimateMinutes || formatMinutes(minutes ?? shown.estimateMinutes)}
+          onChange={(e) => {
+            setMinutes(e.target.value);
+            fields.clearFieldError("estimateMinutes");
+          }}
+          onBlur={saveMinutes}
+          onKeyDown={(e) => e.key === "Enter" && e.target.blur()}
+          slotProps={{ htmlInput: { min: 1, step: 1 } }}
+        />
+      </DetailRow>
+      <DetailRow id="subtask-milestone" label="Milestone">
+        <TaskMilestoneField id="subtask-milestone" project={project} task={task} writable={false} withFlag />
+      </DetailRow>
+    </DetailsCard>
   );
 
   // its own time; the parent's total includes it
