@@ -33,7 +33,7 @@ const wide = { display: { xs: "none", md: "table-cell" } };
 const medium = { display: { xs: "none", sm: "table-cell" } };
 
 const Level = ({ value }) =>
-  value ? <ToneChip label={STAKEHOLDER_LEVEL_LABEL[value] ?? value} tone={STAKEHOLDER_LEVEL_TONE[value]} dot /> : <Muted>—</Muted>;
+  value ? <ToneChip label={STAKEHOLDER_LEVEL_LABEL[value] ?? value} tone={STAKEHOLDER_LEVEL_TONE[value]} tag /> : <Muted>—</Muted>;
 
 const Muted = ({ children }) => (
   <Typography component="span" variant="body2" color="text.secondary">

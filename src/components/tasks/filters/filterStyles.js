@@ -1,4 +1,4 @@
-// An outlined filter button (the Filter window's button, a toggle like Blocked only / Hide done): 40px tall, and
+// An outlined filter button (the Filter window's button, a toggle like the Timeline's Hide done): 40px tall, and
 // blue when `on` (a filter is picked, the toggle is on). The theme turns every outlined button neutral with a
 // three-class selector (MuiButton in theme.js), which wins over a plain `sx`; the "on" look uses the same selector,
 // so it shows. Use with variant="outlined" color="primary".

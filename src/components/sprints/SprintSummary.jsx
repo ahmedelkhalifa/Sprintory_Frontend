@@ -39,7 +39,7 @@ const SprintSummary = ({ sprint, action }) => {
               <Typography component="h2" sx={{ fontWeight: 700, fontSize: 20, overflowWrap: "anywhere" }}>
                 {sprint.name}
               </Typography>
-              <ToneChip label={status.label} tone={status.tone} dot />
+              <ToneChip label={status.label} tone={status.tone} tag />
             </Box>
             <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
               {sprint.startDate && sprint.endDate

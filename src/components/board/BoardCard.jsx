@@ -56,10 +56,16 @@ export const BoardCardContent = ({ task, raised = false, lift = true, draggable 
                 {task.title}
             </Typography>
 
-            {(carried || task.milestone) && (
-                <Box sx={{ mt: 1, display: "flex", flexWrap: "wrap", gap: 0.75 }}>
-                    {carried && <ToneChip label={carried} tone="warning.main" />}
+            {/* the milestone reads as a quiet line under the title, not a lozenge */}
+            {task.milestone && (
+                <Box sx={{ mt: 0.5, display: "flex", minWidth: 0 }}>
                     <MilestoneChip milestone={task.milestone} />
+                </Box>
+            )}
+
+            {carried && (
+                <Box sx={{ mt: 1, display: "flex" }}>
+                    <ToneChip label={carried} tone="warning.main" />
                 </Box>
             )}
 

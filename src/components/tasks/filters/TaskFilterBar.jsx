@@ -1,4 +1,4 @@
-import { Alert, Box, Button, Chip, LinearProgress, Typography } from "@mui/material";
+import { Alert, Box, Button, LinearProgress, Typography } from "@mui/material";
 import FilterAltOffOutlinedIcon from "@mui/icons-material/FilterAltOffOutlined";
 import PersonOutlinedIcon from "@mui/icons-material/PersonOutlined";
 import CheckBoxOutlinedIcon from "@mui/icons-material/CheckBoxOutlined";
@@ -11,7 +11,6 @@ import SearchField from "../../general/SearchField";
 import UserAvatar from "../../general/UserAvatar";
 import FilterPanel from "./FilterPanel";
 import ActiveFilterChips from "./ActiveFilterChips";
-import { filterButtonSx } from "./filterStyles";
 import { TASK_PRIORITIES, TASK_TYPES } from "../../../constants/tasks";
 import { memberLabel } from "../../../utils/people";
 import { labelTone } from "../../../utils/task";
@@ -79,11 +78,18 @@ const filterGroups = ({ members, columns, labels, milestones = [], hideMilestone
         },
       ]
       : []),
+  {
+    id: "blockedOnly",
+    name: "Dependencies",
+    anyLabel: "Any task",
+    Icon: BlockIcon,
+    options: [{ value: true, label: "Blocked tasks only", secondary: "Waiting on an open blocker", Icon: BlockIcon }],
+  },
 ];
 
 // The Board and Backlog's filter row (Jira's "filter by"): the search box (title or key), the Filter button with
-// its two-pane window (Assignee / Type / Priority / Status / Label / Milestone), the Blocked only toggle (tasks with an open
-// blocker, PMP-45), the picked filters as chips, and how many tasks show. One value per filter; the backend does the
+// its two-pane window (Assignee / Type / Priority / Status / Label / Milestone / Dependencies, the last one for tasks
+// with an open blocker, PMP-45), the picked filters as chips, and how many tasks show. One value per filter; the backend does the
 // matching (useTaskFilterMatches).
 // `match` is that hook's result, `shown` / `total` count the tasks for "Showing 4 of 23 tasks",
 // `actions` sits on the right (e.g. Create sprint, Create task).
@@ -108,16 +114,6 @@ const TaskFilterBar = ({
       <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1.5 }}>
         <SearchField value={filters.q} onChange={(q) => onChange({ ...filters, q })} placeholder="Search by title or key" />
         <FilterPanel filters={filters} onChange={onChange} groups={groups} />
-        <Button
-          variant="outlined"
-          color={filters.blockedOnly ? "primary" : "inherit"}
-          startIcon={<BlockIcon />}
-          aria-pressed={Boolean(filters.blockedOnly)}
-          onClick={() => onChange({ ...filters, blockedOnly: !filters.blockedOnly })}
-          sx={filterButtonSx(filters.blockedOnly)}
-        >
-          Blocked only
-        </Button>
         {filtering && (
           <Button
             color="inherit"
@@ -133,28 +129,7 @@ const TaskFilterBar = ({
 
       {filtering && (
         <Box sx={{ mt: 1.25, display: "flex", flexDirection: "column", gap: 1 }}>
-          {(groups.some((group) => filters[group.id] != null) || filters.blockedOnly) && (
-            <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
-              <ActiveFilterChips filters={filters} groups={groups} onRemove={(id) => onChange({ ...filters, [id]: null })} />
-              {filters.blockedOnly && (
-                <Chip
-                  size="small"
-                  label={
-                    <Box component="strong" sx={{ fontWeight: 700 }}>
-                      Blocked tasks only
-                    </Box>
-                  }
-                  onDelete={() => onChange({ ...filters, blockedOnly: false })}
-                  sx={{
-                    height: 28,
-                    bgcolor: "navActive.background",
-                    color: "navActive.text",
-                    "& .MuiChip-deleteIcon": { color: "navActive.text", opacity: 0.6, "&:hover": { opacity: 1, color: "navActive.text" } },
-                  }}
-                />
-              )}
-            </Box>
-          )}
+          <ActiveFilterChips filters={filters} groups={groups} onRemove={(id) => onChange({ ...filters, [id]: null })} />
           {match.error ? (
             <Alert
               severity="error"

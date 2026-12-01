@@ -5,41 +5,7 @@ import ProjectAvatar from "../projects/ProjectAvatar";
 import { projectTabPath } from "../../utils/project";
 import { sprintDays, sprintDaysText, sprintPoints } from "../../utils/myWork";
 import { useWorkspaceAccess } from "../../hooks/useResourceAccess";
-
-// at most this many "past the end" cells, so a long-overdue sprint doesn't squeeze its own days
-const MAX_OVERDUE_CELLS = 5;
-
-// the sprint's days as a strip of cells: gone (filled), today (outlined), still to come (gray), past the end (red)
-const DayStrip = ({ days, label }) => {
-  const overdueCells = Math.min(days.overdue, MAX_OVERDUE_CELLS);
-  const cells = [
-    ...Array.from({ length: days.total }, (_, i) => {
-      if (i < days.current) return "gone";
-      return i === days.current ? "today" : "ahead";
-    }),
-    ...Array(overdueCells).fill("over"),
-  ];
-
-  return (
-    <Box
-      role="img"
-      aria-label={label}
-      sx={{ display: "grid", gridTemplateColumns: `repeat(${cells.length}, minmax(0, 1fr))`, gap: "2px", mt: 1.25 }}
-    >
-      {cells.map((state, i) => (
-        <Box
-          key={i}
-          sx={{
-            height: 8,
-            borderRadius: "1px",
-            bgcolor: { gone: "primary.main", today: "background.paper", ahead: "action.selected", over: "error.main" }[state],
-            ...(state === "today" && { boxShadow: (t) => `inset 0 0 0 2px ${t.palette.primary.main}` }),
-          }}
-        />
-      ))}
-    </Box>
-  );
-};
+import DayStrip from "../sprints/DayStrip";
 
 // the sprint's done points against its commitment; past 100% (work added after the start) the bar just stays full
 const PointsBar = ({ points }) => (
@@ -87,7 +53,7 @@ const ActiveSprints = ({ sprints }) => {
                 {sprint.goal}
               </Typography>
             )}
-            {days && <DayStrip days={days} label={text} />}
+            {days && <DayStrip days={days} label={text} sx={{ mt: 1.25 }} />}
             <Typography
               variant="caption"
               sx={{ display: "block", mt: 0.75, color: late ? "error.main" : "text.secondary", fontWeight: late ? 600 : 400 }}

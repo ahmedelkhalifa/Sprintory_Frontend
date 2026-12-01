@@ -1,7 +1,8 @@
 // The Board and Backlog filter bar (Jira's "filter by"). The backend does the filtering:
 // GET /projects/{id}/tasks?q=&type=&priority=&statusId=&assigneeId=&label=&blockedOnly= (backend docs/tasks-docs.md
 // §3.2, dependencies-docs.md §4), one value per filter, every filter that is set narrows the list. q matches the
-// title or the key; blockedOnly (the bar's "Blocked only" toggle) keeps the tasks with an open blocker.
+// title or the key; blockedOnly (the Filter window's Dependencies → Blocked tasks only) keeps the tasks with an
+// open blocker.
 
 export const NO_MILESTONE_VALUE = "NONE";
 
@@ -14,7 +15,8 @@ export const EMPTY_TASK_FILTERS = {
   statusId: null,
   label: null,
   milestoneId: null,
-  blockedOnly: false,
+  // null, not false: the Filter window counts and checks "Any task" by null like its other groups
+  blockedOnly: null,
 };
 
 const PICKED = ["assigneeId", "type", "priority", "statusId", "label"];
@@ -32,7 +34,7 @@ export const taskFilterParams = (filters) => {
   } else if (filters.milestoneId !== null && filters.milestoneId !== undefined && filters.milestoneId !== "") {
     params.milestoneId = filters.milestoneId;
   }
-  // only sent when on: false or missing means "no dependency filter"
+  // only sent when on: null, false or missing means "no dependency filter"
   if (filters.blockedOnly) params.blockedOnly = true;
   return params;
 };

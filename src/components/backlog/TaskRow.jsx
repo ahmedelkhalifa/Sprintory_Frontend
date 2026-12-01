@@ -68,7 +68,7 @@ export const TaskRowContent = ({ task, handle, onOpen, actions, raised = false, 
       {/* an open blocker (PMP-45): the tooltip lists them */}
         <BlockedMark task={task} />
         {task.milestone && (
-            <Box sx={{ display: { xs: "none", sm: "block" }, flexShrink: 0 }}>
+            <Box sx={{ display: { xs: "none", sm: "flex" }, flexShrink: 0, maxWidth: 180 }}>
                 <MilestoneChip milestone={task.milestone} />
             </Box>
         )}

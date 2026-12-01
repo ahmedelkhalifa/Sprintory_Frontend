@@ -1,4 +1,4 @@
-import AuthLayout from "../../components/layouts/AuthLayout";
+  import AuthLayout from "../../components/layouts/AuthLayout";
 import AuthCard from "../../components/auth/AuthCard";
 import LoginForm from "../../components/auth/LoginForm";
 
