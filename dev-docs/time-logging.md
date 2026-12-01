@@ -67,7 +67,7 @@ note itself. A subtask's entries go into the subtask's own history.
   the total (a parent's split into own · subtasks), Log time, and the caller's own entries with edit / delete (delete
   asks with `ConfirmDialog`). The note is plain React text.
 - **Task drawer** (opened from a Board card or a Backlog row): the total and Log time
-  ([TaskTimeSummary](../src/components/timelog/TaskTimeSummary.jsx)). **Backlog row menu:** Log time, for people with
+  (TaskTimeSection inside the task window). **Backlog row menu:** Log time, for people with
   `LOG_TIME` in a writable project, then a snackbar ("Logged 30m on TLG-2.").
 - **Nothing is counted in the frontend.** Every write fires `TIME_LOGGED` (`{ taskId, parentTaskId }`); open panels
   for that task or its parent load again ([useTimeLogged](../src/hooks/useTimeLogged.js)), and the page's history
