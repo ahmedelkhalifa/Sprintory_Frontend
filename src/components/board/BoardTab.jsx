@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link as RouterLink, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { DndContext, DragOverlay, KeyboardSensor, PointerSensor, useSensor, useSensors } from "@dnd-kit/core";
 import { arrayMove, sortableKeyboardCoordinates } from "@dnd-kit/sortable";
 import { Alert, Box, Button, Paper, Snackbar, Typography } from "@mui/material";
@@ -320,16 +320,10 @@ const BoardTab = ({
             overdue={data.board.activeSprint?.overdue}
             canComplete={canComplete}
             canCancel={canCancel}
+            burndownPath={`${projectTabPath(workspace, project, "reports")}/burndown?sprint=${sprint.id}`}
             onCompleteSprint={() => setEnding("complete")}
             onCancelSprint={() => setEnding("cancel")}
           />
-        )}
-        {sprint && (
-          <Box sx={{ display: "flex", justifyContent: "flex-end", mb: 1 }}>
-            <Button component={RouterLink} to={`${projectTabPath(workspace, project, "reports")}/burndown?sprint=${sprint.id}`}>
-              View burndown
-            </Button>
-          </Box>
         )}
 
         <TaskFilterBar

@@ -1,3 +1,4 @@
+import { Link as RouterLink } from "react-router-dom";
 import { Box, Button, LinearProgress, Paper, Typography } from "@mui/material";
 import ToneChip from "../general/ToneChip";
 import { SPRINT_STATUS } from "../../constants/tasks";
@@ -18,7 +19,7 @@ const timeLeft = (endDate) => {
 // done (by estimate, or by task count while nothing is estimated), and the buttons that end it: Complete sprint for
 // the Scrum Master (`canComplete`, MANAGE_SPRINTS), Cancel sprint for the Product Owner / Project Manager (`canCancel`,
 // CANCEL_SPRINTS). `overdue` is the board's `activeSprint.overdue` (the backend counts days in UTC); without it the
-// end date decides.
+// end date decides. `burndownPath` adds the "View burndown" link (PMP-157).
 const SprintBoardHeader = ({
   sprint,
   tasks,
@@ -26,6 +27,7 @@ const SprintBoardHeader = ({
   overdue,
   canComplete = false,
   canCancel = false,
+  burndownPath,
   onCompleteSprint,
   onCancelSprint,
 }) => {
@@ -104,8 +106,13 @@ const SprintBoardHeader = ({
         />
       </Box>
 
-      {(canComplete || canCancel) && (
+      {(burndownPath || canComplete || canCancel) && (
         <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, flexShrink: 0 }}>
+          {burndownPath && (
+            <Button component={RouterLink} to={burndownPath}>
+              View burndown
+            </Button>
+          )}
           {canCancel && (
             <Button variant="outlined" color="error" onClick={onCancelSprint}>
               Cancel sprint

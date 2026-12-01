@@ -1,41 +1,55 @@
-import { Link, Navigate, useParams } from "react-router-dom";
-import { Box, Stack, Tab, Tabs, Typography } from "@mui/material";
-import { useProjectAccess, useWorkspaceAccess } from "../../hooks/useResourceAccess";
+import { Link as RouterLink, Navigate } from "react-router-dom";
+import { Box, Card, CardActionArea, CardContent, Stack, Typography } from "@mui/material";
 import { PERMISSIONS } from "../../constants/projects";
-import { can, projectPath } from "../../utils/project";
+import { pressableCard, reveal } from "../../theme/motion";
+import { can, projectTabPath } from "../../utils/project";
 import NoWorkAccess from "../tasks/NoWorkAccess";
-import BurndownView from "./BurndownView";
+import { REPORTS } from "./reportList";
 
-const VIEWS = [
-  { id: "burndown", label: "Burndown" },
-  { id: "velocity", label: "Velocity" },
-];
+const ReportCard = ({ report, to, projectId }) => {
+  const { title, Preview } = report;
+  return (
+    <Card variant="outlined" sx={{ minWidth: 0, ...pressableCard(".MuiCardActionArea-root") }}>
+      <CardActionArea
+        component={RouterLink}
+        to={to}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label={`${title} report (opens in a new tab)`}
+      >
+        <CardContent>
+          <Typography variant="h6" component="h2" sx={{ mb: 1.5 }}>{title}</Typography>
+          <Preview projectId={projectId} />
+        </CardContent>
+      </CardActionArea>
+    </Card>
+  );
+};
 
-const ReportsTab = () => {
-  const { view = "burndown" } = useParams();
-  const { project } = useProjectAccess();
-  const { workspace } = useWorkspaceAccess();
-  const base = projectPath(workspace, project);
+// .../reports: a card per report; .../reports/:view: that report in full
+const ReportsTab = ({ workspace, project, view }) => {
+  const base = projectTabPath(workspace, project, "reports");
+  const report = REPORTS.find((item) => item.id === view);
 
-  if (!VIEWS.some((item) => item.id === view)) return <Navigate to={`${base}/reports/burndown`} replace />;
+  if (view && !report) return <Navigate to={base} replace />;
   if (!can(project, PERMISSIONS.VIEW_WORK)) return <NoWorkAccess />;
 
+  if (report) {
+    const { title, View } = report;
+    return (
+      <Stack spacing={2}>
+        <Typography variant="h6" component="h2">{title}</Typography>
+        <View key={project.id} projectId={project.id} />
+      </Stack>
+    );
+  }
+
   return (
-    <Stack spacing={2}>
-      <Box sx={{ borderBottom: 1, borderColor: "divider" }}>
-        <Tabs value={view} aria-label="Reports">
-          {VIEWS.map((item) => (
-            <Tab key={item.id} value={item.id} label={item.label} component={Link} to={`${base}/reports/${item.id}`} />
-          ))}
-        </Tabs>
-      </Box>
-      {view === "burndown" ? (
-        <BurndownView key={project.id} projectId={project.id} />
-      ) : (
-        // PMP-165 replaces this with the velocity view
-        <Typography color="text.secondary">Velocity is coming soon.</Typography>
-      )}
-    </Stack>
+    <Box sx={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 320px), 1fr))", gap: 2, ...reveal() }}>
+      {REPORTS.map((item) => (
+        <ReportCard key={item.id} report={item} to={`${base}/${item.id}`} projectId={project.id} />
+      ))}
+    </Box>
   );
 };
 
