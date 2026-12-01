@@ -1,12 +1,6 @@
 import api from "./client";
-import BURNDOWN_SAMPLE from "./burndownSample";
 
-// TEMP: until the backend (PMP-156) is built, VITE_MOCK_BURNDOWN=true shows the contract's example.
-// ?. keeps this safe outside Vite
-const USE_SAMPLE = import.meta.env?.VITE_MOCK_BURNDOWN === "true";
-
-export const getBurndown = async (sprintId, { unit, days }, signal) => {
-  if (USE_SAMPLE) return BURNDOWN_SAMPLE;
-  const res = await api.get(`/sprints/${sprintId}/burndown`, { params: { unit, days }, signal });
-  return res.data;
-};
+// the burndown of a started sprint (backend burndown-docs.md §3; summary in dev-docs/burndown.md).
+// unit: points | tasks, days: working | calendar. 409 CONFLICT for a planned sprint
+export const getBurndown = (sprintId, { unit, days }, signal) =>
+  api.get(`/sprints/${sprintId}/burndown`, { params: { unit, days }, signal }).then((res) => res.data);

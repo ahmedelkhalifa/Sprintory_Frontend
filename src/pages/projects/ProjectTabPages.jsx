@@ -13,6 +13,8 @@ import BoardTab from "../../components/board/BoardTab";
 import SprintsTab from "../../components/sprints/SprintsTab";
 import SprintSummaryPage from "../../components/sprints/SprintSummaryPage";
 import RetroPage from "../../components/retro/RetroPage";
+import ReportsTab from "../../components/reports/ReportsTab";
+import TimelineTab from "../../components/timeline/TimelineTab";
 import CharterGoals from "../../components/charter/CharterGoals";
 import CharterScope from "../../components/charter/CharterScope";
 import CharterStakeholders from "../../components/charter/CharterStakeholders";
@@ -24,6 +26,8 @@ import { projectSettingsPath } from "../../utils/project";
 import { useProjectAccess, useWorkspaceAccess } from "../../hooks/useResourceAccess";
 import { useProjectPage } from "../../hooks/useProjectPage";
 import { LOADING_DELAY_SX, reveal, revealChildren } from "../../theme/motion";
+import MilestonePage from "../../components/milestones/MilestonePage";
+import ProjectMilestonesSection from "../../components/milestones/ProjectMilestonesSection";
 
 // The project page's tabs, one route each (see App.jsx), rendered inside ProjectPage's layout.
 // Only the tab's own content mounts and unmounts when the tab changes; what they share comes from useProjectPage().
@@ -106,6 +110,14 @@ export const ProjectOverviewPage = () => {
                 canEdit={page.canEdit}
                 onEdit={() => page.openDialog({ type: "edit" })}
               />
+              {member && (
+                  <ProjectMilestonesSection
+                      key={project.id}
+                      workspace={workspace}
+                      project={project}
+                      writable={page.writable}
+                  />
+              )}
               <ProjectMembersCard
                 project={project}
                 preview={page.preview}
@@ -186,6 +198,14 @@ export const ProjectBoardPage = () => {
   );
 };
 
+// .../timeline (members only: ProjectPage sends anyone else to Overview)
+export const ProjectTimelinePage = () => {
+  const { workspace } = useWorkspaceAccess();
+  const { project } = useProjectAccess();
+  const page = useProjectPage();
+  return <TimelineTab workspace={workspace} project={project} taskVersion={page.taskVersion} />;
+};
+
 // .../settings and .../settings/:section (people, board, archive); the old .../members url lands on people
 export const ProjectSettingsPage = () => {
   const { workspace } = useWorkspaceAccess();
@@ -260,5 +280,29 @@ export const ProjectRetroPage = () => {
   );
 };
 
-// .../reports, /files until they are built
+// .../reports (the report cards) and .../reports/:view (one report); Scrum only
+export const ProjectReportsPage = () => {
+  const { workspace } = useWorkspaceAccess();
+  const { project } = useProjectAccess();
+  const { view } = useParams();
+  return <ReportsTab workspace={workspace} project={project} view={view} />;
+};
+
+// .../files until it is built
 export const ProjectComingSoonPage = ({ tab }) => <ComingSoonPanel title={tabLabel(tab)} />;
+export const ProjectMilestonePage = () => {
+  const { workspace } = useWorkspaceAccess();
+  const { project } = useProjectAccess();
+  const { milestoneId } = useParams();
+  const page = useProjectPage();
+  return (
+      <MilestonePage
+          key={milestoneId}
+          workspace={workspace}
+          project={project}
+          milestoneId={milestoneId}
+          writable={page.writable}
+          onBack={() => page.goToTab("overview")}
+      />
+  );
+};

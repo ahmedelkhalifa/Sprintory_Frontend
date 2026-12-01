@@ -5,6 +5,7 @@ import {
   MAX_ATTACHMENT_MB,
   fileExtension,
 } from "./attachment.js";
+import { TIME_ENTRY_MAX_MINUTES, TIME_NOTE_MAX, parseDuration } from "./timeLog.js";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -54,13 +55,30 @@ export const TASK_TITLE_MAX = 255;
 export const TASK_LABELS_MAX = 20;
 export const TASK_LABEL_MAX = 50;
 
+// a date input's value: "YYYY-MM-DD" (the backend takes years 0001–9999)
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+// a task's start and due dates (backend schedule-docs §1): optional, but both or neither, and the due date on or after
+// the start (the same day is fine). The error goes on the date that needs fixing. "YYYY-MM-DD" strings sort like dates
+const taskDateErrors = (startDate, dueDate) => {
+  const start = startDate ?? "";
+  const due = dueDate ?? "";
+  if (start && !ISO_DATE.test(start)) return { startDate: "Enter a valid date" };
+  if (due && !ISO_DATE.test(due)) return { dueDate: "Enter a valid date" };
+  if (start && !due) return { dueDate: "Set both dates or none" };
+  if (due && !start) return { startDate: "Set both dates or none" };
+  if (start && due < start) return { dueDate: "Due date must be on or after the start date" };
+  return {};
+};
+
 // tasks (backend tasks-docs §1): title required, at most 255 characters; estimate story points, a whole number
-// of 0 or more; at most 20 labels of at most 50 characters
+// of 0 or more; at most 20 labels of at most 50 characters; start and due dates as a pair (taskDateErrors)
 export const validateTask = (values) => {
   const title = (values.title ?? "").trim();
   const labels = values.labels ?? [];
   const estimate = nonNegative(values.estimate);
   return onlyErrors({
+    ...taskDateErrors(values.startDate, values.dueDate),
     title: !title ? "Title is required" : title.length > TASK_TITLE_MAX ? `Use at most ${TASK_TITLE_MAX} characters` : "",
     estimate:
       estimate || (values.estimate !== "" && values.estimate != null && !Number.isInteger(Number(values.estimate)))
@@ -166,6 +184,40 @@ export const validateWipLimit = (value) => {
   return /^\d+$/.test(text) && Number(text) >= 1 && Number(text) <= WIP_LIMIT_MAX
     ? ""
     : `Enter a whole number from 1 to ${WIP_LIMIT_MAX}`;
+};
+
+const durationError = (text) => {
+  const value = (text ?? "").trim();
+  if (!value) return "Enter the time you spent";
+  // a bare number could be hours or minutes, so it needs its unit
+  if (/^\d+(\.\d+)?$/.test(value)) return "Add a unit: 90m or 1.5h";
+  const minutes = parseDuration(value);
+  if (minutes === null) return "Use a time like 1h 30m, 90m or 1.5h";
+  if (Number.isNaN(minutes)) return "Use whole minutes: this isn't a whole number of minutes";
+  if (minutes < 1) return "Log at least 1 minute";
+  return minutes > TIME_ENTRY_MAX_MINUTES ? "One entry can be at most 24h" : "";
+};
+
+// a real calendar day written as a date input writes it ("2026-11-28"; not "2026-02-30")
+const isIsoDate = (value) =>
+  /^\d{4}-\d{2}-\d{2}$/.test(value) && new Date(`${value}T00:00:00Z`).toISOString().startsWith(value);
+
+// logging time (backend time-logging-docs §1, §3): a duration of 1 minute to 24h, a work day that isn't after
+// `today` (the user's own, localIsoDate) and a note of at most 500 characters. The daily 24h total is the backend's.
+// The backend checks the same rules again, answering one INVALID_TIME_ENTRY message (no fieldErrors)
+export const validateTimeEntry = (values, today) => {
+  const workDate = values.workDate ?? "";
+  return onlyErrors({
+    duration: durationError(values.duration),
+    workDate: !workDate
+      ? "Choose the day you worked"
+      : !isIsoDate(workDate)
+        ? "Enter a valid date"
+        : workDate > today
+          ? "The date can't be in the future"
+          : "",
+    note: (values.note ?? "").trim().length > TIME_NOTE_MAX ? `Use at most ${TIME_NOTE_MAX} characters` : "",
+  });
 };
 
 const attachmentsError = (files) => {

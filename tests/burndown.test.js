@@ -34,11 +34,11 @@ test("options default, persist and survive broken storage", () => {
 
 test("only started sprints: active first, then the latest ended", () => {
   const result = startedSprints(
-      [{ id: 1, status: "PLANNED" }, { id: 2, status: "ACTIVE" }],
-      [
-        { id: 3, status: "COMPLETED", completedAt: "2026-10-01T00:00:00Z" },
-        { id: 4, status: "CANCELLED", completedAt: "2026-11-01T00:00:00Z" },
-      ],
+    [{ id: 1, status: "PLANNED" }, { id: 2, status: "ACTIVE" }],
+    [
+      { id: 3, status: "COMPLETED", completedAt: "2026-10-01T00:00:00Z" },
+      { id: 4, status: "CANCELLED", completedAt: "2026-11-01T00:00:00Z" },
+    ],
   );
   assert.deepEqual(result.map((s) => s.id), [2, 4, 3]);
 });

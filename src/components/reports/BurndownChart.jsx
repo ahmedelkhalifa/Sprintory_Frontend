@@ -37,11 +37,12 @@ const DayTooltip = ({ active, payload, dates, unit }) => {
 };
 
 const BurndownChart = ({ burndown }) => {
-  const { palette } = useTheme();
+  const { palette, typography } = useTheme();
+  const { fontSize } = typography.caption;
   const { dates, unit, days, today, sprintStatus } = burndown;
   const rows = chartRows(burndown);
   const marker = sprintStatus === "ACTIVE" ? todayIndex(dates, today) : null;
-  const axisProps = { stroke: palette.divider, tick: { fill: palette.text.secondary, fontSize: 12 } };
+  const axisProps = { stroke: palette.divider, tick: { fill: palette.text.secondary, fontSize } };
 
   return (
     <Box sx={{ height: 360, minWidth: 0 }}>
@@ -66,7 +67,7 @@ const BurndownChart = ({ burndown }) => {
           <Tooltip content={<DayTooltip dates={dates} unit={unit} />} />
           <Legend />
           {marker != null && (
-            <ReferenceLine x={marker} stroke={palette.warning.main} label={{ value: "Today", position: "top", fill: palette.text.secondary, fontSize: 12 }} />
+            <ReferenceLine x={marker} stroke={palette.warning.main} label={{ value: "Today", position: "top", fill: palette.text.secondary, fontSize }} />
           )}
           <Line dataKey="ideal" name="Ideal" stroke={palette.text.secondary} strokeDasharray="6 4" dot={false} isAnimationActive={false} />
           <Line dataKey="actual" name="Actual" stroke={palette.primary.main} strokeWidth={2} dot={{ r: 3 }} isAnimationActive={false} />

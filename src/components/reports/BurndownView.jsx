@@ -1,32 +1,33 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Alert, Box, Chip, MenuItem, Stack, TextField, Typography } from "@mui/material";
+import { Alert, Box, MenuItem, Stack, TextField, Typography } from "@mui/material";
 import { getBurndown } from "../../api/burndownApi";
-import { listSprints, listEndedSprints } from "../../api/sprintsApi";
 import { useAsync } from "../../hooks/useAsync";
+import { SPRINT_STATUS } from "../../constants/tasks";
+import { reveal } from "../../theme/motion";
 import LoadState from "../general/LoadState";
+import ToneChip from "../general/ToneChip";
 import {
   DAY_OPTIONS,
   UNIT_OPTIONS,
   formatAmount,
   loadOptions,
   saveOptions,
-  startedSprints,
   unestimatedText,
 } from "../../utils/burndown";
 import BurndownChart from "./BurndownChart";
 import BurndownSummary from "./BurndownSummary";
+import { useReloadOnFocus } from "./useReloadOnFocus";
+import { useStartedSprints } from "./useStartedSprints";
 
+// no blue here: it's kept for primary actions
 const STATUS = {
-  ON_TRACK: { label: "On track", color: "info" },
-  AHEAD: { label: "Ahead", color: "success" },
-  BEHIND: { label: "Behind", color: "error" },
+  ON_TRACK: { label: "On track", tone: "success.main" },
+  AHEAD: { label: "Ahead", tone: "success.main" },
+  BEHIND: { label: "Behind", tone: "error.main" },
 };
 
-// accepts a plain array or a PageResponse
-const asList = (response) => (Array.isArray(response) ? response : (response?.content ?? response?.items ?? []));
-
-const Select = ({ label, value, options, onChange }) => (
+const OptionSelect = ({ label, value, options, onChange }) => (
   <TextField select size="small" label={label} value={value} onChange={(e) => onChange(e.target.value)} sx={{ minWidth: 200 }}>
     {options.map((option) => (
       <MenuItem key={option.value} value={option.value}>{option.label}</MenuItem>
@@ -38,17 +39,7 @@ const BurndownView = ({ projectId }) => {
   const [searchParams, setSearchParams] = useSearchParams();
   const [options, setOptions] = useState(loadOptions);
 
-  const sprints = useAsync(
-    async (signal) => {
-      const [current, ended] = await Promise.all([
-        listSprints(projectId, signal),
-        listEndedSprints(projectId, signal),
-      ]);
-      return startedSprints(asList(current), asList(ended));
-    },
-    [projectId],
-    { fallback: "Couldn't load the sprints. Please try again." },
-  );
+  const sprints = useStartedSprints(projectId);
 
   // the chosen sprint lives in the url, so "View burndown" can link to it
   const linkedId = searchParams.get("sprint");
@@ -62,17 +53,7 @@ const BurndownView = ({ projectId }) => {
     messages: { RESOURCE_NOT_FOUND: "Sprint not found" },
   });
 
-  // the chart is not real-time, so it loads again when the window regains focus
-  const { reload: reloadSprints } = sprints;
-  const { reload: reloadBurndown } = burndown;
-  useEffect(() => {
-    const reload = () => {
-      reloadSprints();
-      reloadBurndown();
-    };
-    window.addEventListener("focus", reload);
-    return () => window.removeEventListener("focus", reload);
-  }, [reloadSprints, reloadBurndown]);
+  useReloadOnFocus(sprints.reload, burndown.reload);
 
   // a linked sprint that doesn't exist falls back to the default one
   const linkedMissing = Boolean(linkedId) && burndown.errorCode === "RESOURCE_NOT_FOUND";
@@ -131,11 +112,15 @@ const BurndownView = ({ projectId }) => {
     }
     return (
       <Stack spacing={2}>
-        <BurndownSummary summary={data.summary} />
+        <Box sx={reveal(0)}>
+          <BurndownSummary summary={data.summary} />
+        </Box>
         {data.unit === "POINTS" && data.summary.unestimatedTasks > 0 && (
           <Alert severity="info">{unestimatedText(data.summary.unestimatedTasks)}</Alert>
         )}
-        <BurndownChart burndown={data} />
+        <Box sx={reveal(1)}>
+          <BurndownChart burndown={data} />
+        </Box>
       </Stack>
     );
   };
@@ -143,16 +128,18 @@ const BurndownView = ({ projectId }) => {
   return (
     <Stack spacing={2}>
       <Stack direction="row" useFlexGap spacing={2} sx={{ flexWrap: "wrap", alignItems: "center" }}>
-        <Select
+        <OptionSelect
           label="Sprint"
           value={sprintOptions.some((option) => option.value === sprintId) ? sprintId : ""}
           options={sprintOptions}
           onChange={changeSprint}
         />
-        <Select label="Unit" value={unit} options={UNIT_OPTIONS} onChange={(value) => changeOption("unit", value)} />
-        <Select label="Days" value={days} options={DAY_OPTIONS} onChange={(value) => changeOption("days", value)} />
-        {status && <Chip size="small" color={status.color} label={status.label} />}
-        {data?.sprintStatus === "CANCELLED" && <Chip size="small" label="Cancelled" />}
+        <OptionSelect label="Unit" value={unit} options={UNIT_OPTIONS} onChange={(value) => changeOption("unit", value)} />
+        <OptionSelect label="Days" value={days} options={DAY_OPTIONS} onChange={(value) => changeOption("days", value)} />
+        {status && <ToneChip label={status.label} tone={status.tone} />}
+        {data?.sprintStatus === "CANCELLED" && (
+          <ToneChip label={SPRINT_STATUS.CANCELLED.label} tone={SPRINT_STATUS.CANCELLED.tone} />
+        )}
       </Stack>
       {renderBurndown()}
     </Stack>
