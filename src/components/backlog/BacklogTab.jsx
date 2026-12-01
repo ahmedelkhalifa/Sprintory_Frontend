@@ -44,6 +44,9 @@ import {
 } from "../../utils/task";
 import { EMPTY_TASK_FILTERS, hasTaskFilters } from "../../utils/taskFilters";
 import { LOADING_DELAY_SX, reveal, revealChildren } from "../../theme/motion";
+import { listMilestones } from "../../api/milestonesApi";
+import LogTimeDialog from "../timelog/LogTimeDialog";
+import { formatMinutes } from "../../utils/format";
 
 // why a drop was refused, by the permission it needed
 const NOT_ALLOWED = {
@@ -70,6 +73,9 @@ const BacklogTab = ({ project, writable, taskVersion = 0, onCreateTask, filters,
   const { reload: reloadBacklog } = backlogState;
   // no filter requests for someone who can't see the work
   const match = useTaskFilterMatches(project.id, "backlog", canView ? filters : EMPTY_TASK_FILTERS);
+  const milestonesState = useAsync((signal) => listMilestones(project.id, signal), [project.id], {
+    enabled: canView,
+  });
   const { reload: reloadMatches } = match;
   // only changes while the tab is open: the first load already has every task created before it
   const seenTaskVersion = useRef(taskVersion);
@@ -82,10 +88,13 @@ const BacklogTab = ({ project, writable, taskVersion = 0, onCreateTask, filters,
   // moves show at once and are sent in the background; the loaded data wins again after the next load
   const [optimistic, setOptimistic] = useState({ source: null, state: null });
   const [openTaskId, setOpenTaskId] = useState(null);
-  // which window is open: create-sprint / edit-sprint / start-sprint / delete-sprint (+ sprint)
+  // which window is open: create-sprint / edit-sprint / start-sprint / delete-sprint (+ sprint), log-time (+ task)
   const [dialog, setDialog] = useState(null);
   const shownDialog = useLatched(dialog);
-  // { text, severity }: "warning" for a move the user may not make, "error" for one the backend refused
+  // the same function for every row, so the memoized rows aren't redrawn for it
+  const openLogTime = useCallback((task) => setDialog({ type: "log-time", task }), []);
+  // { text, severity }: "warning" for a move the user may not make, "error" for one the backend refused, "success"
+  // for time logged from a row's menu
   const [notice, setNotice] = useState(null);
   // how the copy lands when it's dropped (set when a drag starts: keyboard drags don't animate)
   const [dropAnimation, setDropAnimation] = useState(null);
@@ -172,6 +181,8 @@ const BacklogTab = ({ project, writable, taskVersion = 0, onCreateTask, filters,
 
   const canEditTasks = writable && can(project, PERMISSIONS.EDIT_TASKS);
   const canRank = writable && can(project, PERMISSIONS.MANAGE_BACKLOG);
+  // the row menu's Log time; the backend checks again (a completed project, which the response can't tell yet)
+  const canLogTime = writable && can(project, PERMISSIONS.LOG_TIME);
   // a filtered list hides rows, so dropping "before" a row would be ambiguous: no dragging while filtering
   // (the row menu's moves still work)
   const filtering = hasTaskFilters(filters);
@@ -249,6 +260,7 @@ const BacklogTab = ({ project, writable, taskVersion = 0, onCreateTask, filters,
         getMoves={movesFor}
         onMove={applyMove}
         onOpen={setOpenTaskId}
+        onLogTime={canLogTime ? openLogTime : undefined}
       />
     ));
 
@@ -276,6 +288,7 @@ const BacklogTab = ({ project, writable, taskVersion = 0, onCreateTask, filters,
           columns={data.columns}
           labels={projectLabels(state.tasks)}
           match={match}
+          milestones={milestonesState.data?.milestones ?? []}
           shown={keep(state.tasks).length}
           total={state.tasks.length}
           actions={
@@ -436,6 +449,19 @@ const BacklogTab = ({ project, writable, taskVersion = 0, onCreateTask, filters,
           onClose={() => {
             closeDialog();
             removeSprint.clearError();
+          }}
+        />
+      )}
+
+      {shownDialog?.type === "log-time" && (
+        <LogTimeDialog
+          open={dialog?.type === "log-time"}
+          task={shownDialog.task}
+          onClose={closeDialog}
+          // nothing on the row changes, so say it worked
+          onSaved={(entry) => {
+            closeDialog();
+            setNotice({ severity: "success", text: `Logged ${formatMinutes(entry.minutes)} on ${shownDialog.task.key}.` });
           }}
         />
       )}

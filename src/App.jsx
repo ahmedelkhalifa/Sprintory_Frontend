@@ -21,11 +21,13 @@ import {
   ProjectBacklogPage,
   ProjectBoardPage,
   ProjectComingSoonPage,
+  ProjectMilestonePage,
   ProjectOverviewPage,
   ProjectRetroPage,
   ProjectSettingsPage,
   ProjectSprintsPage,
   ProjectSprintSummaryPage,
+  ProjectTimelinePage,
 } from "./pages/projects/ProjectTabPages";
 import ProjectsRedirect from "./pages/projects/ProjectsRedirect";
 import HomeRedirect from "./pages/home/HomeRedirect";
@@ -84,12 +86,14 @@ const App = () => {
                     <Route path="chat" element={<ProjectChatPage />} />
                     <Route path="backlog" element={<ProjectBacklogPage />} />
                     <Route path="board" element={<ProjectBoardPage />} />
+                    <Route path="timeline" element={<ProjectTimelinePage />} />
                     <Route path="sprints" element={<ProjectSprintsPage />} />
                     <Route path="sprints/:sprintId" element={<ProjectSprintSummaryPage />} />
                     <Route path="sprints/retros/:retroId" element={<ProjectRetroPage />} />
                     <Route path="reports/:view?" element={<ReportsTab />} />
                     <Route path="files" element={<ProjectComingSoonPage tab="files" />} />
                     <Route path="settings/:section?" element={<ProjectSettingsPage />} />
+                    <Route path="milestones/:milestoneId" element={<ProjectMilestonePage />} />
                     {/* anything else: ProjectPage redirects to Overview */}
                     <Route path="*" element={null} />
                   </Route>

@@ -16,6 +16,8 @@ changing `EDIT_TASKS`; a workspace admin who isn't a member gets `403` on everyt
   "priority": "HIGH",            // HIGHEST | HIGH | MEDIUM | LOW | LOWEST (default MEDIUM)
   "statusId": 12, "statusName": "To Do",   // a board column; new tasks start in the first one
   "assigneeId": 7,               // a project member, or null; the name comes from GET /projects/{id}/members
+  "startDate": "2026-11-10", "dueDate": "2026-11-12",   // the Timeline's dates, both or null ([schedule.md](schedule.md))
+  "milestone": { "id": 4, "name": "Beta release", "targetDate": "2026-12-15" },   // or null (PMP-46)
   "estimate": 3,                 // whole story points >= 0, or null
   "labels": ["R09", "backend"],  // sorted; at most 20, each at most 50 characters
   "description": "{\"type\":\"doc\",…}",  // TipTap JSON as a string (see "Descriptions and @mentions"), or null
@@ -77,7 +79,8 @@ first.)
 
 - `type`: `CREATED`, `FIELD_CHANGED`, `COMMENT_DELETED`, `SUBTASK_ADDED` / `SUBTASK_REMOVED` (on the parent, value =
   "KEY title"), `ATTACHMENT_ADDED` / `ATTACHMENT_REMOVED` (value = the file name, see [attachments.md](attachments.md)),
-  `RESTORED`. `field`: `TITLE`, `TYPE`, `PRIORITY`, `STATUS` (column names), `ASSIGNEE` (names),
+  `TIME_ENTRY_ADDED` / `TIME_ENTRY_CHANGED` / `TIME_ENTRY_DELETED` (value = "1h 30m on 2026-11-28", never the note,
+  see [time-logging.md](time-logging.md)), `RESTORED`. `field`: `TITLE`, `TYPE`, `PRIORITY`, `STATUS` (column names), `ASSIGNEE` (names),
   `ESTIMATE`, `ESTIMATE_MINUTES`, `LABELS`, `DESCRIPTION` (no values). Values and `actor.name` are snapshots from
   the time; enums come as stored. A subtask has its own feed.
 - `historyLine` in [utils/task.js](../src/utils/task.js) turns an entry into words (null = "None", unknown types

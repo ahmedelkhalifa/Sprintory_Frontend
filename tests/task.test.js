@@ -59,6 +59,8 @@ test("taskValues gives a task's form values, so one changed field becomes the on
     estimate: "",
     labels: ["a"],
     assigneeId: null,
+    startDate: "",
+    dueDate: "",
   });
   assert.deepEqual(taskChanges(current, values), {});
   assert.deepEqual(taskChanges(current, { ...values, priority: "HIGH" }), { priority: "HIGH" });
@@ -202,6 +204,51 @@ test("taskChanges sends only what changed, and clear flags for emptied fields", 
   });
 });
 
+test("taskChanges sends the dates as a pair, and clearDates when both are emptied", () => {
+  const dated = task(1, { startDate: "2026-11-10", dueDate: "2026-11-12" });
+  const values = taskValues(dated);
+  assert.deepEqual(taskChanges(dated, values), {});
+  // one date changed: both go, the backend takes them only together
+  assert.deepEqual(taskChanges(dated, { ...values, dueDate: "2026-11-14" }), { startDate: "2026-11-10", dueDate: "2026-11-14" });
+  assert.deepEqual(taskChanges(dated, { ...values, startDate: "", dueDate: "" }), { clearDates: true });
+
+  const undated = task(2);
+  assert.deepEqual(taskChanges(undated, { ...taskValues(undated), startDate: "2026-11-10", dueDate: "2026-11-10" }), {
+    startDate: "2026-11-10",
+    dueDate: "2026-11-10",
+  });
+  // emptying dates that weren't set changes nothing
+  assert.deepEqual(taskChanges(undated, { ...taskValues(undated), startDate: "", dueDate: "" }), {});
+});
+
+test("taskChanges leaves the dates alone for a form that doesn't have them", () => {
+  const dated = task(1, { type: "TASK", priority: "LOW", statusId: 11, startDate: "2026-11-10", dueDate: "2026-11-12" });
+  const { startDate, dueDate, ...withoutDates } = taskValues(dated);
+  assert.ok(startDate && dueDate);
+  assert.deepEqual(taskChanges(dated, withoutDates), {});
+  assert.deepEqual(taskChanges(dated, { ...withoutDates, priority: "HIGH" }), { priority: "HIGH" });
+});
+
+test("validateTask: start and due dates come as a pair, due on or after start", () => {
+  const base = { title: "Plan", estimate: "" };
+  assert.deepEqual(validateTask({ ...base, startDate: "", dueDate: "" }), {});
+  assert.deepEqual(validateTask({ ...base, startDate: "2026-11-10", dueDate: "2026-11-12" }), {});
+  // the same day is fine
+  assert.deepEqual(validateTask({ ...base, startDate: "2026-11-10", dueDate: "2026-11-10" }), {});
+  // only one of the two: the missing one says so
+  assert.deepEqual(validateTask({ ...base, startDate: "2026-11-10", dueDate: "" }), { dueDate: "Set both dates or none" });
+  assert.deepEqual(validateTask({ ...base, startDate: "", dueDate: "2026-11-10" }), { startDate: "Set both dates or none" });
+  assert.deepEqual(validateTask({ ...base, startDate: "2026-11-12", dueDate: "2026-11-10" }), {
+    dueDate: "Due date must be on or after the start date",
+  });
+  // "YYYY-MM-DD" order across months and years
+  assert.ok(validateTask({ ...base, startDate: "2026-12-01", dueDate: "2026-11-30" }).dueDate);
+  assert.deepEqual(validateTask({ ...base, startDate: "2026-12-31", dueDate: "2027-01-01" }), {});
+  assert.deepEqual(validateTask({ ...base, startDate: "20261-01-01", dueDate: "2026-01-02" }), { startDate: "Enter a valid date" });
+  // a form without dates (the old drawer) has nothing to check
+  assert.deepEqual(validateTask(base), {});
+});
+
 test("projectLabels lists each label once, sorted", () => {
   const tasks = [task(1, { labels: ["frontend", "Design"] }), task(2, { labels: ["Design", "api"] })];
   assert.deepEqual(projectLabels(tasks), ["api", "Design", "frontend"]);
@@ -319,6 +366,22 @@ test("historyLine: attachments name the file, in whichever value it comes", () =
   assert.deepEqual(historyLine(entry("ATTACHMENT_ADDED")), { text: "attached a file" });
 });
 
+test("historyLine: logged time is words with the app's dates, never the private note", () => {
+  assert.deepEqual(historyLine(entry("TIME_ENTRY_ADDED", null, null, "1h 30m on 2026-11-28")), {
+    text: "logged 1h 30m on Nov 28, 2026",
+  });
+  assert.deepEqual(historyLine(entry("TIME_ENTRY_CHANGED", null, "1h 30m on 2026-11-28", "2h on 2026-11-27 (note changed)")), {
+    text: "changed logged time",
+    from: "1h 30m on Nov 28, 2026",
+    to: "2h on Nov 27, 2026 (note changed)",
+    kind: "values",
+  });
+  assert.deepEqual(historyLine(entry("TIME_ENTRY_DELETED", null, "2h on 2026-11-27", null)), {
+    text: "deleted logged time 2h on Nov 27, 2026",
+  });
+  assert.deepEqual(historyLine(entry("TIME_ENTRY_ADDED")), { text: "logged time" });
+});
+
 test("historyLine: sprint scope changes and carry-overs name the sprints", () => {
   assert.deepEqual(historyLine(entry("SPRINT_SCOPE_CHANGED", null, null, "MOB Sprint 2")), { text: "added it to MOB Sprint 2" });
   assert.deepEqual(historyLine(entry("SPRINT_SCOPE_CHANGED", null, "MOB Sprint 2", null)), {
@@ -363,6 +426,26 @@ test("historyLine: field changes show both values, empty ones as None", () => {
   assert.deepEqual(historyLine(entry("FIELD_CHANGED", "DESCRIPTION")), { text: "changed the description" });
 });
 
+test("historyLine: start and due dates read as dates, an empty one as None", () => {
+  const start = historyLine(entry("FIELD_CHANGED", "START_DATE", null, "2026-11-10"));
+  assert.deepEqual(start, { text: "changed the start date", from: "None", to: "Nov 10, 2026", kind: "values" });
+  const due = historyLine(entry("FIELD_CHANGED", "DUE_DATE", "2026-11-12", "2026-12-01"));
+  assert.deepEqual([due.text, due.from, due.to], ["changed the due date", "Nov 12, 2026", "Dec 1, 2026"]);
+  // cleared (clearDates)
+  assert.equal(historyLine(entry("FIELD_CHANGED", "DUE_DATE", "2026-11-12", null)).to, "None");
+});
+
+test("historyLine: milestone wording depends on what changed", () => {
+  assert.deepEqual(historyLine(entry("FIELD_CHANGED", "MILESTONE", null, "Beta release")), {
+    text: "added it to milestone Beta release",
+  });
+  assert.deepEqual(historyLine(entry("FIELD_CHANGED", "MILESTONE", "Beta release", null)), {
+    text: "removed it from milestone Beta release",
+  });
+  const moved = historyLine(entry("FIELD_CHANGED", "MILESTONE", "Beta release", "Launch"));
+  assert.deepEqual([moved.text, moved.from, moved.to], ["changed the milestone", "Beta release", "Launch"]);
+});
+
 test("historyLine: assignee wording depends on what changed", () => {
   assert.deepEqual(historyLine(entry("FIELD_CHANGED", "ASSIGNEE", null, "Damir G")), { text: "assigned it to Damir G" });
   assert.deepEqual(historyLine(entry("FIELD_CHANGED", "ASSIGNEE", "Damir G", null)), { text: "unassigned Damir G" });
@@ -372,7 +455,7 @@ test("historyLine: assignee wording depends on what changed", () => {
 
 test("historyLine: types and fields added later still get a line", () => {
   assert.deepEqual(historyLine(entry("SOMETHING_NEW")), { text: "updated the task" });
-  assert.deepEqual(historyLine(entry("FIELD_CHANGED", "DUE_DATE", "a", "b")), { text: "updated the task" });
+  assert.deepEqual(historyLine(entry("FIELD_CHANGED", "SEVERITY", "a", "b")), { text: "updated the task" });
 });
 
 test("mergeHistory keeps each entry once, newest first (same moment: higher id first)", () => {
