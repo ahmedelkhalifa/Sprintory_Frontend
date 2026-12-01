@@ -4,7 +4,8 @@ import { TASK_TITLE_MAX } from "../../utils/validation";
 
 // A task page's title: text until clicked, then a field. Enter or leaving it saves, Escape cancels.
 // It stays open when the save fails, so nothing typed is lost. `onSave(title)` answers { ok }.
-const TaskTitleField = ({ title, canEdit, error, onEdit, onSave }) => {
+// `variant`: h4 on the page, h5 in the board's windows.
+const TaskTitleField = ({ title, canEdit, error, onEdit, onSave, variant = "h4" }) => {
   const [draft, setDraft] = useState(null); // null: showing the title
   // after Escape, or while saving, the blur that follows must not save (again)
   const closing = useRef(false);
@@ -32,8 +33,8 @@ const TaskTitleField = ({ title, canEdit, error, onEdit, onSave }) => {
   if (draft === null) {
     return (
       <Typography
-        variant="h4"
-        component="h1"
+        variant={variant}
+        component={variant === "h4" ? "h1" : "h2"}
         onClick={start}
         sx={{
           fontWeight: 700,
@@ -70,7 +71,7 @@ const TaskTitleField = ({ title, canEdit, error, onEdit, onSave }) => {
       }}
       slotProps={{
         htmlInput: { maxLength: TASK_TITLE_MAX, "aria-label": "Title" },
-        input: { sx: { fontSize: 28, fontWeight: 700 } },
+        input: { sx: { typography: variant, fontWeight: 700 } },
       }}
     />
   );

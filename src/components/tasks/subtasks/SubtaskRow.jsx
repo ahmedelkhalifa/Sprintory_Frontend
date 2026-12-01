@@ -37,7 +37,8 @@ const NoAssignee = () => (
 // assignee change right here; then its time and "⋯" → Delete. Read-only without `canEdit`.
 // `people` name the assignee (`onPersonPicked` adds someone picked from beyond the loaded members);
 // `onChanged()` runs after a save or delete, so the list and the parent's progress reload.
-const SubtaskRow = ({ workspace, project, parentId, subtask, columns, people, canEdit, onPersonPicked, onChanged }) => {
+// `onOpen(id)` (the board's windows): key and title open the subtask inside the window instead of its page.
+const SubtaskRow = ({ workspace, project, parentId, subtask, columns, people, canEdit, onPersonPicked, onChanged, onOpen }) => {
   const [picker, setPicker] = useState(null);
   const save = useSubmit(TASK_ERROR_MESSAGES);
   const locked = !canEdit || save.submitting;
@@ -46,6 +47,10 @@ const SubtaskRow = ({ workspace, project, parentId, subtask, columns, people, ca
   const stage = TASK_STAGES[taskStage(subtask.statusId, columns)];
   const column = columns.find((c) => c.id === subtask.statusId);
   const time = formatMinutes(subtask.estimateMinutes);
+  // a link to the page, or a button that opens it in the window
+  const linkProps = onOpen
+    ? { component: "button", type: "button", onClick: () => onOpen(subtask.id) }
+    : { component: RouterLink, to: path };
 
   const saveField = async (patch) => {
     const changes = subtaskChanges(subtask, { ...subtaskValues(subtask), ...patch });
@@ -66,8 +71,7 @@ const SubtaskRow = ({ workspace, project, parentId, subtask, columns, people, ca
         <Box sx={{ display: "flex", alignItems: "center", gap: 1, flex: 1, minWidth: { xs: "100%", sm: 0 } }}>
           <AccountTreeOutlinedIcon sx={{ fontSize: 16, color: "info.main", flexShrink: 0 }} aria-hidden />
           <Link
-            component={RouterLink}
-            to={path}
+            {...linkProps}
             underline="hover"
             color="text.secondary"
             sx={{ fontSize: 13, fontWeight: 600, flexShrink: 0 }}
@@ -75,8 +79,7 @@ const SubtaskRow = ({ workspace, project, parentId, subtask, columns, people, ca
             {subtask.key}
           </Link>
           <Link
-            component={RouterLink}
-            to={path}
+            {...linkProps}
             underline="hover"
             color="text.primary"
             noWrap

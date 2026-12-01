@@ -12,8 +12,8 @@ import { subtaskProgress } from "../../../utils/task";
 // A task page's "Subtasks" section (PMP-132): how many are done ("3 / 5 done", counted by the backend from the
 // Done-category columns, so it comes from the `parent`'s response), the subtasks oldest first, and Add subtask.
 // One level only, so a subtask's own page doesn't show this. After any change the list reloads and `onChanged`
-// refreshes the parent, whose counts moved.
-const SubtaskList = ({ workspace, project, parent, columns, members, canEdit, onChanged }) => {
+// refreshes the parent, whose counts moved. `onOpenTask(id)` (the board's windows) opens a subtask inside the window.
+const SubtaskList = ({ workspace, project, parent, columns, members, canEdit, onChanged, onOpenTask }) => {
   const state = useAsync((signal) => listSubtasks(project.id, parent.id, signal), [project.id, parent.id], {
     fallback: "Couldn't load the subtasks. Please try again.",
     messages: TASK_ERROR_MESSAGES,
@@ -67,6 +67,7 @@ const SubtaskList = ({ workspace, project, parent, columns, members, canEdit, on
                 canEdit={canEdit}
                 onPersonPicked={(member) => setPeople((prev) => [...prev, member])}
                 onChanged={changed}
+                onOpen={onOpenTask}
               />
             </Box>
           ))}

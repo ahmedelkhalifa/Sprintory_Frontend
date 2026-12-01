@@ -19,7 +19,7 @@ import SprintHeader, { EstimateSummary } from "./SprintHeader";
 import SprintDialog from "./SprintDialog";
 import StartSprintDialog from "./StartSprintDialog";
 import QuickAddTask from "../tasks/QuickAddTask";
-import TaskDrawer from "../tasks/TaskDrawer";
+import TaskPanel from "../tasks/TaskPanel";
 import NoWorkAccess from "../tasks/NoWorkAccess";
 import TaskFilterBar from "../tasks/filters/TaskFilterBar";
 import { collisionDetection, dropTarget, isBelow, dropAnimationFor, DND_MEASURING } from "../tasks/dnd";
@@ -402,7 +402,7 @@ const BacklogTab = ({ project, writable, taskVersion = 0, onCreateTask, filters,
         <DragOverlay dropAnimation={dropAnimation}>{draggedTask && <TaskRowContent task={draggedTask} raised lift={!dragging.byKeyboard} />}</DragOverlay>
       </DndContext>
 
-      <TaskDrawer
+      <TaskPanel
         project={project}
         taskId={openTaskId}
         columns={data.columns}
