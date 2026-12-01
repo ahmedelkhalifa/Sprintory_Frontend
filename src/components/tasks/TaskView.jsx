@@ -406,10 +406,9 @@ const TaskView = ({
         {description}
         <Box sx={{ mt: 3 }}>{details}</Box>
         {time}
-        {attachments}
+        {/* no attachments or activity in the side panel: those are on the full page and in the center window */}
         {subtasks}
         {dependencies}
-        {activity}
         {dates}
         {confirmWindow}
       </Box>
@@ -417,7 +416,8 @@ const TaskView = ({
   }
 
   if (layout === "center") {
-    const column = { overflowY: { md: "auto" }, px: { xs: 2, sm: 3 }, pb: 3, minHeight: 0 };
+    // pt: the title and the status button start a little below the header
+    const column = { overflowY: { md: "auto" }, px: { xs: 2, sm: 3 }, pt: 2.5, pb: 3, minHeight: 0 };
     return (
       <Box sx={{ display: "flex", flexDirection: "column", flex: 1, minHeight: 0 }}>
         <Box

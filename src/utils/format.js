@@ -31,6 +31,25 @@ const UNITS = [
   [60, "minute"],
 ];
 
+const LONG_UNITS = [
+  [60 * 60 * 24 * 365, "year"],
+  [60 * 60 * 24 * 30, "month"],
+  [60 * 60 * 24 * 7, "week"],
+  ...UNITS,
+];
+
+// how long ago, however long, like Jira's "Created 2 months ago" on a task: "4 hours ago", "1 year ago"
+export const fromNow = (date, now = Date.now()) => {
+  const time = new Date(date).getTime();
+  if (Number.isNaN(time)) return "";
+  const seconds = Math.max(0, Math.round((now - time) / 1000));
+  for (const [size, name] of LONG_UNITS) {
+    const count = Math.floor(seconds / size);
+    if (count >= 1) return `${count} ${name}${count === 1 ? "" : "s"} ago`;
+  }
+  return "just now";
+};
+
 // how long ago something happened, for activity feeds: "2 hours ago"; older than a week -> the date
 export const timeAgo = (date, now = Date.now()) => {
   const time = new Date(date).getTime();

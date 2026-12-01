@@ -104,6 +104,17 @@ export const taskStage = (statusId, columns) => {
   return column ? columnCategory(column, columns) : "IN_PROGRESS";
 };
 
+// how full a status's circle is (0..1): empty for To do, full for Done; the "in progress" columns fill from half
+// up in board order (one: 1/2; two: 1/2, 3/4; ...)
+export const statusFill = (statusId, columns) => {
+  const stage = taskStage(statusId, columns);
+  if (stage === "TODO") return 0;
+  if (stage === "DONE") return 1;
+  const working = columns.filter((column) => columnCategory(column, columns) === "IN_PROGRESS");
+  const index = Math.max(0, working.findIndex((column) => column.id === statusId));
+  return 0.5 + (0.5 * index) / Math.max(1, working.length);
+};
+
 // adds what the screens show but the task response only refers to: the assignee (from the member list) and the stage
 export const describeTasks = (tasks, { members = [], columns = [] }) => {
   const people = new Map(members.map((member) => [member.userId, member]));

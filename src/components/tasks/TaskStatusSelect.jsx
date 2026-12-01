@@ -16,8 +16,8 @@ const filledSx = {
   },
   "& .MuiSvgIcon-root": { color: "primary.contrastText" },
   "& .MuiOutlinedInput-notchedOutline, &:hover .MuiOutlinedInput-notchedOutline": { border: "none" },
-  // the stage dot gets a ring so it shows on the blue
-  "& .MuiSelect-select > .MuiBox-root > .MuiBox-root": { boxShadow: (theme) => `0 0 0 1.5px ${theme.palette.primary.contrastText}` },
+  // the status circle sits on a paper-colored disc, so its color shows on the blue
+  "& .MuiSelect-select .status-disc": { fill: (theme) => theme.palette.background.paper },
 };
 
 // The status at the top of a task page: the board's columns. `onChange(statusId)`.

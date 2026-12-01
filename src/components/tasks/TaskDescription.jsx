@@ -5,8 +5,11 @@ import RichText from "../editor/RichText";
 import RichTextEditor from "../editor/RichTextEditor";
 import { richTextValue } from "../../utils/richText";
 
-// A task's or a subtask's description: rich text (TipTap JSON with @mentions) until clicked, a long one folded after a
-// few lines with "Show full description". A click opens the editor with Save and Cancel. `onSave(value)` answers { ok };
+// 8 lines of the 14px body at line-height 1.6, plus the box's top padding
+const FOLD_HEIGHT = 184;
+
+// A task's or a subtask's description: rich text (TipTap JSON with @mentions) until clicked, a long one folded after
+// 8 lines with "Show full description". A click opens the editor with Save and Cancel. `onSave(value)` answers { ok };
 // a failed save keeps the editor open, with `error` (e.g. the backend's INVALID_MENTION message) under it. `onEdit`
 // clears an old error when editing starts.
 // `deferred` (the center window's form): the editor stays open after the click, without its own buttons, and every
@@ -63,7 +66,7 @@ const TaskDescription = ({ description, projectId, canEdit, saving, error, onEdi
     );
   }
   return (
-    <ClampedContent moreLabel="Show full description" lessLabel="Show less">
+    <ClampedContent maxHeight={FOLD_HEIGHT} moreLabel="Show full description" lessLabel="Show less">
       <Box
         role={canEdit ? "button" : undefined}
         tabIndex={canEdit ? 0 : undefined}

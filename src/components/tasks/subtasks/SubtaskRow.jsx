@@ -11,7 +11,8 @@ import { updateSubtask } from "../../../api/tasksApi";
 import { useSubmit } from "../../../hooks/useSubmit";
 import { TASK_ERROR_MESSAGES, TASK_STAGES } from "../../../constants/tasks";
 import { memberLabel } from "../../../utils/people";
-import { findAssignee, formatMinutes, subtaskChanges, subtaskValues, taskPath, taskStage } from "../../../utils/task";
+import StatusIcon from "../StatusIcon";
+import { findAssignee, formatMinutes, statusFill, subtaskChanges, subtaskValues, taskPath, taskStage } from "../../../utils/task";
 
 // the empty circle for "unassigned"
 const NoAssignee = () => (
@@ -132,7 +133,7 @@ const SubtaskRow = ({ workspace, project, parentId, subtask, columns, people, ca
             </TextField>
           ) : (
             <Box sx={{ display: "flex", alignItems: "center", gap: 0.75, width: 150, fontSize: 13 }}>
-              <Box sx={{ width: 8, height: 8, borderRadius: "50%", bgcolor: stage.tone, flexShrink: 0 }} />
+              <StatusIcon fill={statusFill(subtask.statusId, columns)} tone={stage.tone} />
               <Typography variant="body2" noWrap sx={{ fontSize: 13 }}>
                 {column?.name ?? subtask.statusName}
               </Typography>

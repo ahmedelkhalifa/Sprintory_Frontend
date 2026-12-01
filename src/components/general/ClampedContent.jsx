@@ -40,7 +40,7 @@ const ClampedContent = ({ maxHeight = 160, moreLabel = "Show more", lessLabel = 
           color="inherit"
           aria-expanded={expanded}
           onClick={() => setExpanded((open) => !open)}
-          sx={{ mt: 0.5, color: "text.secondary" }}
+          sx={{ mt: 2, color: "text.secondary" }}
         >
           {expanded ? lessLabel : moreLabel}
         </Button>
