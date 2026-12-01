@@ -1,14 +1,15 @@
 import { useEffect } from "react";
 
 // reports are not real-time, so they load again when the window regains focus.
-// both arguments must be stable, like useAsync's reload
-export const useReloadOnFocus = (reloadSprints, reloadBurndown) => {
+// the second reload is optional (the burndown reloads its sprints and the chart, the velocity only the chart);
+// both must be stable, like useAsync's reload
+export const useReloadOnFocus = (reload, reloadMore) => {
   useEffect(() => {
-    const reload = () => {
-      reloadSprints();
-      reloadBurndown();
+    const reloadAll = () => {
+      reload();
+      reloadMore?.();
     };
-    window.addEventListener("focus", reload);
-    return () => window.removeEventListener("focus", reload);
-  }, [reloadSprints, reloadBurndown]);
+    window.addEventListener("focus", reloadAll);
+    return () => window.removeEventListener("focus", reloadAll);
+  }, [reload, reloadMore]);
 };
