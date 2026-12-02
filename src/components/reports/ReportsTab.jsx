@@ -35,12 +35,8 @@ const ReportCard = ({ report, to }) => {
   );
 };
 
-<<<<<<< HEAD
-// .../reports: a card per report; .../reports/:view: that report in full. A Kanban project has the Time report only
-// (burndown and velocity are about sprints), so a sprint report's url there goes back to the cards
-=======
-// .../reports: a card per report, two to a row; .../reports/:view: that report in full
->>>>>>> origin/main
+// .../reports: a card per report, two to a row; .../reports/:view: that report in full. A Kanban project has the Time
+// report only (burndown and velocity are about sprints), so a sprint report's url there goes back to the cards
 const ReportsTab = ({ workspace, project, view }) => {
   const base = projectTabPath(workspace, project, "reports");
   const reports = reportsFor(project.template);
@@ -60,11 +56,6 @@ const ReportsTab = ({ workspace, project, view }) => {
   }
 
   return (
-<<<<<<< HEAD
-    <Box sx={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 320px), 1fr))", gap: 2, ...reveal() }}>
-      {reports.map((item) => (
-        <ReportCard key={item.id} report={item} to={`${base}/${item.id}`} projectId={project.id} />
-=======
     <Box
       sx={{
         display: "grid",
@@ -74,9 +65,8 @@ const ReportsTab = ({ workspace, project, view }) => {
         ...reveal(),
       }}
     >
-      {REPORTS.map((item) => (
+      {reports.map((item) => (
         <ReportCard key={item.id} report={item} to={`${base}/${item.id}`} />
->>>>>>> origin/main
       ))}
     </Box>
   );
