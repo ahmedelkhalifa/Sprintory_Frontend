@@ -172,7 +172,7 @@ const MilestonePage = ({ workspace, project, milestoneId, writable, onBack }) =>
                         <Box sx={{ minWidth: 0, flex: 1 }}>
                             <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1.25, mb: 1 }}>
                                 <Typography variant="h4">{milestone.name}</Typography>
-                                <ToneChip label={st.label} tone={st.tone} dot />
+                                <ToneChip label={st.label} tone={st.tone} tag />
                                 <Typography variant="body2" color="text.secondary">
                                     Target date: {formatDate(milestone.targetDate)}
                                 </Typography>

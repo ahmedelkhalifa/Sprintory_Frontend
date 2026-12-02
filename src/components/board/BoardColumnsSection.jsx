@@ -71,7 +71,7 @@ const BoardColumnsSection = ({ project, writable }) => {
                         tone={overWip(column, count) ? "error.main" : "text.secondary"}
                       />
                     )}
-                    {stage && <ToneChip label={stage.label} tone={stage.tone} dot />}
+                    {stage && <ToneChip label={stage.label} tone={stage.tone} tag />}
                     {writable && config.menu(column)}
                   </Box>
                 </Box>

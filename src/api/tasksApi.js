@@ -6,7 +6,7 @@ const tasksPath = (projectId) => `/projects/${projectId}/tasks`;
 // the backend's page size limit
 const MAX_PAGE_SIZE = 100;
 
-// params: { q, type, priority, statusId, assigneeId, label, blockedOnly, order (newest | board | backlog), page, size }
+// params: { q, type, priority, statusId, assigneeId, assigneeIds (CSV), includeSubtaskAssignees, label, blockedOnly, order, page, size }
 export const listTasks = (projectId, params, signal) =>
   api.get(tasksPath(projectId), { params, signal }).then((res) => res.data);
 

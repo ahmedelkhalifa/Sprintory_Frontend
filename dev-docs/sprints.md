@@ -100,10 +100,12 @@ the backlog); `historyLine` in [utils/task.js](../src/utils/task.js) words them.
   [SprintCapacity](../src/components/backlog/SprintCapacity.jsx): the suggestion with "Use", and each member's days
   (saved when the field loses focus). Not in Create: the sprint must exist first. The body comes from `sprintRequest`
   in [utils/sprint.js](../src/utils/sprint.js).
-- **Board tab:** the active sprint's header ([SprintBoardHeader](../src/components/board/SprintBoardHeader.jsx)):
-  - progress, time left, or a **"Past end date"** badge from the board's `activeSprint.overdue`;
-  - **Complete sprint** (`MANAGE_SPRINTS`) and **Cancel sprint** (`CANCEL_SPRINTS`), each only in a writable project.
-    Someone holding both roles sees both buttons.
+- **Board tab:** the active sprint on the right of the filter row ([SprintBoardHeader](../src/components/board/SprintBoardHeader.jsx),
+  like Jira's board, no card):
+  - the sprint's name, which opens its dates, goal and points; progress, time left, or a **"Past end date"** badge from
+    the board's `activeSprint.overdue`;
+  - **Complete sprint** (`MANAGE_SPRINTS`) as a button and **Cancel sprint** (`CANCEL_SPRINTS`) in the ⋯ menu next to
+    it, each only in a writable project. Someone holding both roles sees both.
   - After either, the Board goes to the sprint's page with the result as a message (`sprintEndedText`), e.g. "Sprint
     completed. 2 items moved to the top of the backlog". Nothing is patched by hand: the other tabs load fresh.
 - **Complete sprint** ([CompleteSprintDialog](../src/components/board/CompleteSprintDialog.jsx)):
@@ -142,9 +144,14 @@ the backlog); `historyLine` in [utils/task.js](../src/utils/task.js) words them.
   sprint's page (`notificationTargetPath`).
 - **Retrospectives:** an ended sprint's page and its row in Previous sprints have Create / Open retro
   ([retrospectives.md](retrospectives.md)); sprint responses carry `hasRetro` and `retroId`.
-- **Sprints tab** ([SprintsTab](../src/components/sprints/SprintsTab.jsx)), read-only:
-  - the current sprint: board header (with "Past end date"), committed / current points, capacity, unestimated, and
-    scope changes since the start;
-  - the planned ones in short;
-  - read-only "Previous sprints" from the history endpoint. A failed history request shows a warning but does not
-    block the current and planned sprint views. Historical Jira statistics not supplied by the export display "–", not 0.
+- **Sprints tab** ([SprintsTab](../src/components/sprints/SprintsTab.jsx)), read-only, two columns on wide screens:
+  - the current sprint ([CurrentSprintPanel](../src/components/sprints/CurrentSprintPanel.jsx)): goal, the
+    day-strip ([DayStrip](../src/components/sprints/DayStrip.jsx), shared with the home page) with "Past end date",
+    progress live from the board, then committed / current points (with the change since the start), capacity and
+    unestimated tasks; "Open board" goes to the Board;
+  - beside it the scope changes since the start as a feed ([ScopeChanges](../src/components/sprints/ScopeChanges.jsx):
+    who added or took out which task, a link, with its title) and the planned sprints in short;
+  - "Previous sprints" from the history endpoint as a table
+    ([PreviousSprintsTable](../src/components/sprints/PreviousSprintsTable.jsx)), newest first, each row opening the
+    sprint's page, with its retro button. A failed history request shows a warning but does not block the current and
+    planned sprint views. Historical Jira statistics not supplied by the export display "–", not 0.

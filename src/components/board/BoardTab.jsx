@@ -22,6 +22,7 @@ import AddColumnButton from "./AddColumnButton";
 import { useColumnConfig } from "./useColumnConfig";
 import { moveOnBoard } from "../../api/tasksApi";
 import { useAsync } from "../../hooks/useAsync";
+import { useFillViewport } from "../../hooks/useFillViewport";
 import { useLatched } from "../../hooks/useLatched";
 import { useWorkspaceAccess } from "../../hooks/useResourceAccess";
 import { useTaskFilterMatches } from "../../hooks/useTaskFilterMatches";
@@ -124,6 +125,8 @@ const BoardTab = ({
   // the windows render from these (kept a moment after closing, so they can play their close)
   const shownConfirm = useLatched(confirmMove);
   const shownEnding = useLatched(ending);
+  // the columns fill the rest of the screen and scroll inside, so the page doesn't
+  const [columnsRef, columnsHeight] = useFillViewport();
   const sensors = useSensors(
     // a short move before dragging starts, so clicks on a card still open it
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
@@ -314,21 +317,8 @@ const BoardTab = ({
   return (
     <Box>
       <Box sx={reveal(0)}>
-        {sprint && (
-          <SprintBoardHeader
-            sprint={sprint}
-            tasks={tasks}
-            columns={columns}
-            overdue={data.board.activeSprint?.overdue}
-            canComplete={canComplete}
-            canCancel={canCancel}
-            burndownPath={`${projectTabPath(workspace, project, "reports")}/burndown?sprint=${sprint.id}`}
-            onCompleteSprint={() => setEnding("complete")}
-            onCancelSprint={() => setEnding("cancel")}
-          />
-        )}
-
         <TaskFilterBar
+          multiAssignee
           filters={filters}
           onChange={onFiltersChange}
           members={members}
@@ -338,15 +328,30 @@ const BoardTab = ({
           milestones={milestonesState.data?.milestones ?? []}
           shown={visible.length}
           total={tasks.length}
-          // Kanban has no backlog page: new tasks start in the board's first column. The button (on the filter
-          // row's right, like the Backlog's) opens the full window, the bar below adds one by title
+          // on the filter row's right. Scrum: the active sprint (its details, time left, progress, Complete / Cancel
+          // sprint), like Jira's board. Kanban has no backlog page: new tasks start in the board's first column, so the
+          // button (like the Backlog's) opens the full window, the bar below adds one by title
           actions={
-            !scrum &&
-            canMove &&
-            onCreateTask && (
-              <Button variant="contained" startIcon={<AddIcon />} onClick={onCreateTask}>
-                Create task
-              </Button>
+            sprint ? (
+              <SprintBoardHeader
+                sprint={sprint}
+                tasks={tasks}
+                columns={columns}
+                overdue={data.board.activeSprint?.overdue}
+                canComplete={canComplete}
+                canCancel={canCancel}
+                burndownPath={`${projectTabPath(workspace, project, "reports")}/burndown?sprint=${sprint.id}`}
+                onCompleteSprint={() => setEnding("complete")}
+                onCancelSprint={() => setEnding("cancel")}
+              />
+            ) : (
+              !scrum &&
+              canMove &&
+              onCreateTask && (
+                <Button variant="contained" startIcon={<AddIcon />} onClick={onCreateTask}>
+                  Create task
+                </Button>
+              )
             )
           }
         />
@@ -367,8 +372,21 @@ const BoardTab = ({
         onDragEnd={handleDragEnd}
         onDragCancel={handleDragCancel}
       >
-        {/* the columns keep their width and the board scrolls sideways when they don't fit */}
-        <Box sx={{ display: "flex", alignItems: "stretch", gap: 2, overflowX: "auto", pb: 1, ...revealChildren(1) }}>
+        {/* the columns keep their width and the board scrolls sideways when they don't fit; they all end at the
+            bottom of the screen and their cards scroll inside them */}
+        <Box
+          ref={columnsRef}
+          sx={{
+            display: "flex",
+            alignItems: "stretch",
+            gap: 2,
+            overflowX: "auto",
+            pb: 1,
+            boxSizing: "border-box",
+            height: columnsHeight ?? "auto",
+            ...revealChildren(1),
+          }}
+        >
           {shownBoard.map((column, index) => (
             <BoardColumn
               key={column.id}

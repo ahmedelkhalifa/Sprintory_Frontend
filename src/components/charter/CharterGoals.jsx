@@ -20,6 +20,7 @@ import DeleteOutlineRoundedIcon from "@mui/icons-material/DeleteOutlineRounded";
 import FlagOutlinedIcon from "@mui/icons-material/FlagOutlined";
 import SectionCard from "../general/SectionCard";
 import ConfirmDialog from "../general/ConfirmDialog";
+import ShowAllRow from "../general/ShowAllRow";
 import GoalDialog from "./GoalDialog";
 import { deleteCharterGoal } from "../../api/charterApi";
 import { useSubmit } from "../../hooks/useSubmit";
@@ -27,6 +28,9 @@ import { useLatched } from "../../hooks/useLatched";
 import { CHARTER_ERROR_MESSAGES } from "../../constants/charter";
 
 const dragId = (goal) => `goal-${goal.id}`;
+
+// the list starts with this many; "Show all" opens the rest
+const SHOWN_AT_FIRST = 5;
 
 // one goal's actions: edit, move up / down (the keyboard-free way to reorder), delete
 const GoalMenu = ({ goal, index, count, onEdit, onMove, onDelete }) => {
@@ -154,9 +158,12 @@ const GoalRow = ({ goal, index, count, editable, busy, onEdit, onMove, onDelete 
 
 // The charter's goals in their manual order. With `editable`: add, edit, delete, and reorder by dragging (mouse,
 // touch or keyboard: space, arrows, space) or with Move up / down. `onReorder(from, to)` is applied optimistically
-// by useCharter; `reordering` is true while it's being saved.
+// by useCharter; `reordering` is true while it's being saved. The first SHOWN_AT_FIRST show, the rest behind "Show
+// all"; the list opens by itself when a goal is added (it goes last) or moved past the shown ones, so it stays in view.
 const CharterGoals = ({ project, goals, editable, reordering, onReorder, onChanged, onNotice }) => {
   const [dialog, setDialog] = useState(null); // { type: "add" | "edit" | "delete", goal? }
+  const [expanded, setExpanded] = useState(false);
+  const visible = expanded ? goals : goals.slice(0, SHOWN_AT_FIRST);
   const shown = useLatched(dialog);
   const remove = useSubmit(CHARTER_ERROR_MESSAGES);
   const sensors = useSensors(
@@ -169,10 +176,16 @@ const CharterGoals = ({ project, goals, editable, reordering, onReorder, onChang
     remove.clearError();
   };
 
-  const saved = (text) => {
+  const saved = (text, { added = false } = {}) => {
     setDialog(null);
+    if (added) setExpanded(true);
     onNotice(text);
     onChanged();
+  };
+
+  const move = (from, to) => {
+    if (to >= SHOWN_AT_FIRST) setExpanded(true);
+    onReorder(from, to);
   };
 
   const handleDragEnd = ({ active, over }) => {
@@ -210,9 +223,10 @@ const CharterGoals = ({ project, goals, editable, reordering, onReorder, onChang
         </Box>
       ) : (
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
-          <SortableContext items={goals.map(dragId)} strategy={verticalListSortingStrategy}>
+          {/* only the shown goals can be dragged; they are the first ones, so their indexes are the list's own */}
+          <SortableContext items={visible.map(dragId)} strategy={verticalListSortingStrategy}>
             <Box component="ol" aria-label="Goals" aria-busy={reordering || undefined} sx={{ listStyle: "none", m: 0, p: 0 }}>
-              {goals.map((goal, index) => (
+              {visible.map((goal, index) => (
                 <GoalRow
                   key={goal.id}
                   goal={goal}
@@ -221,12 +235,15 @@ const CharterGoals = ({ project, goals, editable, reordering, onReorder, onChang
                   editable={editable}
                   busy={reordering}
                   onEdit={() => setDialog({ type: "edit", goal })}
-                  onMove={onReorder}
+                  onMove={move}
                   onDelete={() => setDialog({ type: "delete", goal })}
                 />
               ))}
             </Box>
           </SortableContext>
+          {goals.length > SHOWN_AT_FIRST && (
+            <ShowAllRow expanded={expanded} total={goals.length} noun="goals" onToggle={() => setExpanded((open) => !open)} />
+          )}
         </DndContext>
       )}
 
@@ -237,7 +254,7 @@ const CharterGoals = ({ project, goals, editable, reordering, onReorder, onChang
           projectId={project.id}
           goal={shown.goal ?? null}
           onClose={close}
-          onSaved={() => saved(shown.type === "add" ? "Goal added." : "Goal saved.")}
+          onSaved={() => (shown.type === "add" ? saved("Goal added.", { added: true }) : saved("Goal saved."))}
         />
       )}
       {shown?.type === "delete" && (

@@ -67,7 +67,7 @@ const MilestoneRow = ({ workspace, project, milestone, canManage, onEdit, onDele
                     >
                         {milestone.name}
                     </Typography>
-                    <ToneChip label={st.label} tone={st.tone} dot />
+                    <ToneChip label={st.label} tone={st.tone} tag />
                     <Typography variant="body2" color="text.secondary">
                         {formatDate(milestone.targetDate)}
                     </Typography>

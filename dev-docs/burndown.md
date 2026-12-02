@@ -36,11 +36,11 @@ Errors: `400 BAD_REQUEST` (bad `unit` / `days`), `401`, `403 ACCESS_DENIED`, `40
 - **Reports** (`…/reports`, [ReportsTab](../src/components/reports/ReportsTab.jsx), route `ProjectReportsPage`) is a
   grid of cards, one per entry in [reportList.js](../src/components/reports/reportList.js). A card opens
   `…/reports/{id}` in a new browser tab; an unknown id goes back to the cards.
-- **Adding a report:** one entry in `REPORTS`: `id`, `title`, `Preview` (card) and `View` (full page). Both
-  components get `projectId`.
-- **Preview** ([BurndownPreview](../src/components/reports/BurndownPreview.jsx)): the default sprint's two lines with
-  the saved options, no axes or tooltip. `actual` is connected across gaps. It has its own text for no started
-  sprint, no daily data and a failed load.
+- **Adding a report:** one entry in `REPORTS`: `id`, `title`, `description` and `Illustration` (the card) and `View`
+  (the full page, it gets `projectId`).
+- **Card:** a schematic burndown with no data ([ReportIllustrations](../src/components/reports/ReportIllustrations.jsx):
+  the dashed ideal line, the actual line going down day to day, a weekend band, in the full chart's colors) and a line on
+  what the report is for. It loads nothing.
 - **Sprints** ([useStartedSprints](../src/components/reports/useStartedSprints.js)): `listSprints` +
   `listEndedSprints`. The default is the active sprint, else the one that ended last (`completedAt`).
 - **Full report** ([BurndownView](../src/components/reports/BurndownView.jsx)): the sprint is `?sprint=` in the url

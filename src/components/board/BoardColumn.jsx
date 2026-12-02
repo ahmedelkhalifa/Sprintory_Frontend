@@ -71,7 +71,21 @@ const BoardColumn = ({ column, total, highlight, emptyText, showWip = false, men
       </Box>
 
       <SortableContext items={column.tasks.map((task) => rowId(task.id))} strategy={verticalListSortingStrategy}>
-        <Box ref={setNodeRef} sx={{ display: "flex", flexDirection: "column", gap: 1, p: 1, minHeight: 120, flexGrow: 1 }}>
+        {/* the board gives every column the screen's height: the header stays, the cards scroll */}
+        <Box
+          ref={setNodeRef}
+          sx={{
+            display: "flex",
+            flexDirection: "column",
+            gap: 1,
+            p: 1,
+            minHeight: 120,
+            flex: "1 1 auto",
+            overflowY: "auto",
+            overscrollBehavior: "contain",
+            scrollbarWidth: "thin",
+          }}
+        >
           {shown === 0 ? (
             <Typography variant="body2" color="text.disabled" sx={{ px: 1, py: 3, textAlign: "center" }}>
               {emptyText}

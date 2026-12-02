@@ -61,7 +61,7 @@ const SprintHeader = ({ sprint, canPlan, startBlocked, onStart, onEdit, onDelete
           <Typography component="h3" sx={{ fontWeight: 700, fontSize: 16 }}>
             {sprint.name}
           </Typography>
-          <ToneChip label={status.label} tone={status.tone} dot />
+          <ToneChip label={status.label} tone={status.tone} tag />
           <Typography variant="body2" color="text.secondary">
             {sprintDates(sprint)} · {plural(sprint.tasks.length, "task")}
           </Typography>

@@ -6,8 +6,9 @@ import { can, projectTabPath } from "../../utils/project";
 import NoWorkAccess from "../tasks/NoWorkAccess";
 import { reportsFor } from "./reportList";
 
-const ReportCard = ({ report, to, projectId }) => {
-  const { title, Preview } = report;
+// one report: its schematic picture on top, then the name and what it's for; the whole card opens the report
+const ReportCard = ({ report, to }) => {
+  const { title, description, Illustration } = report;
   return (
     <Card variant="outlined" sx={{ minWidth: 0, ...pressableCard(".MuiCardActionArea-root") }}>
       <CardActionArea
@@ -16,18 +17,30 @@ const ReportCard = ({ report, to, projectId }) => {
         target="_blank"
         rel="noopener noreferrer"
         aria-label={`${title} report (opens in a new tab)`}
+        sx={{ height: "100%", display: "flex", flexDirection: "column", alignItems: "stretch", justifyContent: "flex-start" }}
       >
-        <CardContent>
-          <Typography variant="h6" component="h2" sx={{ mb: 1.5 }}>{title}</Typography>
-          <Preview projectId={projectId} />
+        <Box sx={{ px: { xs: 2.5, sm: 3 }, pt: { xs: 2.5, sm: 3 }, pb: 1 }}>
+          <Illustration />
+        </Box>
+        <CardContent sx={{ px: { xs: 2.5, sm: 3 }, pb: { xs: 2.5, sm: 3 } }}>
+          <Typography variant="h6" component="h2">
+            {title}
+          </Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.75 }}>
+            {description}
+          </Typography>
         </CardContent>
       </CardActionArea>
     </Card>
   );
 };
 
+<<<<<<< HEAD
 // .../reports: a card per report; .../reports/:view: that report in full. A Kanban project has the Time report only
 // (burndown and velocity are about sprints), so a sprint report's url there goes back to the cards
+=======
+// .../reports: a card per report, two to a row; .../reports/:view: that report in full
+>>>>>>> origin/main
 const ReportsTab = ({ workspace, project, view }) => {
   const base = projectTabPath(workspace, project, "reports");
   const reports = reportsFor(project.template);
@@ -47,9 +60,23 @@ const ReportsTab = ({ workspace, project, view }) => {
   }
 
   return (
+<<<<<<< HEAD
     <Box sx={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 320px), 1fr))", gap: 2, ...reveal() }}>
       {reports.map((item) => (
         <ReportCard key={item.id} report={item} to={`${base}/${item.id}`} projectId={project.id} />
+=======
+    <Box
+      sx={{
+        display: "grid",
+        gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "repeat(2, minmax(0, 1fr))" },
+        gap: 3,
+        maxWidth: 1100,
+        ...reveal(),
+      }}
+    >
+      {REPORTS.map((item) => (
+        <ReportCard key={item.id} report={item} to={`${base}/${item.id}`} />
+>>>>>>> origin/main
       ))}
     </Box>
   );

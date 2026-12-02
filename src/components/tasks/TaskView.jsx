@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { Alert, Box, Button, Divider, Typography } from "@mui/material";
+import { Alert, Box, Button, Divider, Typography, useMediaQuery } from "@mui/material";
 import FormField from "../forms/FormField";
 import DetailRow from "./DetailRow";
 import AssigneeField from "./details/AssigneeField";
@@ -35,12 +35,14 @@ import { confirmedMove, moveConfirmation } from "../../utils/dependency";
 import { revealChildren } from "../../theme/motion";
 
 // One task with all its parts, in three layouts:
-// - "page": the task's own page (breadcrumbs, two columns). Every change is saved at once, like in Jira: one field at
-//   a time (useFieldSave with validateTask and taskChanges: only what changed, clear flags for emptied fields).
+// - "page": the task's own page (breadcrumbs, two columns; on phones one column in the center window's phone order).
+//   Every change is saved at once, like in Jira: one field at a time (useFieldSave with validateTask and taskChanges:
+//   only what changed, clear flags for emptied fields).
 // - "sidebar": the Board's / Backlog's side panel, one column, saving the same way.
 // - "center": the Board's center window, two columns that scroll on their own, as a form: changes wait in a draft
 //   (useFieldSave `deferred`) until Save; Cancel drops them. `onDirtyChange(bool)` tells the window when there is
-//   something to lose, `onClose` closes it after Save or Cancel.
+//   something to lose, `onClose` closes it after Save or Cancel. Below `md` (phones) it's one column: the status
+//   under the title, then the description and Details, like Jira's mobile view, so they aren't below a long activity.
 // Under the description come its attachments, subtasks, dependencies and the activity. `onChanged(saved?)` runs after
 // any change the board shows (a field, the milestone, a dependency, a subtask), `onDeleted` after a delete;
 // `onOpenTask(id)` (the windows) opens a subtask inside the window instead of going to its page.
@@ -61,6 +63,8 @@ const TaskView = ({
   onDirtyChange,
 }) => {
   const deferred = layout === "center";
+  // the phone layout of the center window and the page (one column, status first)
+  const narrow = useMediaQuery((theme) => theme.breakpoints.down("md"));
   const [task, setTask] = useState(initialTask);
   const [estimate, setEstimate] = useState(null); // the typed estimate, until it's saved
   const [people, setPeople] = useState(members); // to name the assignee, plus anyone picked beyond the first page
@@ -308,7 +312,9 @@ const TaskView = ({
           id="task-labels"
           value={shown.labels ?? []}
           options={labels}
-          disabled={locked}
+          // not `locked`: a save in flight mustn't close the field while labels are typed one after another
+          disabled={!canEdit}
+          busy={fields.submitting}
           error={errors.labels}
           onChange={(next) => saveFields({ labels: next })}
         />
@@ -395,34 +401,45 @@ const TaskView = ({
 
   if (layout === "center") {
     // pt: the title and the status button start a little below the header
-    const column = { overflowY: { md: "auto" }, px: { xs: 2, sm: 3 }, pt: 2.5, pb: 3, minHeight: 0 };
+    const column = { overflowY: "auto", px: 3, pt: 2.5, pb: 3, minHeight: 0 };
+    const body = narrow ? (
+      // phones: one column that scrolls as a whole: the status under the title, then the description, then Details
+      <Box sx={{ flex: 1, minHeight: 0, overflowY: "auto", px: { xs: 2, sm: 3 }, pt: 2.5, pb: 3 }}>
+        {alerts}
+        {title}
+        <Box sx={{ mt: 2 }}>{statusRow}</Box>
+        {description}
+        <Box sx={{ mt: 3 }}>{details}</Box>
+        {time}
+        {attachments}
+        {subtasks}
+        {dependencies}
+        {activity}
+        {dates}
+      </Box>
+    ) : (
+      // side by side, each column scrolling on its own
+      <Box sx={{ flex: 1, minHeight: 0, overflow: "hidden", display: "grid", gridTemplateColumns: "minmax(0, 1fr) 360px" }}>
+        <Box sx={column}>
+          {alerts}
+          {title}
+          {description}
+          {attachments}
+          {subtasks}
+          {dependencies}
+          {activity}
+        </Box>
+        <Box sx={column}>
+          {statusRow}
+          {details}
+          {time}
+          {dates}
+        </Box>
+      </Box>
+    );
     return (
       <Box sx={{ display: "flex", flexDirection: "column", flex: 1, minHeight: 0 }}>
-        <Box
-          sx={{
-            flex: 1,
-            minHeight: 0,
-            overflowY: { xs: "auto", md: "hidden" },
-            display: "grid",
-            gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "minmax(0, 1fr) 360px" },
-          }}
-        >
-          <Box sx={column}>
-            {alerts}
-            {title}
-            {description}
-            {attachments}
-            {subtasks}
-            {dependencies}
-            {activity}
-          </Box>
-          <Box sx={column}>
-            {statusRow}
-            {details}
-            {time}
-            {dates}
-          </Box>
-        </Box>
+        {body}
         {canEdit && (
           <>
             <Divider />
@@ -444,6 +461,33 @@ const TaskView = ({
             </Box>
           </>
         )}
+        {confirmWindow}
+      </Box>
+    );
+  }
+
+  // phones: one column in the center window's phone order (status, description, Details, then the rest)
+  if (narrow) {
+    return (
+      <Box>
+        <TaskBreadcrumbs workspace={workspace} project={project} task={task} />
+        {alerts}
+        <Box sx={revealChildren(0)}>
+          <Box>
+            {title}
+            <Box sx={{ mt: 2 }}>{statusRow}</Box>
+            {description}
+            <Box sx={{ mt: 3 }}>{details}</Box>
+            {time}
+          </Box>
+          <Box>
+            {attachments}
+            {subtasks}
+            {dependencies}
+            {activity}
+            {dates}
+          </Box>
+        </Box>
         {confirmWindow}
       </Box>
     );

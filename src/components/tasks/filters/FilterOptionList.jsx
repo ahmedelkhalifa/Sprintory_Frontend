@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { Box, List, ListItemButton, ListItemIcon, ListItemText, Radio, Typography } from "@mui/material";
+import { Box, Checkbox, FormControlLabel, List, ListItemButton, ListItemIcon, ListItemText, Radio, Typography } from "@mui/material";
 import SearchField from "../../general/SearchField";
+import { hasPickedValue, toggleFilterValue } from "../../../utils/taskFilters";
 
 // What sits before an option's name: an avatar (people), an icon in its color (types, priorities)
 // or a small colored dot (labels)
@@ -11,10 +12,14 @@ const OptionLead = ({ option }) => {
   return null;
 };
 
-// one choice of the list, with a radio (only one value per filter)
-const OptionRow = ({ checked, onClick, option, label }) => (
+// Single-value filters use radios; the multi-assignee group uses checkboxes.
+const OptionRow = ({ checked, onClick, option, label, multiple = false }) => (
   <ListItemButton selected={checked} onClick={onClick} sx={{ borderRadius: 1.5, py: 0.75, gap: 1.5 }}>
-    <Radio checked={checked} tabIndex={-1} disableRipple size="small" sx={{ p: 0 }} slotProps={{ input: { "aria-label": label } }} />
+    {multiple ? (
+      <Checkbox checked={checked} tabIndex={-1} disableRipple size="small" sx={{ p: 0 }} slotProps={{ input: { "aria-label": label } }} />
+    ) : (
+      <Radio checked={checked} tabIndex={-1} disableRipple size="small" sx={{ p: 0 }} slotProps={{ input: { "aria-label": label } }} />
+    )}
     {option && (
       <ListItemIcon sx={{ minWidth: 0 }}>
         <OptionLead option={option} />
@@ -33,7 +38,7 @@ const OptionRow = ({ checked, onClick, option, label }) => (
 // Types with many options (people, labels) get a search field; the list scrolls inside the window.
 // `group` is { id, name, anyLabel, options: [{ value, label, secondary?, avatar?, Icon?, tone?, dotTone? }],
 // searchPlaceholder?, emptyText? }; the parent remounts this per group, so the search starts empty.
-const FilterOptionList = ({ group, value, onChange }) => {
+const FilterOptionList = ({ group, value, onChange, toggleChecked = false, onToggleChange }) => {
   const [search, setSearch] = useState("");
   const q = search.trim().toLowerCase();
   const shown = q
@@ -49,16 +54,26 @@ const FilterOptionList = ({ group, value, onChange }) => {
         )}
       </Box>
 
+      {group.toggle && (
+        <FormControlLabel
+          sx={{ mx: 1.75, mb: 0.5 }}
+          label={group.toggle.label}
+          disabled={!hasPickedValue(value)}
+          control={<Checkbox size="small" checked={toggleChecked} onChange={(event) => onToggleChange(event.target.checked)} />}
+        />
+      )}
+
       {/* min-height 0 lets the list scroll inside the window instead of pushing the footer down */}
       <List dense sx={{ flex: 1, minHeight: 0, overflowY: "auto", px: 1, pt: 0 }} aria-label={`${group.name} options`}>
-        <OptionRow checked={value === null} onClick={() => onChange(null)} label={group.anyLabel} />
+        <OptionRow checked={!hasPickedValue(value)} onClick={() => onChange(null)} label={group.anyLabel} multiple={group.multiple} />
         {shown.map((option) => (
           <OptionRow
             key={option.value}
             option={option}
             label={option.label}
-            checked={option.value === value}
-            onClick={() => onChange(option.value)}
+            multiple={group.multiple}
+            checked={group.multiple ? (value ?? []).includes(option.value) : option.value === value}
+            onClick={() => onChange(group.multiple ? toggleFilterValue(value, option.value) : option.value)}
           />
         ))}
         {group.options.length === 0 ? (

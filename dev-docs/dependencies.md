@@ -76,7 +76,8 @@ confirmation (`moveConfirmation` / `confirmedMove`). Reorders, moves within a ca
   refusal stays in the window; a cycle shows its whole path.
 - **Board cards and backlog rows:** a Blocked icon ([BlockedMark](../src/components/tasks/dependencies/BlockedMark.jsx))
   with the open blockers in its tooltip, from the task responses (no extra requests).
-- **Filter bar:** "Blocked only" (`blockedOnly` in the filters, sent as `blockedOnly=true`).
+- **Filter bar:** the Filter window's Dependencies group, "Blocked tasks only" (`blockedOnly` in the filters, `null`
+  when off, sent as `blockedOnly=true`).
 - **Moves:** the board, the task page and the drawer ask with
   [MoveConfirmDialog](../src/components/tasks/MoveConfirmDialog.jsx) (blocked task or open subtasks) and resend with
   the flag.

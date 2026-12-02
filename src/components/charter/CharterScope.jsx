@@ -4,6 +4,7 @@ import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import CheckCircleOutlineRoundedIcon from "@mui/icons-material/CheckCircleOutlineRounded";
 import DoNotDisturbOnOutlinedIcon from "@mui/icons-material/DoNotDisturbOnOutlined";
 import SectionCard from "../general/SectionCard";
+import ClampedContent from "../general/ClampedContent";
 import RichText from "../editor/RichText";
 import RichTextEditor from "../editor/RichTextEditor";
 import { updateCharterScope } from "../../api/charterApi";
@@ -11,6 +12,9 @@ import { useSubmit } from "../../hooks/useSubmit";
 import { CHARTER_ERROR_MESSAGES } from "../../constants/charter";
 import { isScopeEmpty, scopeRequest } from "../../utils/charter";
 import { richTextValue } from "../../utils/richText";
+
+// 8 lines of the 14px body at line-height 1.6, the same fold as the descriptions
+const FOLD_HEIGHT = 180;
 
 const PARTS = [
   {
@@ -41,7 +45,8 @@ const PartTitle = ({ part, id }) => (
 );
 
 // In scope / Out of scope: two rich texts (TipTap, saved as JSON strings and drawn by RichText node by node,
-// never as HTML, so nothing in them runs). Writing out of scope explicitly is what guards against scope creep.
+// never as HTML, so nothing in them runs), each folded after 8 lines with "Show full text". Writing out of scope
+// explicitly is what guards against scope creep.
 // Both are saved together (the backend replaces both); each change lands in the charter history.
 // No @mentions here: scope is a document, not a conversation, and mentions in it notify nobody.
 const CharterScope = ({ project, charter, editable, onSaved, onNotice }) => {
@@ -105,7 +110,10 @@ const CharterScope = ({ project, charter, editable, onSaved, onNotice }) => {
                   {part.empty}
                 </Typography>
               ) : (
-                <RichText value={charter[part.field]} />
+                // keyed by the text, so a saved change starts folded again
+                <ClampedContent key={charter[part.field]} maxHeight={FOLD_HEIGHT} moreLabel="Show full text" lessLabel="Show less">
+                  <RichText value={charter[part.field]} />
+                </ClampedContent>
               )}
             </Box>
           );
