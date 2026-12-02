@@ -318,6 +318,7 @@ const BoardTab = ({
     <Box>
       <Box sx={reveal(0)}>
         <TaskFilterBar
+          multiAssignee
           filters={filters}
           onChange={onFiltersChange}
           members={members}

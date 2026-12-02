@@ -3,12 +3,59 @@ import assert from "node:assert/strict";
 import {
   EMPTY_TASK_FILTERS,
   NO_MILESTONE_VALUE,
+  changeFilterGroup,
+  clearFilterGroups,
   countSetFilters,
+  filterGroupLabel,
+  toggleFilterValue,
   countTaskFilters,
   hasTaskFilters,
   pickedLabel,
   taskFilterParams,
 } from "../src/utils/taskFilters.js";
+
+test("multi-assignee mode sends canonical CSV and only sends subtask mode with a selection", () => {
+  const filters = { ...EMPTY_TASK_FILTERS, assigneeIds: [9, 7, 9], includeSubtaskAssignees: true, type: "BUG", blockedOnly: true };
+  assert.deepEqual(taskFilterParams(filters), { assigneeIds: "7,9", includeSubtaskAssignees: true, type: "BUG", blockedOnly: true });
+  assert.equal(countTaskFilters(filters), 3);
+  assert.deepEqual(taskFilterParams({ ...filters, includeSubtaskAssignees: false }), { assigneeIds: "7,9", type: "BUG", blockedOnly: true });
+  assert.deepEqual(taskFilterParams({ ...EMPTY_TASK_FILTERS, assigneeIds: [], includeSubtaskAssignees: true }), {});
+  assert.deepEqual(taskFilterParams({ ...EMPTY_TASK_FILTERS, assigneeId: 7 }), { assigneeId: 7 });
+});
+
+const ASSIGNEE_GROUP = {
+  id: "assigneeIds", multiple: true, toggle: { id: "includeSubtaskAssignees" },
+  options: [{ value: 7, label: "Alex" }, { value: 9, label: "Grace" }],
+};
+
+test("multi-select toggles individual IDs, not the entire selection", () => {
+  assert.deepEqual(toggleFilterValue(null, 7), [7]);
+  assert.deepEqual(toggleFilterValue([7], 9), [7, 9]);
+  assert.deepEqual(toggleFilterValue([7, 9], 7), [9]);
+  assert.equal(toggleFilterValue([9], 9), null);
+});
+
+test("subtask mode counts as part of the assignee group and is visible in the chip", () => {
+  const filters = { ...EMPTY_TASK_FILTERS, assigneeIds: [7, 9], includeSubtaskAssignees: true };
+  assert.equal(countSetFilters(filters, [ASSIGNEE_GROUP]), 1);
+  assert.equal(countSetFilters({ ...filters, assigneeIds: [] }, [ASSIGNEE_GROUP]), 0);
+  assert.equal(filterGroupLabel(ASSIGNEE_GROUP, filters), "Alex, Grace (incl. subtasks)");
+  assert.equal(filterGroupLabel(ASSIGNEE_GROUP, { ...filters, includeSubtaskAssignees: false }), "Alex, Grace");
+});
+
+test("clear assignees or clear all resets subtask mode, preserving unrelated filters when appropriate", () => {
+  const filters = { ...EMPTY_TASK_FILTERS, assigneeIds: [7, 9], includeSubtaskAssignees: true, type: "BUG", q: "login" };
+  const one = changeFilterGroup(filters, ASSIGNEE_GROUP, [9]);
+  assert.equal(one.includeSubtaskAssignees, true);
+  const none = changeFilterGroup(filters, ASSIGNEE_GROUP, null);
+  assert.equal(none.includeSubtaskAssignees, false);
+  assert.equal(none.type, "BUG");
+  const all = clearFilterGroups(filters, [ASSIGNEE_GROUP, { id: "type" }]);
+  assert.equal(all.includeSubtaskAssignees, false);
+  assert.equal(all.assigneeIds, null);
+  assert.equal(all.type, null);
+  assert.equal(all.q, "login");
+});
 
 test("taskFilterParams: nothing set sends no filter", () => {
   assert.deepEqual(taskFilterParams(EMPTY_TASK_FILTERS), {});
@@ -70,5 +117,7 @@ test("taskFilterParams: Blocked only is sent as blockedOnly=true, and only when 
   // it's the Filter window's Dependencies group, so the Filter button counts it; off (null) doesn't count
   assert.equal(countSetFilters({ ...EMPTY_TASK_FILTERS, blockedOnly: true, type: "BUG" }, BOARD_GROUPS), 2);
   assert.equal(countSetFilters(EMPTY_TASK_FILTERS, BOARD_GROUPS), 0);
+  assert.equal(countSetFilters({ ...EMPTY_TASK_FILTERS, blockedOnly: false }, BOARD_GROUPS), 0);
+  assert.equal(countSetFilters({ ...EMPTY_TASK_FILTERS, assigneeIds: [7], blockedOnly: true }, [ASSIGNEE_GROUP, { id: "blockedOnly" }]), 2);
   assert.deepEqual(taskFilterParams({ ...EMPTY_TASK_FILTERS, blockedOnly: true, label: "api" }), { label: "api", blockedOnly: true });
 });

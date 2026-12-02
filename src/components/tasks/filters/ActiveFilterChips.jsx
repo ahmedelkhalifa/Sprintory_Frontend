@@ -1,9 +1,9 @@
 import { Box, Chip } from "@mui/material";
-import { pickedLabel } from "../../../utils/taskFilters";
+import { filterGroupLabel } from "../../../utils/taskFilters";
 
 // The filters picked in the Filter window, as chips under the bar ("Type: Bug ✕"); ✕ clears that one filter
 const ActiveFilterChips = ({ filters, groups, onRemove }) => {
-  const picked = groups.filter((group) => pickedLabel(group, filters[group.id]));
+  const picked = groups.filter((group) => filterGroupLabel(group, filters));
   if (picked.length === 0) return null;
 
   return (
@@ -16,7 +16,7 @@ const ActiveFilterChips = ({ filters, groups, onRemove }) => {
             <>
               {group.name}:{" "}
               <Box component="strong" sx={{ fontWeight: 700 }}>
-                {pickedLabel(group, filters[group.id])}
+                {filterGroupLabel(group, filters)}
               </Box>
             </>
           }
