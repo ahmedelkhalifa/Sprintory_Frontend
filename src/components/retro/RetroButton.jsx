@@ -5,7 +5,8 @@ import { retroEntry, retroPath } from "../../utils/retro";
 
 // An ended sprint's "Create retro" (managers, while it has none) or "Open retro" (everyone who can see the work, a
 // plain link); nothing otherwise. `writable` is the project page's: a read-only project still opens its retros.
-const RetroButton = ({ sprint, workspace, project, writable }) => {
+// `variant`: "outlined" in a list of sprints, so a column of rows isn't a column of blue buttons.
+const RetroButton = ({ sprint, workspace, project, writable, variant = "contained" }) => {
   const { opening, error, open } = useOpenRetro(workspace, project);
   const entry = retroEntry(sprint, project, { writable });
   if (!entry) return null;
@@ -16,7 +17,7 @@ const RetroButton = ({ sprint, workspace, project, writable }) => {
       <Button
         component={RouterLink}
         to={retroPath(workspace, project, sprint.retroId)}
-        variant="contained"
+        variant={variant}
         size="small"
         aria-label={`Open retro: ${sprint.name}`}
       >
@@ -28,7 +29,7 @@ const RetroButton = ({ sprint, workspace, project, writable }) => {
   return (
     <Box>
       <Button
-        variant="contained"
+        variant={variant}
         size="small"
         loading={opening}
         onClick={() => open(sprint.id)}

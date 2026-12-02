@@ -29,7 +29,7 @@ test("taskFilterParams: sends only the filters that are set", () => {
 });
 
 // the Board and Backlog's Filter window groups (TaskFilterBar)
-const BOARD_GROUPS = ["assigneeId", "type", "priority", "statusId", "label", "milestoneId"].map((id) => ({ id }));
+const BOARD_GROUPS = ["assigneeId", "type", "priority", "statusId", "label", "milestoneId", "blockedOnly"].map((id) => ({ id }));
 
 test("countSetFilters: the Filter button counts its own groups, leaving the search out", () => {
   assert.equal(countSetFilters({ ...EMPTY_TASK_FILTERS, q: "login" }, BOARD_GROUPS), 0);
@@ -40,7 +40,8 @@ test("countSetFilters counts the Board's milestone filter, its No milestone choi
   assert.equal(countSetFilters({ ...EMPTY_TASK_FILTERS, milestoneId: 4 }, BOARD_GROUPS), 1);
   assert.equal(countSetFilters({ ...EMPTY_TASK_FILTERS, milestoneId: NO_MILESTONE_VALUE, type: "BUG" }, BOARD_GROUPS), 2);
   // on the milestone's own page the group is hidden, so its value doesn't count
-  assert.equal(countSetFilters({ ...EMPTY_TASK_FILTERS, milestoneId: 4 }, BOARD_GROUPS.slice(0, -1)), 0);
+  const withoutMilestone = BOARD_GROUPS.filter(({ id }) => id !== "milestoneId");
+  assert.equal(countSetFilters({ ...EMPTY_TASK_FILTERS, milestoneId: 4 }, withoutMilestone), 0);
 });
 
 test("countSetFilters counts the Timeline's groups too (milestone, sprint)", () => {
@@ -66,7 +67,8 @@ test("taskFilterParams: Blocked only is sent as blockedOnly=true, and only when 
   assert.deepEqual(taskFilterParams({ ...EMPTY_TASK_FILTERS, blockedOnly: true }), { blockedOnly: true });
   assert.deepEqual(taskFilterParams({ ...EMPTY_TASK_FILTERS, blockedOnly: false }), {});
   assert.equal(hasTaskFilters({ ...EMPTY_TASK_FILTERS, blockedOnly: true }), true);
-  // the toggle sits on the bar, not in the Filter window
-  assert.equal(countSetFilters({ ...EMPTY_TASK_FILTERS, blockedOnly: true, type: "BUG" }, BOARD_GROUPS), 1);
+  // it's the Filter window's Dependencies group, so the Filter button counts it; off (null) doesn't count
+  assert.equal(countSetFilters({ ...EMPTY_TASK_FILTERS, blockedOnly: true, type: "BUG" }, BOARD_GROUPS), 2);
+  assert.equal(countSetFilters(EMPTY_TASK_FILTERS, BOARD_GROUPS), 0);
   assert.deepEqual(taskFilterParams({ ...EMPTY_TASK_FILTERS, blockedOnly: true, label: "api" }), { label: "api", blockedOnly: true });
 });

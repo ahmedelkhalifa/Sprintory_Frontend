@@ -25,7 +25,7 @@ const RetroHeader = ({ retro, workspace, project, actions }) => {
               <Typography variant="h5" component="h2" sx={{ overflowWrap: "anywhere" }}>
                 {retro.title}
               </Typography>
-              <ToneChip label={status.label} tone={status.tone} dot />
+              <ToneChip label={status.label} tone={status.tone} tag />
             </Box>
             <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, overflowWrap: "anywhere" }}>
               <Link component={RouterLink} to={sprintPath(workspace, project, sprint.id)} underline="hover">

@@ -40,9 +40,10 @@ Errors: `400 BAD_REQUEST` (bad `limit`, Kanban project), `401`, `403 ACCESS_DENI
 
 ## How the frontend does it
 
-- **Card** in Reports ([VelocityPreview](../src/components/reports/VelocityPreview.jsx), the `velocity` entry in
-  [reportList.js](../src/components/reports/reportList.js)): the same bars and average line, small and without axes,
-  labels or a tooltip; no sprints: the empty message. The card opens the full report in a new browser tab.
+- **Card** in Reports (the `velocity` entry in [reportList.js](../src/components/reports/reportList.js)): a schematic
+  of committed / completed bars and the average line with no data ([ReportIllustrations](../src/components/reports/ReportIllustrations.jsx),
+  the full chart's colors) and a line on what the report is for; it loads nothing and opens the full report in a
+  new browser tab.
 - **Full report** (`…/reports/velocity`, [VelocityView](../src/components/reports/VelocityView.jsx)):
   - loads with `limit=6` and again when the window regains focus (`useReloadOnFocus`, not real-time), keeping the
     chart on screen;

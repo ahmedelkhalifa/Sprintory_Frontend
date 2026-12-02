@@ -30,9 +30,20 @@ const FilterPanel = ({ filters, onChange, groups }) => {
         onClick={(e) => setAnchor(e.currentTarget)}
         aria-haspopup="dialog"
         aria-expanded={Boolean(anchor)}
-        sx={filterButtonSx(count > 0)}
+        aria-label={count > 0 ? `Filter, ${count} set` : "Filter"}
+        sx={{
+          ...filterButtonSx(count > 0),
+          flexShrink: 0,
+          // phones: only the icon (and the count), so the search keeps the row's width
+          minWidth: { xs: 0, sm: 64 },
+          px: { xs: 1.25, sm: 2 },
+          "& .MuiButton-startIcon": { mr: { xs: 0, sm: 1 }, ml: { xs: 0, sm: -0.5 } },
+          "& .MuiButton-endIcon": { display: { xs: "none", sm: "inherit" } },
+        }}
       >
-        Filter
+        <Box component="span" sx={{ display: { xs: "none", sm: "inline" } }}>
+          Filter
+        </Box>
         {count > 0 && (
           <Box
             component="span"

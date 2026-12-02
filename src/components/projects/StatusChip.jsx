@@ -5,7 +5,7 @@ import { PROJECT_STATUS } from "../../constants/projects";
 const StatusChip = ({ status }) => {
   const archived = status === PROJECT_STATUS.ARCHIVED;
   // archived is a resting state, not a failure: neutral, not red
-  return <ToneChip dot label={archived ? "Archived" : "Active"} tone={archived ? "text.secondary" : "success.main"} />;
+  return <ToneChip tag label={archived ? "Archived" : "Active"} tone={archived ? "text.secondary" : "success.main"} />;
 };
 
 export default StatusChip;
