@@ -17,6 +17,11 @@ export const richTextSx = (theme) => ({
   "& code": { px: 0.5, borderRadius: 0.5, bgcolor: "action.selected", fontFamily: "monospace", fontSize: "0.9em" },
   "& pre": { p: 1.5, my: 1, borderRadius: 1, bgcolor: "action.hover", overflowX: "auto", whiteSpace: "pre-wrap" },
   "& pre code": { p: 0, bgcolor: "transparent" },
+  "& .tableWrapper": { overflowX: "auto", my: 1 },
+  "& table": { borderCollapse: "collapse", width: "100%", my: 1, tableLayout: "fixed" },
+  "& td, & th": { border: 1, borderColor: "divider", px: 1, py: 0.75, verticalAlign: "top", textAlign: "left", minWidth: 48 },
+  "& th": { bgcolor: "action.hover", fontWeight: 600 },
+  "& .selectedCell": { bgcolor: alpha(theme.palette.primary.main, 0.12) },
   "& hr": { border: 0, borderTop: 1, borderColor: "divider", my: 1.5 },
   "& a": { color: "navActive.text" },
   "& .mention": {
