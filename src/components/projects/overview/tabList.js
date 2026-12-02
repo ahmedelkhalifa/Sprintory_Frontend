@@ -20,7 +20,8 @@ const TABS = [
   // the Gantt chart (PMP-48), Scrum and Kanban; members only, like the chat (the schedule answers anyone else 404)
   { id: "timeline", label: "Timeline", Icon: ViewTimelineOutlinedIcon, membersOnly: true },
   { id: "sprints", label: "Sprints", Icon: TimerOutlinedIcon, scrumOnly: true },
-  { id: "reports", label: "Reports", Icon: BarChartOutlinedIcon, scrumOnly: true },
+  // Scrum: burndown, velocity and time; Kanban has the Time report only (PMP-50), see reportsFor
+  { id: "reports", label: "Reports", Icon: BarChartOutlinedIcon },
   { id: "files", label: "Files", Icon: FolderOpenOutlinedIcon },
   // also the members ("People and access"), at settings/people
   { id: "settings", label: "Settings", Icon: SettingsOutlinedIcon },
