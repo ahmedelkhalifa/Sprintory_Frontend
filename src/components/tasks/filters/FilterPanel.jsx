@@ -4,7 +4,7 @@ import FilterListIcon from "@mui/icons-material/FilterList";
 import KeyboardArrowDownIcon from "@mui/icons-material/KeyboardArrowDown";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import FilterOptionList from "./FilterOptionList";
-import { countSetFilters, pickedLabel } from "../../../utils/taskFilters";
+import { changeFilterGroup, clearFilterGroups, countSetFilters, filterGroupLabel } from "../../../utils/taskFilters";
 import { filterButtonSx } from "./filterStyles";
 
 // The "Filter" button and its window, Jira style: the filter types on the left (each showing what is picked),
@@ -18,7 +18,7 @@ const FilterPanel = ({ filters, onChange, groups }) => {
   const group = groups.find((g) => g.id === pane) ?? groups[0];
 
   const clearAll = () =>
-    onChange({ ...filters, ...Object.fromEntries(groups.map((g) => [g.id, null])) });
+    onChange(clearFilterGroups(filters, groups));
 
   return (
     <>
@@ -100,7 +100,7 @@ const FilterPanel = ({ filters, onChange, groups }) => {
             aria-label="Filter by"
           >
             {groups.map((g) => {
-              const picked = pickedLabel(g, filters[g.id]);
+              const picked = filterGroupLabel(g, filters);
               return (
                 <ListItemButton
                   key={g.id}
@@ -139,7 +139,9 @@ const FilterPanel = ({ filters, onChange, groups }) => {
             key={group.id}
             group={group}
             value={filters[group.id] ?? null}
-            onChange={(value) => onChange({ ...filters, [group.id]: value })}
+            onChange={(value) => onChange(changeFilterGroup(filters, group, value))}
+            toggleChecked={Boolean(group.toggle && filters[group.toggle.id])}
+            onToggleChange={(checked) => onChange({ ...filters, [group.toggle.id]: checked })}
           />
         </Box>
 

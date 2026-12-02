@@ -282,6 +282,7 @@ const BacklogTab = ({ project, writable, taskVersion = 0, onCreateTask, filters,
     <Box>
       <Box sx={reveal(0)}>
         <TaskFilterBar
+          multiAssignee
           filters={filters}
           onChange={onFiltersChange}
           members={data.members}

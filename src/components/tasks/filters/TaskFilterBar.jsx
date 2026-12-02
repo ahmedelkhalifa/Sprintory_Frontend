@@ -14,12 +14,16 @@ import ActiveFilterChips from "./ActiveFilterChips";
 import { TASK_PRIORITIES, TASK_TYPES } from "../../../constants/tasks";
 import { memberLabel } from "../../../utils/people";
 import { labelTone } from "../../../utils/task";
-import { EMPTY_TASK_FILTERS, NO_MILESTONE_VALUE, hasTaskFilters } from "../../../utils/taskFilters";
+import { EMPTY_TASK_FILTERS, NO_MILESTONE_VALUE, changeFilterGroup, hasTaskFilters } from "../../../utils/taskFilters";
 
 // the Filter window's types, in order; `id` is the filter's name in EMPTY_TASK_FILTERS
-const filterGroups = ({ members, columns, labels, milestones = [], hideMilestone = false }) => [
+const filterGroups = ({ members, columns, labels, milestones = [], hideMilestone = false, multiAssignee = false }) => [
   {
-    id: "assigneeId",
+    id: multiAssignee ? "assigneeIds" : "assigneeId",
+    ...(multiAssignee ? {
+      multiple: true,
+      toggle: { id: "includeSubtaskAssignees", label: "Include subtask assignees" },
+    } : {}),
     name: "Assignee",
     anyLabel: "Any assignee",
     Icon: PersonOutlinedIcon,
@@ -89,7 +93,7 @@ const filterGroups = ({ members, columns, labels, milestones = [], hideMilestone
 
 // The Board and Backlog's filter row (Jira's "filter by"): the search box (title or key), the Filter button with
 // its two-pane window (Assignee / Type / Priority / Status / Label / Milestone / Dependencies, the last one for tasks
-// with an open blocker, PMP-45), the picked filters as chips, and how many tasks show. One value per filter; the backend does the
+// with an open blocker, PMP-45), the picked filters as chips, and how many tasks show. Board/Backlog allow multiple assignees; the backend does the
 // matching (useTaskFilterMatches).
 // `match` is that hook's result, `shown` / `total` count the tasks for "Showing 4 of 23 tasks",
 // `actions` sits on the right (e.g. Create sprint, Create task).
@@ -100,13 +104,14 @@ const TaskFilterBar = ({
                          columns,
                          milestones = [],
                          hideMilestone = false,
+                         multiAssignee = false,
                          labels,
                          match,
                          shown,
                          total,
                          actions,
                        }) => {
-  const groups = filterGroups({ members, columns, labels, milestones, hideMilestone });
+  const groups = filterGroups({ members, columns, labels, milestones, hideMilestone, multiAssignee });
   const filtering = hasTaskFilters(filters);
 
   return (
@@ -136,7 +141,7 @@ const TaskFilterBar = ({
 
       {filtering && (
         <Box sx={{ mt: 1.25, display: "flex", flexDirection: "column", gap: 1 }}>
-          <ActiveFilterChips filters={filters} groups={groups} onRemove={(id) => onChange({ ...filters, [id]: null })} />
+          <ActiveFilterChips filters={filters} groups={groups} onRemove={(id) => onChange(changeFilterGroup(filters, groups.find((group) => group.id === id), null))} />
           {match.error ? (
             <Alert
               severity="error"

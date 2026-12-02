@@ -135,7 +135,7 @@ first.)
 ### Filters (real) — the Board and Backlog filter bar
 
 Backend §3.2: `GET …/tasks?q=&type=&priority=&statusId=&assigneeId=&label=&order=`, all optional, every one that is
-set narrows the list, **one value per filter**. `q` matches the title or the key (`mob-4` finds `MOB-42`); `type`,
+set narrows the list; assignees can be multi-selected on the Board and Backlog (SPR-153). `q` matches the title or the key (`mob-4` finds `MOB-42`); `type`,
 `priority` and `label` ignore case. Values in [utils/taskFilters.js](../src/utils/taskFilters.js) (`EMPTY_TASK_FILTERS`,
 `taskFilterParams`).
 
@@ -149,7 +149,12 @@ set narrows the list, **one value per filter**. `q` matches the title or the key
   WIP limits, sprint progress and Complete sprint keep counting every task, and the backend alone decides what matches.
 - Board: dragging works while filtered; drop positions are worked out on the full column. Backlog: dragging is off
   while filtered (a drop "before" a row would be ambiguous); the row menu's moves still work.
-- Not possible with today's API: several values for one filter (e.g. two assignees) and "Unassigned".
+- Assignee uses checkboxes on Board and Backlog. Select one or more people; the API receives `assigneeIds=7,9`.
+  The **Include subtask assignees** checkbox defaults off and is enabled once a person is selected. When on,
+  `includeSubtaskAssignees=true` asks for parents matching any selected assignee directly or through a live subtask.
+  Other filters apply to parents. The active chip identifies subtask mode; clearing the assignee group resets it.
+  Timeline and the milestone task list retain their single-assignee UI. Other filter groups remain single-select;
+  filtering for "Unassigned" is not part of this change.
 
 ## Board (real)
 
