@@ -69,6 +69,14 @@ const renderNode = (node, key, mentions) => {
       );
     case "listItem":
       return <li key={key}>{children()}</li>;
+    case "table":
+      return <div key={key} className="tableWrapper"><table><tbody>{children()}</tbody></table></div>;
+    case "tableRow":
+      return <tr key={key}>{children()}</tr>;
+    case "tableHeader":
+      return <th key={key}>{children()}</th>;
+    case "tableCell":
+      return <td key={key}>{children()}</td>;
     case "codeBlock":
       return (
         <pre key={key}>

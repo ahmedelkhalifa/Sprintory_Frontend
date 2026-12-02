@@ -37,3 +37,9 @@ The importer is not intended for migrating into an already-populated destination
 ## Deployment and rollback
 
 Build frontend with `VITE_ENABLE_JIRA_IMPORT=true` **only** for an approved migration window; enable the backend flag in the same window. Keep a database backup before importing real Jira data. Disable both flags afterward. Disabling the importer prevents further imports without affecting previously imported tasks.
+
+## SPR-150 — rich text
+
+Jira wiki descriptions and imported comment bodies are converted on the backend, not in the browser. The shared TipTap schema and read-only renderer support rectangular `table`, `tableRow`, `tableHeader` and `tableCell` nodes; existing cell text and formatting can be edited. No table creation/merge/resize toolbar is part of this importer task. Unsupported Jira syntax remains literal text. No external Jira links are fetched or mentions notified by conversion.
+
+The separate, disabled-by-default backend `jira-format-repair` preview/apply operation repairs proven legacy imports, not new imports. It is an operator procedure, not a UI action; see backend `docs/jira-format-repair-docs.md`. Normal import remains idempotent and never rewrites existing work. Deploy the compatible frontend before repairing stored tables.

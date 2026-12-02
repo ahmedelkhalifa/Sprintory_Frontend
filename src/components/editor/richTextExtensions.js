@@ -1,3 +1,4 @@
+import { TableNodes } from "./tableNodes";
 import StarterKit from "@tiptap/starter-kit";
 import Mention from "@tiptap/extension-mention";
 import { Placeholder } from "@tiptap/extensions";
@@ -25,6 +26,7 @@ export const richTextExtensions = ({ projectId, placeholder }) => [
     heading: { levels: [1, 2, 3] },
     link: { openOnClick: false, autolink: false, HTMLAttributes: { rel: "noopener noreferrer nofollow", target: "_blank" } },
   }),
+  ...TableNodes,
   Placeholder.configure({ placeholder }),
   ...(projectId
     ? [
