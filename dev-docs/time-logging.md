@@ -11,7 +11,7 @@ backend's main yet**; as of 28 Nov 2026, after its review follow-up), for the fr
 A person logs work on a task or a subtask: whole **minutes** (1–1440) on a **work date**, with an optional plain-text
 **note** (at most 500 characters). Each person sees only **their own** entries; everyone in the project sees the
 task's **totals** (all authors). No timer, approval, estimate comparison, other people's lists or reports in this
-story (reports are PMP-50).
+story (reading everyone's entries is PMP-50: [time-reporting.md](time-reporting.md)).
 
 ## Endpoints
 
@@ -67,7 +67,7 @@ note itself. A subtask's entries go into the subtask's own history.
   the total (a parent's split into own · subtasks), Log time, and the caller's own entries with edit / delete (delete
   asks with `ConfirmDialog`). The note is plain React text.
 - **Task drawer** (opened from a Board card or a Backlog row): the total and Log time
-  (TaskTimeSection inside the task window). **Backlog row menu:** Log time, for people with
+  ([TaskTimeSummary](../src/components/timelog/TaskTimeSummary.jsx)). **Backlog row menu:** Log time, for people with
   `LOG_TIME` in a writable project, then a snackbar ("Logged 30m on TLG-2.").
 - **Nothing is counted in the frontend.** Every write fires `TIME_LOGGED` (`{ taskId, parentTaskId }`); open panels
   for that task or its parent load again ([useTimeLogged](../src/hooks/useTimeLogged.js)), and the page's history

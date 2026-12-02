@@ -1,7 +1,7 @@
 # Backend contract summaries (frontend view)
 
 Short summaries of the backend API contracts, for whoever works on the frontend (people and Claude).
-**Source of truth:** `sprintory_backend/docs/*.md`. These summaries match those docs as of **26 Oct 2026** (workspaces, teams and roles as of 24 Oct; tasks, comments, mentions, history, board, chat and notifications as of 6 Nov; attachments as of 7 Nov; sprints and the project charter as of 9 Nov; retrospectives and their notifications as of 25 Nov; task dependencies as of 24 Nov; the timeline, task dates and milestones in the schedule as of 27 Nov; milestones, time logging and velocity as of 28 Nov; burndown as of 1 Dec). When a backend doc changes, update the matching file here in the same PR.
+**Source of truth:** `sprintory_backend/docs/*.md`. These summaries match those docs as of **26 Oct 2026** (workspaces, teams and roles as of 24 Oct; tasks, comments, mentions, history, board, chat and notifications as of 6 Nov; attachments as of 7 Nov; sprints and the project charter as of 9 Nov; retrospectives and their notifications as of 25 Nov; task dependencies as of 24 Nov; the timeline, task dates and milestones in the schedule as of 27 Nov; milestones, time logging and velocity as of 28 Nov; burndown as of 1 Dec; time reporting as of 2 Dec). When a backend doc changes, update the matching file here in the same PR.
 
 | File | Covers | Backend doc |
 | --- | --- | --- |
@@ -18,6 +18,7 @@ Short summaries of the backend API contracts, for whoever works on the frontend 
 | [dependencies.md](dependencies.md) | task dependencies: blocks / blocked by, cycles, the Blocked mark and filter, the move warning | `dependencies-docs.md` |
 | [schedule.md](schedule.md) | the Timeline (Gantt) tab and task start / due dates: bars, arrows, milestones, conflicts, filters | `schedule-docs.md` |
 | [time-logging.md](time-logging.md) | logging work time on tasks and subtasks: own entries, totals, the daily 24h cap (**backend on its branch, not in main yet**) | `time-logging-docs.md` |
+| [time-reporting.md](time-reporting.md) | time reports: a task's "All entries" and the Reports → Time page (per person, by task / by day, filters, totals) for managers; "My time" for everyone else (**backend not in main yet**) | `time-reporting-docs.md` |
 | [jira-import.md](jira-import.md) | one-time Jira CSV migration, preview, mapping, permissions and rollout | `jira-import-docs.md` |
 | [attachments.md](attachments.md) | files on tasks and subtasks: upload, preview, download, delete (**backend not built yet**) | `attachments-docs.md` |
 | [charter.md](charter.md) | the project charter: goals, scope, stakeholders, history (Charter tab) | `project-charter-docs.md` |
@@ -93,4 +94,5 @@ Where the frontend is behind these contracts. Fix them, then update this table.
 | Notifications: no full notifications page (the bell has "Load more" only) and no workspace filter; a subtask's page has no Watch toggle. | [notifications.md](notifications.md) | [NotificationBell](../src/components/layouts/NotificationBell.jsx) |
 | The task page can't tell a completed project (no project status yet, PMP-63): its date fields stay open and the backend's `409` explains the refusal | [schedule.md](schedule.md) | [TaskDateFields](../src/components/tasks/TaskDateFields.jsx) |
 | Time logging is built and tested against the backend's branch `features/time-logging-pmp-49` (PR #35), not its main. The backlog row's Log time can't tell a completed project (no project status yet, PMP-63), so its window shows the backend's `409` | [time-logging.md](time-logging.md) | [src/components/timelog/](../src/components/timelog/) |
+| Time reports (PMP-50) are built from the backend doc, not tested against its running branch (V24 and `TIME_VIEW_ALL` aren't in its main). The "under 2 seconds with 5,000 entries" criterion still has to be measured on the integrated page | [time-reporting.md](time-reporting.md) | [TimeView](../src/components/reports/TimeView.jsx), [TaskAllEntries](../src/components/timelog/TaskAllEntries.jsx) |
 | No UI for removing a workspace member or leaving a workspace (changing the workspace role is done: the Members page) | [roles.md](roles.md#endpoints) | `workspacesApi.js`, [WorkspaceMembersPage](../src/pages/workspace/WorkspaceMembersPage.jsx) |
