@@ -35,4 +35,8 @@ A lightweight project charter in the project's **Overview** tab (`.../projects/:
 ## Frontend
 
 - [useCharter](../src/components/charter/useCharter.js) loads the charter and holds the optimistic goal order, the history version and the notice; `ProjectOverviewPage` in [ProjectTabPages.jsx](../src/pages/projects/ProjectTabPages.jsx) places the sections: Goals and Scope in the main column under the description, Stakeholders and History full width below. [CharterGoals](../src/components/charter/CharterGoals.jsx) (drag with `@dnd-kit`, keyboard included, or Move up / down), [CharterScope](../src/components/charter/CharterScope.jsx), [CharterStakeholders](../src/components/charter/CharterStakeholders.jsx), [CharterHistory](../src/components/charter/CharterHistory.jsx) (paged, "Load older").
+- Long content starts folded: the first 5 goals and the first 10 stakeholders, the rest behind "Show all N …"
+  ([ShowAllRow](../src/components/general/ShowAllRow.jsx)), and each scope part after 8 lines with "Show full text"
+  ([ClampedContent](../src/components/general/ClampedContent.jsx)). Adding a goal or stakeholder, or moving a goal past
+  the fifth place, opens the list so the change stays in view.
 - A linked stakeholder's name opens [LinkedUserLink](../src/components/charter/LinkedUserLink.jsx): the app has no user profile page yet, so it shows the user's workspace profile (from the member list) and links to the Members page. Replace it with a link once a profile route exists.

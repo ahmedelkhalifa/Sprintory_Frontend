@@ -19,6 +19,7 @@ import DeleteOutlineRoundedIcon from "@mui/icons-material/DeleteOutlineRounded";
 import SectionCard from "../general/SectionCard";
 import ToneChip from "../general/ToneChip";
 import ConfirmDialog from "../general/ConfirmDialog";
+import ShowAllRow from "../general/ShowAllRow";
 import StakeholderDialog from "./StakeholderDialog";
 import LinkedUserLink from "./LinkedUserLink";
 import { deleteStakeholder } from "../../api/charterApi";
@@ -28,6 +29,9 @@ import { CHARTER_ERROR_MESSAGES, STAKEHOLDER_LEVEL_LABEL, STAKEHOLDER_LEVEL_TONE
 import { safeHref } from "../../utils/richText";
 
 const headCellSx = { color: "text.secondary", fontWeight: 500, borderColor: "divider", whiteSpace: "nowrap" };
+
+// the table starts with this many rows; "Show all" opens the rest
+const SHOWN_AT_FIRST = 10;
 // on phones only the name column stays; the rest moves under the name
 const wide = { display: { xs: "none", md: "table-cell" } };
 const medium = { display: { xs: "none", sm: "table-cell" } };
@@ -61,14 +65,18 @@ const CharterStakeholders = ({ project, workspace, stakeholders, editable, onCha
   const [dialog, setDialog] = useState(null); // { type: "add" | "edit" | "delete", stakeholder? }
   const shown = useLatched(dialog);
   const remove = useSubmit(CHARTER_ERROR_MESSAGES);
+  const [expanded, setExpanded] = useState(false);
+  const visible = expanded ? stakeholders : stakeholders.slice(0, SHOWN_AT_FIRST);
 
   const close = () => {
     setDialog(null);
     remove.clearError();
   };
 
-  const saved = (text) => {
+  // after an add the table opens, so the new row is in view wherever it lands
+  const saved = (text, { added = false } = {}) => {
     setDialog(null);
+    if (added) setExpanded(true);
     onNotice(text);
     onChanged();
   };
@@ -124,7 +132,7 @@ const CharterStakeholders = ({ project, workspace, stakeholders, editable, onCha
               </TableRow>
             </TableHead>
             <TableBody>
-              {stakeholders.map((stakeholder) => (
+              {visible.map((stakeholder) => (
                 <TableRow
                   key={stakeholder.id}
                   hover
@@ -213,6 +221,10 @@ const CharterStakeholders = ({ project, workspace, stakeholders, editable, onCha
           </Table>
         </TableContainer>
       )}
+      {/* outside the table's container, so it doesn't scroll sideways with a wide table */}
+      {stakeholders.length > SHOWN_AT_FIRST && (
+        <ShowAllRow expanded={expanded} total={stakeholders.length} noun="stakeholders" onToggle={() => setExpanded((open) => !open)} />
+      )}
 
       {/* rendered from `shown` (kept a moment after closing, so the window can play its close) */}
       {(shown?.type === "add" || shown?.type === "edit") && (
@@ -222,7 +234,11 @@ const CharterStakeholders = ({ project, workspace, stakeholders, editable, onCha
           workspaceId={workspace.id}
           stakeholder={shown.stakeholder ?? null}
           onClose={close}
-          onSaved={(result) => saved(shown.type === "add" ? `${result.name} was added to the stakeholders.` : "Stakeholder saved.")}
+          onSaved={(result) =>
+            shown.type === "add"
+              ? saved(`${result.name} was added to the stakeholders.`, { added: true })
+              : saved("Stakeholder saved.")
+          }
         />
       )}
       {shown?.type === "delete" && (

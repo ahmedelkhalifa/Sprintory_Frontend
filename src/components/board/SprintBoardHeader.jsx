@@ -1,7 +1,9 @@
 import { useState } from "react";
+import { Link as RouterLink } from "react-router-dom";
 import {
   Box,
   Button,
+  Divider,
   IconButton,
   LinearProgress,
   ListItemIcon,
@@ -16,6 +18,7 @@ import KeyboardArrowDownIcon from "@mui/icons-material/KeyboardArrowDown";
 import ScheduleOutlinedIcon from "@mui/icons-material/ScheduleOutlined";
 import MoreHorizIcon from "@mui/icons-material/MoreHoriz";
 import DoDisturbOnOutlinedIcon from "@mui/icons-material/DoDisturbOnOutlined";
+import ShowChartRoundedIcon from "@mui/icons-material/ShowChartRounded";
 import ToneChip from "../general/ToneChip";
 import { filterButtonSx } from "../tasks/filters/filterStyles";
 import { SPRINT_STATUS } from "../../constants/tasks";
@@ -68,9 +71,11 @@ const SprintDetails = ({ sprint, pastEnd, left, percent, amount }) => (
 
 // The Scrum board's active sprint, on the right of the filter row (like Jira's board): the sprint's name (opens its
 // dates, goal and points), the time left or "Past end date", how much is done (by estimate, or by task count while
-// nothing is estimated), Complete sprint for the Scrum Master (`canComplete`, MANAGE_SPRINTS) and a ⋯ menu with Cancel
-// sprint for the Product Owner / Project Manager (`canCancel`, CANCEL_SPRINTS). `overdue` is the board's
-// `activeSprint.overdue` (the backend counts days in UTC); without it the end date decides.
+// nothing is estimated), Complete sprint for the Scrum Master (`canComplete`, MANAGE_SPRINTS) and a ⋯ menu with
+// View burndown (`burndownPath`, PMP-157, for everyone) and Cancel sprint for the Product Owner / Project Manager
+// (`canCancel`, CANCEL_SPRINTS). `overdue` is the board's `activeSprint.overdue` (the backend counts days in UTC);
+// without it the end date decides. On phones it's one row: the name with the time left in one button (the % is in
+// its details), then "Complete" and ⋯.
 const SprintBoardHeader = ({
   sprint,
   tasks,
@@ -78,6 +83,7 @@ const SprintBoardHeader = ({
   overdue,
   canComplete = false,
   canCancel = false,
+  burndownPath,
   onCompleteSprint,
   onCancelSprint,
 }) => {
@@ -99,7 +105,17 @@ const SprintBoardHeader = ({
   };
 
   return (
-    <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: 2, rowGap: 1 }}>
+    // phones: one row, the sprint button filling it (with the time left inside), then Complete and ⋯
+    <Box
+      sx={{
+        display: "flex",
+        flexWrap: { xs: "nowrap", sm: "wrap" },
+        alignItems: "center",
+        columnGap: { xs: 1, sm: 2 },
+        rowGap: 1,
+        width: { xs: "100%", sm: "auto" },
+      }}
+    >
       <Button
         variant="outlined"
         color="inherit"
@@ -108,19 +124,37 @@ const SprintBoardHeader = ({
         aria-haspopup="dialog"
         aria-expanded={Boolean(detailsAnchor)}
         aria-label={`${sprint.name}, sprint details`}
-        sx={{ ...filterButtonSx(false), maxWidth: 240 }}
+        sx={{
+          ...filterButtonSx(false),
+          maxWidth: { xs: "none", sm: 240 },
+          flex: { xs: "1 1 auto", sm: "0 1 auto" },
+          minWidth: 0,
+          justifyContent: "flex-start",
+          "& .MuiButton-endIcon": { ml: { xs: "auto", sm: 1 }, pl: { xs: 0.5, sm: 0 } },
+        }}
       >
         <Box component="span" sx={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
           {sprint.name}
+          {/* phones: the time left rides in the button instead of beside it */}
+          {(pastEnd || left) && (
+            <Box
+              component="span"
+              sx={{ display: { xs: "inline", sm: "none" }, fontWeight: 400, color: pastEnd ? "warning.main" : "text.secondary" }}
+            >
+              {` · ${pastEnd ? "Past end date" : left}`}
+            </Box>
+          )}
         </Box>
       </Button>
 
       {/* still active after its end date: the Scrum Master gets a daily reminder to close it */}
       {pastEnd ? (
-        <ToneChip label="Past end date" tone="warning.main" />
+        <Box sx={{ display: { xs: "none", sm: "flex" } }}>
+          <ToneChip label="Past end date" tone="warning.main" />
+        </Box>
       ) : (
         left && (
-          <Box sx={{ display: "flex", alignItems: "center", gap: 0.75, color: "text.secondary" }}>
+          <Box sx={{ display: { xs: "none", sm: "flex" }, alignItems: "center", gap: 0.75, color: "text.secondary" }}>
             <ScheduleOutlinedIcon fontSize="small" />
             <Typography variant="body2" sx={{ fontWeight: 600, color: "text.primary", whiteSpace: "nowrap" }}>
               {left}
@@ -129,7 +163,8 @@ const SprintBoardHeader = ({
         )
       )}
 
-      <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+      {/* phones: in the details panel only */}
+      <Box sx={{ display: { xs: "none", sm: "flex" }, alignItems: "center", gap: 1 }}>
         <LinearProgress
           variant="determinate"
           value={percent}
@@ -143,14 +178,18 @@ const SprintBoardHeader = ({
         </Typography>
       </Box>
 
-      {(canComplete || canCancel) && (
-        <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+      {(burndownPath || canComplete || canCancel) && (
+        <Box sx={{ display: "flex", alignItems: "center", gap: 1, flexShrink: 0 }}>
           {canComplete && (
-            <Button variant="contained" onClick={onCompleteSprint} sx={{ height: 40 }}>
-              Complete sprint
+            <Button variant="contained" onClick={onCompleteSprint} aria-label="Complete sprint" sx={{ height: 40 }}>
+              Complete
+              {/* "Complete" alone on phones, where the row is short */}
+              <Box component="span" sx={{ display: { xs: "none", sm: "inline" }, whiteSpace: "pre" }}>
+                {" sprint"}
+              </Box>
             </Button>
           )}
-          {canCancel && (
+          {(burndownPath || canCancel) && (
             <Tooltip title="Sprint actions">
               <IconButton aria-label="Sprint actions" onClick={(event) => setMenuAnchor(event.currentTarget)} sx={{ width: 40, height: 40 }}>
                 <MoreHorizIcon />
@@ -185,12 +224,23 @@ const SprintBoardHeader = ({
         transformOrigin={{ vertical: "top", horizontal: "right" }}
         slotProps={{ paper: { sx: { minWidth: 200 } } }}
       >
-        <MenuItem onClick={cancel} sx={{ color: "error.main" }}>
-          <ListItemIcon sx={{ color: "inherit" }}>
-            <DoDisturbOnOutlinedIcon fontSize="small" />
-          </ListItemIcon>
-          <ListItemText>Cancel sprint</ListItemText>
-        </MenuItem>
+        {burndownPath && (
+          <MenuItem component={RouterLink} to={burndownPath} onClick={() => setMenuAnchor(null)}>
+            <ListItemIcon>
+              <ShowChartRoundedIcon fontSize="small" />
+            </ListItemIcon>
+            <ListItemText>View burndown</ListItemText>
+          </MenuItem>
+        )}
+        {burndownPath && canCancel && <Divider />}
+        {canCancel && (
+          <MenuItem onClick={cancel} sx={{ color: "error.main" }}>
+            <ListItemIcon sx={{ color: "inherit" }}>
+              <DoDisturbOnOutlinedIcon fontSize="small" />
+            </ListItemIcon>
+            <ListItemText>Cancel sprint</ListItemText>
+          </MenuItem>
+        )}
       </Menu>
     </Box>
   );

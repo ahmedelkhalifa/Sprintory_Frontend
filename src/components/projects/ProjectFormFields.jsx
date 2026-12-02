@@ -35,6 +35,8 @@ const ProjectFormFields = ({ project, form, disabled = false, autoFocus = false 
       disabled={disabled}
       multiline
       minRows={3}
+      // a long description scrolls inside the field after 8 lines instead of stretching the page
+      maxRows={8}
     />
     <Box>
       <Box sx={{ display: "flex", flexWrap: "wrap", columnGap: 3, rowGap: 1 }}>

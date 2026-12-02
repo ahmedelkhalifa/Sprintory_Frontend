@@ -23,9 +23,12 @@ import {
   sumEstimates,
   taskChanges,
   taskPath,
+  scheduleSummary,
+  statusFill,
   taskStage,
   taskValues,
 } from "../src/utils/task.js";
+import { fromNow } from "../src/utils/format.js";
 import { validateSprint, validateSubtask, validateTask } from "../src/utils/validation.js";
 
 const task = (id, extra = {}) => ({ id, title: `Task ${id}`, key: `WR-${id}`, labels: [], estimate: null, ...extra });
@@ -42,6 +45,34 @@ const COLUMNS = [
   { id: 12, name: "In Progress" },
   { id: 13, name: "Done" },
 ];
+
+test("statusFill: to do empty, done full, in-progress columns from half up in board order", () => {
+  assert.equal(statusFill(11, COLUMNS), 0);
+  assert.equal(statusFill(12, COLUMNS), 0.5);
+  assert.equal(statusFill(13, COLUMNS), 1);
+  const four = [...COLUMNS.slice(0, 2), { id: 14, name: "Review" }, COLUMNS[2]];
+  assert.equal(statusFill(12, four), 0.5);
+  assert.equal(statusFill(14, four), 0.75);
+});
+
+test("scheduleSummary: the task's length and when it's due, only with both dates", () => {
+  assert.equal(scheduleSummary("2026-12-03", "2026-12-10", "2026-12-01"), "7 days · due in 9 days");
+  assert.equal(scheduleSummary("2026-12-03", "2026-12-04", "2026-12-03"), "1 day · due tomorrow");
+  assert.equal(scheduleSummary("2026-12-03", "2026-12-03", "2026-12-03"), "Same day · due today");
+  assert.equal(scheduleSummary("2026-11-20", "2026-11-28", "2026-12-01"), "8 days · due 3 days ago");
+  // across the clock change at the end of March: still whole days
+  assert.equal(scheduleSummary("2026-03-28", "2026-03-31", "2026-03-28"), "3 days · due in 3 days");
+  assert.equal(scheduleSummary("2026-12-03", "", "2026-12-01"), "");
+});
+
+test("fromNow counts in the largest whole unit, months and years too", () => {
+  const now = Date.parse("2026-12-01T12:00:00Z");
+  assert.equal(fromNow("2026-12-01T08:00:00Z", now), "4 hours ago");
+  assert.equal(fromNow("2026-10-01T12:00:00Z", now), "2 months ago");
+  assert.equal(fromNow("2025-11-01T12:00:00Z", now), "1 year ago");
+  assert.equal(fromNow("2026-12-01T11:59:40Z", now), "just now");
+  assert.equal(fromNow("not a date", now), "");
+});
 
 test("taskPath nests the task under its project", () => {
   assert.equal(taskPath({ id: 3, slug: "acme" }, { id: 7, workspaceId: 3 }, 42), "/workspaces/acme/projects/7/tasks/42");

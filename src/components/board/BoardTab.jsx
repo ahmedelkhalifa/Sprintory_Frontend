@@ -7,7 +7,7 @@ import ViewColumnOutlinedIcon from "@mui/icons-material/ViewColumnOutlined";
 import AddIcon from "@mui/icons-material/Add";
 import LoadState from "../general/LoadState";
 import QuickAddTask from "../tasks/QuickAddTask";
-import TaskDrawer from "../tasks/TaskDrawer";
+import TaskPanel from "../tasks/TaskPanel";
 import MoveConfirmDialog from "../tasks/MoveConfirmDialog";
 import NoWorkAccess from "../tasks/NoWorkAccess";
 import TaskFilterBar from "../tasks/filters/TaskFilterBar";
@@ -26,10 +26,11 @@ import { useFillViewport } from "../../hooks/useFillViewport";
 import { useLatched } from "../../hooks/useLatched";
 import { useWorkspaceAccess } from "../../hooks/useResourceAccess";
 import { useTaskFilterMatches } from "../../hooks/useTaskFilterMatches";
+import { useTaskPanelView } from "../../hooks/useTaskPanelView";
 import { PERMISSIONS } from "../../constants/projects";
 import { TASK_ERROR_MESSAGES } from "../../constants/tasks";
 import { errorMessage } from "../../utils/apiError";
-import { can } from "../../utils/project";
+import { can, projectTabPath } from "../../utils/project";
 import { boardMove, groupByColumn, wipWarningText } from "../../utils/board";
 import { sprintEndedText, sprintPath } from "../../utils/sprint";
 import { projectLabels, taskStage } from "../../utils/task";
@@ -111,6 +112,7 @@ const BoardTab = ({
   // moves show at once and are sent in the background; the loaded data wins again after the next load
   const [optimistic, setOptimistic] = useState({ source: null, tasks: null });
   const [openTaskId, setOpenTaskId] = useState(null);
+  const [panelView, setPanelView] = useTaskPanelView(); // a card opens in the center window or the sidebar
   const [ending, setEnding] = useState(null); // the open window that ends the sprint: "complete" | "cancel"
   const [notice, setNotice] = useState(null); // { text, severity }
   // how the copy lands when it's dropped (set when a drag starts: keyboard drags don't animate)
@@ -337,6 +339,7 @@ const BoardTab = ({
                 overdue={data.board.activeSprint?.overdue}
                 canComplete={canComplete}
                 canCancel={canCancel}
+                burndownPath={`${projectTabPath(workspace, project, "reports")}/burndown?sprint=${sprint.id}`}
                 onCompleteSprint={() => setEnding("complete")}
                 onCancelSprint={() => setEnding("cancel")}
               />
@@ -412,9 +415,11 @@ const BoardTab = ({
         <DragOverlay dropAnimation={dropAnimation}>{draggedTask && <BoardCardContent task={draggedTask} raised lift={!dragging.byKeyboard} draggable />}</DragOverlay>
       </DndContext>
 
-      <TaskDrawer
+      <TaskPanel
         project={project}
         taskId={openTaskId}
+        view={panelView}
+        onViewChange={setPanelView}
         columns={columns}
         members={members}
         labels={projectLabels(allTasks)}

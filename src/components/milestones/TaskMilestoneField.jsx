@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Autocomplete, Box, TextField, Tooltip, Typography } from "@mui/material";
+import { Autocomplete, Box, InputAdornment, TextField, Tooltip, Typography } from "@mui/material";
+import FlagOutlinedIcon from "@mui/icons-material/FlagOutlined";
 import { listMilestones, setTaskMilestone } from "../../api/milestonesApi";
 import { errorMessage } from "../../utils/apiError";
 import { useAsync } from "../../hooks/useAsync";
@@ -9,7 +10,15 @@ import { MILESTONE_ERROR_MESSAGES } from "../../constants/tasks";
 import { can } from "../../utils/project";
 import { formatDate } from "../../utils/format";
 
-const TaskMilestoneField = ({ id = "task-milestone", project, task, writable = true, onUpdated }) => {
+// `withFlag` (a task's Details): a flag inside the box, and the box as tall as the story points field next to it
+// (FormField's padding)
+const fieldSx = {
+    "& .MuiOutlinedInput-root": { py: 0, pl: 1.75, bgcolor: "background.paper" },
+    "& .MuiOutlinedInput-root .MuiAutocomplete-input": { py: 1.25, pl: 0.5 },
+    "& .MuiOutlinedInput-notchedOutline": { borderColor: "divider" },
+};
+
+const TaskMilestoneField = ({ id = "task-milestone", project, task, writable = true, onUpdated, withFlag = false }) => {
     const isSubtask = task.parentTaskId != null;
     const canLink = writable && !isSubtask && can(project, PERMISSIONS.MILESTONE_LINK);
     const [error, setError] = useState("");
@@ -51,7 +60,8 @@ const TaskMilestoneField = ({ id = "task-milestone", project, task, writable = t
             <div>
                 <Autocomplete
                     id={id}
-                    size="small"
+                    size={withFlag ? undefined : "small"}
+                    sx={withFlag ? fieldSx : undefined}
                     options={allOptions}
                     value={selected}
                     disabled={!canLink || submit.submitting}
@@ -78,6 +88,21 @@ const TaskMilestoneField = ({ id = "task-milestone", project, task, writable = t
                     renderInput={(params) => (
                         <TextField
                             {...params}
+                            slotProps={
+                                withFlag
+                                    ? {
+                                          ...params.slotProps,
+                                          input: {
+                                              ...params.slotProps?.input,
+                                              startAdornment: (
+                                                  <InputAdornment position="start" sx={{ mr: 0.5, color: "text.secondary" }}>
+                                                      <FlagOutlinedIcon fontSize="small" />
+                                                  </InputAdornment>
+                                              ),
+                                          },
+                                      }
+                                    : params.slotProps
+                            }
                             placeholder={canLink ? "No milestone" : "None"}
                             error={Boolean(error)}
                             helperText={error || (isSubtask ? "Inherited from parent task" : "")}

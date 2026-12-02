@@ -1,43 +1,25 @@
 import { useState } from "react";
 import { Link as RouterLink } from "react-router-dom";
 import { Box, IconButton, Link, Popover, TextField, Tooltip, Typography } from "@mui/material";
-import PersonOutlineIcon from "@mui/icons-material/PersonOutlineOutlined";
 import AccountTreeOutlinedIcon from "@mui/icons-material/AccountTreeOutlined";
 import UserAvatar from "../../general/UserAvatar";
 import AssigneePicker from "../AssigneePicker";
+import NoAssignee from "../NoAssignee";
 import TaskDeleteAction from "../TaskDeleteAction";
 import { columnOptions } from "../columnOptions";
 import { updateSubtask } from "../../../api/tasksApi";
 import { useSubmit } from "../../../hooks/useSubmit";
 import { TASK_ERROR_MESSAGES, TASK_STAGES } from "../../../constants/tasks";
 import { memberLabel } from "../../../utils/people";
-import { findAssignee, formatMinutes, subtaskChanges, subtaskValues, taskPath, taskStage } from "../../../utils/task";
-
-// the empty circle for "unassigned"
-const NoAssignee = () => (
-  <Box
-    sx={{
-      width: 26,
-      height: 26,
-      borderRadius: "50%",
-      border: 1,
-      borderStyle: "dashed",
-      borderColor: "text.disabled",
-      color: "text.disabled",
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "center",
-    }}
-  >
-    <PersonOutlineIcon sx={{ fontSize: 16 }} />
-  </Box>
-);
+import StatusIcon from "../StatusIcon";
+import { findAssignee, formatMinutes, statusFill, subtaskChanges, subtaskValues, taskPath, taskStage } from "../../../utils/task";
 
 // One subtask in its parent's list, like a Jira child issue: key and title link to the subtask's own page; status and
 // assignee change right here; then its time and "⋯" → Delete. Read-only without `canEdit`.
 // `people` name the assignee (`onPersonPicked` adds someone picked from beyond the loaded members);
 // `onChanged()` runs after a save or delete, so the list and the parent's progress reload.
-const SubtaskRow = ({ workspace, project, parentId, subtask, columns, people, canEdit, onPersonPicked, onChanged }) => {
+// `onOpen(id)` (the board's windows): key and title open the subtask inside the window instead of its page.
+const SubtaskRow = ({ workspace, project, parentId, subtask, columns, people, canEdit, onPersonPicked, onChanged, onOpen }) => {
   const [picker, setPicker] = useState(null);
   const save = useSubmit(TASK_ERROR_MESSAGES);
   const locked = !canEdit || save.submitting;
@@ -46,6 +28,10 @@ const SubtaskRow = ({ workspace, project, parentId, subtask, columns, people, ca
   const stage = TASK_STAGES[taskStage(subtask.statusId, columns)];
   const column = columns.find((c) => c.id === subtask.statusId);
   const time = formatMinutes(subtask.estimateMinutes);
+  // a link to the page, or a button that opens it in the window
+  const linkProps = onOpen
+    ? { component: "button", type: "button", onClick: () => onOpen(subtask.id) }
+    : { component: RouterLink, to: path };
 
   const saveField = async (patch) => {
     const changes = subtaskChanges(subtask, { ...subtaskValues(subtask), ...patch });
@@ -66,8 +52,7 @@ const SubtaskRow = ({ workspace, project, parentId, subtask, columns, people, ca
         <Box sx={{ display: "flex", alignItems: "center", gap: 1, flex: 1, minWidth: { xs: "100%", sm: 0 } }}>
           <AccountTreeOutlinedIcon sx={{ fontSize: 16, color: "info.main", flexShrink: 0 }} aria-hidden />
           <Link
-            component={RouterLink}
-            to={path}
+            {...linkProps}
             underline="hover"
             color="text.secondary"
             sx={{ fontSize: 13, fontWeight: 600, flexShrink: 0 }}
@@ -75,8 +60,7 @@ const SubtaskRow = ({ workspace, project, parentId, subtask, columns, people, ca
             {subtask.key}
           </Link>
           <Link
-            component={RouterLink}
-            to={path}
+            {...linkProps}
             underline="hover"
             color="text.primary"
             noWrap
@@ -129,7 +113,7 @@ const SubtaskRow = ({ workspace, project, parentId, subtask, columns, people, ca
             </TextField>
           ) : (
             <Box sx={{ display: "flex", alignItems: "center", gap: 0.75, width: 150, fontSize: 13 }}>
-              <Box sx={{ width: 8, height: 8, borderRadius: "50%", bgcolor: stage.tone, flexShrink: 0 }} />
+              <StatusIcon fill={statusFill(subtask.statusId, columns)} tone={stage.tone} />
               <Typography variant="body2" noWrap sx={{ fontSize: 13 }}>
                 {column?.name ?? subtask.statusName}
               </Typography>

@@ -13,6 +13,7 @@ import BoardTab from "../../components/board/BoardTab";
 import SprintsTab from "../../components/sprints/SprintsTab";
 import SprintSummaryPage from "../../components/sprints/SprintSummaryPage";
 import RetroPage from "../../components/retro/RetroPage";
+import ReportsTab from "../../components/reports/ReportsTab";
 import TimelineTab from "../../components/timeline/TimelineTab";
 import CharterGoals from "../../components/charter/CharterGoals";
 import CharterScope from "../../components/charter/CharterScope";
@@ -279,7 +280,15 @@ export const ProjectRetroPage = () => {
   );
 };
 
-// .../reports, /files until they are built
+// .../reports (the report cards) and .../reports/:view (one report); Scrum only
+export const ProjectReportsPage = () => {
+  const { workspace } = useWorkspaceAccess();
+  const { project } = useProjectAccess();
+  const { view } = useParams();
+  return <ReportsTab workspace={workspace} project={project} view={view} />;
+};
+
+// .../files until it is built
 export const ProjectComingSoonPage = ({ tab }) => <ComingSoonPanel title={tabLabel(tab)} />;
 export const ProjectMilestonePage = () => {
   const { workspace } = useWorkspaceAccess();

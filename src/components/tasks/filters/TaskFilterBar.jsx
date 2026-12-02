@@ -111,8 +111,14 @@ const TaskFilterBar = ({
 
   return (
     <Box sx={{ mb: 2 }}>
-      <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1.5 }}>
-        <SearchField value={filters.q} onChange={(q) => onChange({ ...filters, q })} placeholder="Search by title or key" />
+      <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: { xs: 1, sm: 1.5 } }}>
+        {/* phones: the search fills the row beside the compact Filter button */}
+        <SearchField
+          value={filters.q}
+          onChange={(q) => onChange({ ...filters, q })}
+          placeholder="Search by title or key"
+          sx={{ width: { xs: "auto", sm: 260 }, flex: { xs: "1 1 0", sm: "0 0 auto" }, minWidth: 0 }}
+        />
         <FilterPanel filters={filters} onChange={onChange} groups={groups} />
         {filtering && (
           <Button
@@ -124,7 +130,8 @@ const TaskFilterBar = ({
             Clear filters
           </Button>
         )}
-        {actions && <Box sx={{ ml: { sm: "auto" } }}>{actions}</Box>}
+        {/* phones: the actions get a row of their own */}
+        {actions && <Box sx={{ ml: { sm: "auto" }, width: { xs: "100%", sm: "auto" } }}>{actions}</Box>}
       </Box>
 
       {filtering && (
