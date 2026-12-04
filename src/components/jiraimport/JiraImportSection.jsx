@@ -1,14 +1,27 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   Accordion, AccordionDetails, AccordionSummary, Alert, Box, Button, Chip, Divider,
   FormControl, MenuItem, Select, Stack, TextField, Typography,
 } from "@mui/material";
+import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import SectionCard from "../general/SectionCard";
+import { reveal } from "../../theme/motion";
 import JiraExportGuide from "./JiraExportGuide";
+import { useAsync } from "../../hooks/useAsync";
 import { listProjectMembers } from "../../api/projectsApi";
 import { previewJiraImport, runJiraImport, listJiraIssueMappings } from "../../api/jiraImportApi";
 
 const errorMessage = (error) => error?.response?.data?.message || error?.message || "Request failed.";
+
+// every member, page by page: any of them may be a Jira assignee's match
+const loadAllMembers = async (projectId, signal) => {
+  const members = [];
+  for (let page = 0; ; page += 1) {
+    const result = await listProjectMembers(projectId, { page, size: 100 }, signal);
+    members.push(...(result.content ?? []));
+    if (page + 1 >= (result.totalPages ?? 0)) return members;
+  }
+};
 const fileLabel = (file) => file?.name || "No file selected";
 const count = (number, word) => `${number} ${word}${number === 1 ? "" : "s"}`;
 
@@ -49,24 +62,24 @@ const FileCard = ({ title, description, required = false, file, accept, busy, on
   </Stack>
 );
 
-const JiraImportSection = ({ project }) => {
+// `onImported` runs after an import, so the project page reloads what it shows
+const JiraImportSection = ({ project, onImported }) => {
   const [csv, setCsv] = useState(null);
   const [sprints, setSprints] = useState(null);
   const [preview, setPreview] = useState(null);
-  const [members, setMembers] = useState([]);
   const [mapping, setMapping] = useState({});
   const [confirmation, setConfirmation] = useState("");
-  const [busy, setBusy] = useState(false);
+  // which request is running ("preview" / "import"), so only its own button says so
+  const [running, setRunning] = useState(null);
+  const busy = running !== null;
   const [error, setError] = useState("");
   const [done, setDone] = useState(null);
 
-  useEffect(() => {
-    let cancelled = false;
-    listProjectMembers(project.id, { page: 0, size: 100 })
-      .then((result) => { if (!cancelled) setMembers(result.content ?? []); })
-      .catch(() => { if (!cancelled) setError("Could not load project members for assignment mapping."); });
-    return () => { cancelled = true; };
-  }, [project.id]);
+  // a failure here stays in the assignee section, apart from the import's own errors
+  const memberList = useAsync((signal) => loadAllMembers(project.id, signal), [project.id], {
+    fallback: "Couldn't load the project's members for matching.",
+  });
+  const members = memberList.data ?? [];
 
   const fileChanged = (file, setter) => {
     setter(file);
@@ -78,7 +91,7 @@ const JiraImportSection = ({ project }) => {
   };
 
   const inspect = async () => {
-    setBusy(true);
+    setRunning("preview");
     setError("");
     setDone(null);
     setPreview(null);
@@ -86,12 +99,12 @@ const JiraImportSection = ({ project }) => {
       const result = await previewJiraImport(project.id, csv, sprints);
       setPreview(result);
     } catch (e) { setError(errorMessage(e)); }
-    finally { setBusy(false); }
+    finally { setRunning(null); }
   };
 
   const execute = async () => {
     if (!preview?.ready || confirmation !== "IMPORT") return;
-    setBusy(true);
+    setRunning("import");
     setError("");
     try {
       const selected = Object.fromEntries(Object.entries(mapping)
@@ -100,8 +113,9 @@ const JiraImportSection = ({ project }) => {
       setDone(result);
       setPreview(null);
       setConfirmation("");
+      onImported?.();
     } catch (e) { setError(errorMessage(e)); }
-    finally { setBusy(false); }
+    finally { setRunning(null); }
   };
 
   const downloadMappings = async () => {
@@ -148,7 +162,7 @@ const JiraImportSection = ({ project }) => {
             </Alert>}
             <Box>
               <Button variant="contained" disabled={!csv || busy} onClick={inspect}>
-                {busy ? "Processing…" : "Preview import"}
+                {running === "preview" ? "Processing…" : "Preview import"}
               </Button>
             </Box>
           </Stack>
@@ -173,8 +187,9 @@ const JiraImportSection = ({ project }) => {
           </Stack>
         )}
 
+        {/* the preview arrives as one block once the backend answers */}
         {preview && (
-          <>
+          <Stack spacing={3} sx={reveal(0)}>
             <Divider />
             <Box>
               <StepHeader number="2" title="Review what will be imported"
@@ -194,7 +209,7 @@ const JiraImportSection = ({ project }) => {
             ))}
             {preview.warnings.length > 0 && (
               <Accordion disableGutters variant="outlined">
-                <AccordionSummary expandIcon={<span aria-hidden="true">▾</span>}>
+                <AccordionSummary expandIcon={<ExpandMoreIcon />}>
                   <Typography variant="subtitle1">
                     Import notes and limitations ({preview.warnings.length})
                   </Typography>
@@ -212,7 +227,7 @@ const JiraImportSection = ({ project }) => {
             )}
             {preview.assignees.length > 0 && (
               <Accordion variant="outlined" disableGutters>
-                <AccordionSummary expandIcon={<span aria-hidden="true">▾</span>}>
+                <AccordionSummary expandIcon={<ExpandMoreIcon />}>
                   <Stack>
                     <Typography variant="subtitle1">Match Jira assignees (optional)</Typography>
                     <Typography variant="caption" color="text.secondary">
@@ -222,6 +237,14 @@ const JiraImportSection = ({ project }) => {
                 </AccordionSummary>
                 <AccordionDetails>
                   <Stack spacing={1.5}>
+                    {memberList.error && (
+                      <Alert
+                        severity="error"
+                        action={<Button color="inherit" size="small" onClick={memberList.reload}>Try again</Button>}
+                      >
+                        {memberList.error}
+                      </Alert>
+                    )}
                     {preview.assignees.map((person) => (
                       <Stack key={person.jiraAccountId} direction={{ xs: "column", sm: "row" }}
                         alignItems={{ sm: "center" }} gap={1}>
@@ -264,12 +287,12 @@ const JiraImportSection = ({ project }) => {
                     sx={{ width: { sm: 225 } }} />
                   <Button variant="contained" color="warning" disabled={busy || confirmation !== "IMPORT"}
                     onClick={execute} sx={{ alignSelf: "flex-start" }}>
-                    {busy ? "Importing…" : noNewWork ? "Verify repeat import" : `Import into ${project.key}`}
+                    {running === "import" ? "Importing…" : noNewWork ? "Verify repeat import" : `Import into ${project.key}`}
                   </Button>
                 </Stack>
               </Box>
             ) : <Alert severity="error">Import cannot proceed. Resolve the issues listed above.</Alert>}
-          </>
+          </Stack>
         )}
       </Stack>
     </SectionCard>

@@ -7,6 +7,7 @@ import StatusChip from "../StatusChip";
 import UserAvatar from "../../general/UserAvatar";
 import { formatDate } from "../../../utils/format";
 import { isProjectArchived, projectsPath } from "../../../utils/project";
+import { workspacePath } from "../../../utils/workspace";
 import { useWorkspaceAccess } from "../../../hooks/useResourceAccess";
 
 // one "label: value" item of the meta row under the project name
@@ -16,7 +17,7 @@ const Meta = ({ children }) => (
   </Typography>
 );
 
-// Top of the project page: back link, project avatar, name, template / key / created, and on the right the
+// Top of the project page: back link, project avatar, name, template / key / created / workspace, and on the right the
 // members' avatars and the action menus. The description is in the Overview tab.
 // `actions` are the Quick actions + Project settings buttons; `preview` is a PageResponse of the first members.
 const ProjectOverviewHeader = ({ project, preview, actions }) => {
@@ -26,6 +27,14 @@ const ProjectOverviewHeader = ({ project, preview, actions }) => {
     isProjectArchived(project) && <StatusChip key="status" status={project.status} />,
     project.key && <Meta key="key">Project key: <Box component="strong" sx={{ color: "text.primary", fontWeight: 600 }}>{project.key}</Box></Meta>,
     project.createdAt && <Meta key="created">Created {formatDate(project.createdAt)}</Meta>,
+    workspace && (
+      <Meta key="workspace">
+        Workspace:{" "}
+        <Link component={RouterLink} to={workspacePath(workspace)} underline="hover" sx={{ fontWeight: 600 }}>
+          {workspace.name}
+        </Link>
+      </Meta>
+    ),
   ].filter(Boolean);
 
   return (

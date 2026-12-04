@@ -6,6 +6,7 @@ import {
   completeSprintRequest,
   countUnestimated,
   goalAchievedLabel,
+  goalAchievedTone,
   isSprintEnded,
   sprintEndedText,
   sprintPath,
@@ -104,6 +105,9 @@ test("sprintPath, isSprintEnded and goalAchievedLabel", () => {
   assert.equal(isSprintEnded({ status: "ACTIVE" }), false);
   assert.equal(goalAchievedLabel("PARTIALLY"), "Partially");
   assert.equal(goalAchievedLabel(null), "");
+  assert.equal(goalAchievedTone("YES"), "success.main");
+  assert.equal(goalAchievedTone("NO"), "error.main");
+  assert.equal(goalAchievedTone(null), "text.secondary"); // a cancel or an imported sprint
 });
 
 test("validateCompleteSprint: the goal answer is required, the note at most 1000 characters", () => {

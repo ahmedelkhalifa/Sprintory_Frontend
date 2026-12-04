@@ -1,7 +1,7 @@
 # Time logging (PMP-145; backend PMP-49 / PMP-144)
 
-Summary of the backend's `docs/time-logging-docs.md` (branch `features/time-logging-pmp-49`, PR #35, **not in the
-backend's main yet**; as of 28 Nov 2026, after its review follow-up), for the frontend. API in
+Summary of the backend's `docs/time-logging-docs.md` (PR #35, merged into the backend's main; as of 28 Nov 2026,
+after its review follow-up), for the frontend. API in
 [timeEntriesApi.js](../src/api/timeEntriesApi.js), pure helpers in [utils/timeLog.js](../src/utils/timeLog.js) and
 `validateTimeEntry` in [utils/validation.js](../src/utils/validation.js), screens in
 [src/components/timelog/](../src/components/timelog/).

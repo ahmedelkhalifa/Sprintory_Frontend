@@ -20,6 +20,7 @@ import { isWorkspaceAdmin, workspacePath } from "../../utils/workspace";
 import { HEADER_HEIGHT, SHELL_EASE, SIDEBAR_RAIL_WIDTH, SIDEBAR_WIDTH } from "../../theme/layout";
 import { hoverTransition, pressable } from "../../theme/motion";
 import NotificationBell from "./NotificationBell";
+import ColorModeToggle from "./ColorModeToggle";
 import WorkspaceSwitcher from "./WorkspaceSwitcher";
 
 const NAV_ID = "app-sidebar";
@@ -220,6 +221,7 @@ const AppShell = () => {
 
           <Box sx={{ flexGrow: 1 }} />
 
+          <ColorModeToggle />
           <NotificationBell />
 
           <Divider orientation="vertical" flexItem sx={{ my: 1.75 }} />

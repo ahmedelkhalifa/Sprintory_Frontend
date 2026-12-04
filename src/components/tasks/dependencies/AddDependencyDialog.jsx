@@ -3,9 +3,12 @@ import { Alert, Autocomplete, Box, Button, Dialog, DialogActions, DialogContent,
 import ToneChip from "../../general/ToneChip";
 import { addDependency } from "../../../api/dependenciesApi";
 import { listTasks } from "../../../api/tasksApi";
+import { getBoard } from "../../../api/projectsApi";
+import { useAsync } from "../../../hooks/useAsync";
 import { usePagedList } from "../../../hooks/usePagedList";
 import { useSubmit } from "../../../hooks/useSubmit";
 import { TASK_STAGES } from "../../../constants/tasks";
+import { taskStage } from "../../../utils/task";
 import {
   DEPENDENCY_DIRECTIONS,
   DEPENDENCY_ERROR_MESSAGES,
@@ -28,6 +31,10 @@ const AddDependencyDialog = ({ open, projectId, task, direction, dependencies, o
     enabled: open,
     size: 20,
   });
+  // task list rows carry no status category: the board's columns give each chip its color. Only decoration, so a
+  // failed load just leaves the chips grey
+  const board = useAsync((signal) => getBoard(projectId, signal), [projectId], { enabled: open });
+  const columns = board.data?.columns ?? null;
   const options = dependencyCandidates(candidates.items, task.id, dependencies, direction);
   const { action } = DEPENDENCY_DIRECTIONS[direction];
   const blocks = direction === DEPENDENCY_DIRECTIONS.BLOCKS.value;
@@ -81,7 +88,7 @@ const AddDependencyDialog = ({ open, projectId, task, direction, dependencies, o
             loading={candidates.loading}
             noOptionsText={candidates.search ? "No tasks match" : "No other tasks in this project"}
             renderOption={({ key, ...props }, option) => {
-              const stage = TASK_STAGES[option.stage ?? option.statusCategory] ?? null;
+              const stage = columns ? TASK_STAGES[taskStage(option.statusId, columns)] : null;
               return (
                 <Box component="li" key={key} {...props} sx={{ display: "flex", alignItems: "center", gap: 1.25 }}>
                   <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 600, flexShrink: 0 }}>

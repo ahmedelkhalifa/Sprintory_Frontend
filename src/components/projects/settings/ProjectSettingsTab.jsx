@@ -41,7 +41,7 @@ const ProjectSettingsTab = ({ project, section = "general", pathFor, writable, w
         )}
         {section === "people" && <PeopleSection project={project} readOnly={!writable} {...people} />}
         {section === "board" && <BoardColumnsSection project={project} writable={writable} />}
-        {section === "jira-import" && <JiraImportSection key={project.id} project={project} />}
+        {section === "jira-import" && <JiraImportSection key={project.id} project={project} onImported={onSaved} />}
         {section === "archive" && (
           <ArchiveSection actions={statusActionsFor(project, workspaceArchived)} onAction={onAction} />
         )}
