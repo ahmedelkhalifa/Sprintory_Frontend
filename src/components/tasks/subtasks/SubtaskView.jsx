@@ -205,8 +205,8 @@ const SubtaskView = ({
     </DetailsCard>
   );
 
-  // its own time; the parent's total includes it
-  const time = <TaskTimeSection task={task} onChanged={() => setAttachmentChanges((count) => count + 1)} />;
+    // its own time; the parent's total includes it
+    const time = <TaskTimeSection project={project} task={task} onChanged={() => setAttachmentChanges((count) => count + 1)} />;
   const dates = <TaskDates task={task} />;
 
   if (layout === "sidebar") {

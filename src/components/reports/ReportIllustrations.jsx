@@ -84,3 +84,28 @@ export const VelocityIllustration = () => {
     </Frame>
   );
 };
+
+// hours logged per working day, as two stacked parts (two tasks): blue is the day's main task, gray the rest; nothing
+// on the weekend (days 5-6). The shape of the Time report's by-day view
+const LOGGED = [[34, 20], [46, 24], [28, 16], [52, 22], [40, 30], [0, 0], [0, 0], [44, 18], [36, 26], [50, 20]];
+
+export const TimeIllustration = () => {
+  const { palette } = useTheme();
+  const bar = 15;
+  const step = 22;
+  return (
+    <Frame>
+      <line vectorEffect="non-scaling-stroke" x1="0" y1={BASE} x2={VIEW.width} y2={BASE} stroke={palette.divider} strokeWidth="1" />
+      {LOGGED.map(([main, rest], i) => {
+        if (!main) return null;
+        const x = 10 + i * step;
+        return (
+          <g key={i}>
+            <rect x={x} y={BASE - main} width={bar} height={main} fill={palette.primary.main} />
+            <rect x={x} y={BASE - main - rest - 1} width={bar} height={rest} rx="2" fill={palette.text.disabled} />
+          </g>
+        );
+      })}
+    </Frame>
+  );
+};

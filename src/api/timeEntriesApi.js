@@ -39,3 +39,20 @@ export const listMyTimeEntries = (taskId, signal) =>
 // `canLog` = LOG_TIME, a member, and neither the project nor the workspace read-only. `today` is the server's day
 export const getTimeSummary = (taskId, signal) =>
   api.get(`/tasks/${taskId}/time-summary`, { signal }).then((res) => res.data);
+
+// Time reports (PMP-50, backend time-reporting-docs). Read-only; both answer the same report object:
+// { entries: PageResponse of { id, taskId, taskKey, taskTitle, user: { id, name }, workDate, minutes, note },
+//   totalMinutes, byUser: [{ user, totalMinutes }], byTask: [{ taskId, taskKey, taskTitle, totalMinutes }],
+//   byDay: [{ workDate, totalMinutes }], from, to, canViewAll }. The totals and groups cover every matching entry,
+// not just the page; entries are newest work date first.
+
+// everyone's entries of the task and its direct subtasks, for TIME_VIEW_ALL (anyone else: 403). `scope=all` is an
+// explicit opt-in: the personal list above never sends it. All work dates; takes only page and size
+export const getTaskTimeReport = (taskId, { page = 0, size = 50 } = {}, signal) =>
+  api.get(`/tasks/${taskId}/time-entries`, { params: { scope: "all", page, size }, signal }).then((res) => res.data);
+
+// the project's entries (this project only), filtered; params from timeReportParams in utils/timeReport.js:
+// { userId, taskId, q, sprintId, milestoneId, from, to, page, size }. Without TIME_VIEW_ALL only the caller's own
+// entries come back and another userId is 403; sprintId in a Kanban project is 400
+export const getProjectTimeReport = (projectId, params, signal) =>
+  api.get(`/projects/${projectId}/time-entries`, { params, signal }).then((res) => res.data);

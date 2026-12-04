@@ -340,7 +340,7 @@ const TaskView = ({
     </DetailsCard>
   );
 
-  const time = <TaskTimeSection task={task} onChanged={() => setHistoryChanges((count) => count + 1)} />;
+  const time = <TaskTimeSection project={project} task={task} onChanged={() => setHistoryChanges((count) => count + 1)} />;
   const dates = <TaskDates task={task} />;
 
   const confirmWindow = shownConfirmDone && (

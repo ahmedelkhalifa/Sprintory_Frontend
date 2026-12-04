@@ -19,3 +19,18 @@ export const useTimeLogged = (taskId, onChange) => {
     return () => window.removeEventListener(TIME_LOGGED, handle);
   }, [taskId]);
 };
+
+// runs `onChange` when time changes on ANY task (a report over many tasks, like the Time page). Always calls the latest
+// `onChange`.
+export const useAnyTimeLogged = (onChange) => {
+  const latest = useRef(onChange);
+  useEffect(() => {
+    latest.current = onChange;
+  });
+
+  useEffect(() => {
+    const handle = () => latest.current();
+    window.addEventListener(TIME_LOGGED, handle);
+    return () => window.removeEventListener(TIME_LOGGED, handle);
+  }, []);
+};

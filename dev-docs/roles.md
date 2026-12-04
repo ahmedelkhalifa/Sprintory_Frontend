@@ -42,6 +42,7 @@ Source: `sprintory_backend/docs/roles-docs.md`, as of 24 Oct 2026. Shared rules 
 | `EDIT_TASKS` | create, edit, delete tasks | ✓ | ✓ | ✓ | ✓ | | |
 | `COMMENT` | comment on tasks | ✓ | ✓ | ✓ | ✓ | | |
 | `LOG_TIME` | log time | ✓ | ✓ | ✓ | ✓ | | |
+| `TIME_VIEW_ALL` | read everyone's time entries of the project (PMP-50, read-only; never edits another person's) | ✓ | ✓ | ✓ | | | only as a member with one of these roles |
 
 - **WS admin** is what a workspace admin gets in every project of their workspace, member or not. They manage the project but **don't see its work** unless they're also a member, in which case the two sets combine.
 - **Strict Scrum:** only the Product Owner orders the backlog, and only the Scrum Master runs sprints. A Project Manager who should do either gives themselves that role too.

@@ -11,7 +11,7 @@ after its review follow-up), for the frontend. API in
 A person logs work on a task or a subtask: whole **minutes** (1–1440) on a **work date**, with an optional plain-text
 **note** (at most 500 characters). Each person sees only **their own** entries; everyone in the project sees the
 task's **totals** (all authors). No timer, approval, estimate comparison, other people's lists or reports in this
-story (reports are PMP-50).
+story (reading everyone's entries is PMP-50: [time-reporting.md](time-reporting.md)).
 
 ## Endpoints
 

@@ -274,7 +274,7 @@ export const ProjectRetroPage = () => {
   );
 };
 
-// .../reports (the report cards) and .../reports/:view (one report); Scrum only
+// .../reports (the report cards) and .../reports/:view (one report); Kanban has the Time report only
 export const ProjectReportsPage = () => {
   const { workspace } = useWorkspaceAccess();
   const { project } = useProjectAccess();
