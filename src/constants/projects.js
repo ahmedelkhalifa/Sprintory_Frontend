@@ -78,6 +78,9 @@ export const PERMISSIONS = {
   TIME_VIEW_ALL: "TIME_VIEW_ALL", // read everyone's time entries of the project (PMP-50: Project Manager, Product Owner, Scrum Master)
   EDIT_CHARTER: "EDIT_CHARTER", // goals, scope and stakeholders of the charter (PMP-116: Project Manager, Scrum Product Owner)
   DEPENDENCY_MANAGE: "DEPENDENCY_MANAGE", // add and remove task dependencies (PMP-45: every role but Viewer)
+  ALLOCATION_MANAGE: "ALLOCATION_MANAGE", // allocate people, edit and delete allocations (PMP-52: Project Manager, workspace admin)
+  ALLOCATION_VIEW_ALL: "ALLOCATION_VIEW_ALL", // see every allocation of the project (PM, Product Owner, Scrum Master)
+  ALLOCATION_VIEW_OWN: "ALLOCATION_VIEW_OWN", // see your own allocations; only holders can be allocated (not Viewers)
   MILESTONE_MANAGE: "MILESTONE_MANAGE", // create, edit, delete, restore milestones (PMP-46: PM, PO)
   MILESTONE_LINK: "MILESTONE_LINK", // link and unlink tasks to milestones (PMP-46: all roles except Viewer)
 };
