@@ -46,59 +46,56 @@ const TaskAllEntries = ({ task, canLog, onChanged }) => {
   const { content, totalElements, totalPages, size } = report.entries;
 
   return (
-    <Box sx={{ ...reveal(0), opacity: state.loading ? 0.6 : 1 }}>
-      <Typography variant="body2">
-        <Box component="span" sx={{ fontWeight: 600 }}>
-          {formatMinutes(report.totalMinutes)}
-        </Box>{" "}
-        by everyone
-      </Typography>
-      {report.byUser.length > 0 && (
-        <Box component="ul" aria-label="Time per person" sx={{ listStyle: "none", m: 0, mt: 0.5, p: 0 }}>
-          {report.byUser.map(({ user: person, totalMinutes }) => (
-            <Typography key={person.id} component="li" variant="body2" color="text.secondary" sx={{ display: "flex", gap: 1 }}>
-              <Box component="span" sx={{ flexGrow: 1, minWidth: 0, overflowWrap: "anywhere" }}>
-                {person.name}
-              </Box>
-              <Box component="span">{formatMinutes(totalMinutes)}</Box>
-            </Typography>
-          ))}
-        </Box>
-      )}
-
-      {totalElements === 0 ? (
-        <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }}>
-          No time logged on this task yet.
+      <Box sx={{ ...reveal(0), opacity: state.loading ? 0.6 : 1 }}>
+        <Typography variant="body2">
+          {formatMinutes(report.totalMinutes)} by everyone
         </Typography>
-      ) : (
-        <Box sx={{ mt: 1.5 }}>
-          {content.map((entry) => (
-            <TimeReportEntry
-              key={entry.id}
-              entry={entry}
-              showUser
-              showTask
-              dense
-              actions={isOwnEntry(entry, user?.id) ? actions : null}
-            />
-          ))}
-          {/* the pager's own padding is for full-width lists; here the panel already has its own */}
-          <Box sx={{ mx: { xs: -2, sm: -1 }, mb: -1.5 }}>
-            <Pager
-              page={page}
-              size={size}
-              total={totalElements}
-              totalPages={totalPages}
-              shown={content.length}
-              noun="entry"
-              nounPlural="entries"
-              onPageChange={setPage}
-            />
-          </Box>
-        </Box>
-      )}
-      {own.dialogs}
-    </Box>
+        {report.byUser.length > 0 && (
+            <Box component="ul" aria-label="Time per person" sx={{ listStyle: "none", m: 0, mt: 0.5, p: 0 }}>
+              {report.byUser.map(({ user: person, totalMinutes }) => (
+                  <Typography key={person.id} component="li" variant="body2" color="text.secondary" sx={{ display: "flex", gap: 1 }}>
+                    <Box component="span" sx={{ flexGrow: 1, minWidth: 0, overflowWrap: "anywhere" }}>
+                      {person.name}
+                    </Box>
+                    <Box component="span">{formatMinutes(totalMinutes)}</Box>
+                  </Typography>
+              ))}
+            </Box>
+        )}
+
+        {totalElements === 0 ? (
+            <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }}>
+              No time logged on this task yet.
+            </Typography>
+        ) : (
+            <Box sx={{ mt: 1.5 }}>
+              {content.map((entry) => (
+                  <TimeReportEntry
+                      key={entry.id}
+                      entry={entry}
+                      showUser
+                      showTask
+                      dense
+                      actions={isOwnEntry(entry, user?.id) ? actions : null}
+                  />
+              ))}
+              {/* the pager's own padding is for full-width lists; here the panel already has its own */}
+              <Box sx={{ mx: { xs: -2, sm: -1 }, mb: -1.5 }}>
+                <Pager
+                    page={page}
+                    size={size}
+                    total={totalElements}
+                    totalPages={totalPages}
+                    shown={content.length}
+                    noun="entry"
+                    nounPlural="entries"
+                    onPageChange={setPage}
+                />
+              </Box>
+            </Box>
+        )}
+        {own.dialogs}
+      </Box>
   );
 };
 

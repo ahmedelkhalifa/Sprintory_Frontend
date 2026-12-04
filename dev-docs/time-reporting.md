@@ -4,7 +4,7 @@ Summary of the backend's `docs/time-reporting-docs.md` (builds on PMP-49, see [t
 migration V24 adds an index, no new table or write endpoint), for the frontend. API in
 [timeEntriesApi.js](../src/api/timeEntriesApi.js) (`getTaskTimeReport`, `getProjectTimeReport`), pure helpers in
 [utils/timeReport.js](../src/utils/timeReport.js), screens in [src/components/reports/](../src/components/reports/)
-(`TimeView`, `TimePreview`) and [src/components/timelog/](../src/components/timelog/) (`TaskAllEntries`).
+(`TimeView`) and [src/components/timelog/](../src/components/timelog/) (`TaskAllEntries`).
 
 ## What it is
 
@@ -62,7 +62,7 @@ task's **current** sprint / milestone (a subtask has its parent's): moving a tas
 - **Where:** Reports tab → **Time** card (opens in a new tab like the other reports), url `…/reports/time`. The Reports
   tab now exists in **Kanban** too, with the Time card only (`reportsFor` in
   [reportList.js](../src/components/reports/reportList.js): burndown and velocity are `scrumOnly`; a sprint report's url
-  in Kanban goes back to the cards). The card previews the last 14 days' total.
+  in Kanban goes back to the cards).
 - **One page, `TimeView`**, for "My time" and the manager view; the person selector shows only with `TIME_VIEW_ALL`
   (the project's `permissions`, never role names). A manager first sees **Time per person** (`byUser`); picking a person
   (or the selector) asks again with `userId`. The overview is requested **separately and always without `userId`**
@@ -90,4 +90,3 @@ task's **current** sprint / milestone (a subtask has its parent's): moving a tas
 
 - The 2-second criterion for 5,000 entries (AC 21) has to be measured on the integrated page: the page asks for one
   detail request (50 entries) and, for managers, one size-1 overview request, in parallel.
-- Backend: V24 and `TIME_VIEW_ALL` are on the backend's branch, not in its main yet (like PMP-49).

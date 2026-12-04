@@ -1,7 +1,7 @@
 # Time logging (PMP-145; backend PMP-49 / PMP-144)
 
-Summary of the backend's `docs/time-logging-docs.md` (branch `features/time-logging-pmp-49`, PR #35, **not in the
-backend's main yet**; as of 28 Nov 2026, after its review follow-up), for the frontend. API in
+Summary of the backend's `docs/time-logging-docs.md` (PR #35, merged into the backend's main; as of 28 Nov 2026,
+after its review follow-up), for the frontend. API in
 [timeEntriesApi.js](../src/api/timeEntriesApi.js), pure helpers in [utils/timeLog.js](../src/utils/timeLog.js) and
 `validateTimeEntry` in [utils/validation.js](../src/utils/validation.js), screens in
 [src/components/timelog/](../src/components/timelog/).
@@ -67,7 +67,7 @@ note itself. A subtask's entries go into the subtask's own history.
   the total (a parent's split into own · subtasks), Log time, and the caller's own entries with edit / delete (delete
   asks with `ConfirmDialog`). The note is plain React text.
 - **Task drawer** (opened from a Board card or a Backlog row): the total and Log time
-  ([TaskTimeSummary](../src/components/timelog/TaskTimeSummary.jsx)). **Backlog row menu:** Log time, for people with
+  (TaskTimeSection inside the task window). **Backlog row menu:** Log time, for people with
   `LOG_TIME` in a writable project, then a snackbar ("Logged 30m on TLG-2.").
 - **Nothing is counted in the frontend.** Every write fires `TIME_LOGGED` (`{ taskId, parentTaskId }`); open panels
   for that task or its parent load again ([useTimeLogged](../src/hooks/useTimeLogged.js)), and the page's history
