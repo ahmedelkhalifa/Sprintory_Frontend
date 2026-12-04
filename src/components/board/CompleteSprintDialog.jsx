@@ -197,8 +197,8 @@ const CompleteSprintDialog = ({ open = true, sprint, onClose, onEnded, onGone })
             variant="contained"
             color={early ? "warning" : "primary"}
             loading={submit.submitting}
-            // a goal answer is required; nothing to send before the preview is there
-            disabled={!data || !values.goalAchieved}
+            // nothing to send before the preview is there; a missing goal answer shows its error on press
+            disabled={!data}
           >
             {early ? "Complete early" : "Complete sprint"}
           </Button>

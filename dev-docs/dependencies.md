@@ -72,8 +72,9 @@ confirmation (`moveConfirmation` / `confirmedMove`). Reorders, moves within a ca
   "Blocked by" and "Blocks", each row with the key (a link to the task), title and status chip, a Blocked chip in the
   header, and Add blocker / Add blocked task / Remove while `canManage`. Not shown on subtasks.
 - **Adding** ([AddDependencyDialog](../src/components/tasks/dependencies/AddDependencyDialog.jsx)): a search over the
-  project's top-level tasks (`GET …/tasks?q=`), without the task itself and existing links of that direction. A
-  refusal stays in the window; a cycle shows its whole path.
+  project's top-level tasks (`GET …/tasks?q=`), without the task itself and existing links of that direction. Task
+  list rows have no `statusCategory`, so the window loads the board's columns (`GET /projects/{id}/board`) to color
+  each status chip (`taskStage`). A refusal stays in the window; a cycle shows its whole path.
 - **Board cards and backlog rows:** a Blocked icon ([BlockedMark](../src/components/tasks/dependencies/BlockedMark.jsx))
   with the open blockers in its tooltip, from the task responses (no extra requests).
 - **Filter bar:** the Filter window's Dependencies group, "Blocked tasks only" (`blockedOnly` in the filters, `null`

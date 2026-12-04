@@ -7,7 +7,7 @@ This feature provides a **one-time Jira → Sprintory project migration**, not s
 Project → Settings → Import from Jira (`settings/jira-import`). The menu item is available only when:
 
 - `VITE_ENABLE_JIRA_IMPORT=true` was set at **frontend build time**;
-- the project uses **Scrum** and is writable;
+- the project uses **Scrum**, is writable and isn't completed;
 - the current user has `EDIT_SETTINGS`, `EDIT_TASKS`, `CONFIGURE_BOARD`, and `VIEW_WORK` permissions;
 - the workspace is not archived.
 

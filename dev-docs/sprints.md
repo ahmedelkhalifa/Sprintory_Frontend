@@ -131,9 +131,14 @@ the backlog); `historyLine` in [utils/task.js](../src/utils/task.js) words them.
   - anything else shows in the window and keeps the input.
 - **Sprint page** (`…/sprints/:sprintId`, [SprintSummaryPage](../src/components/sprints/SprintSummaryPage.jsx) →
   [SprintSummary](../src/components/sprints/SprintSummary.jsx)), under the Sprints tab:
-  - Reads `GET /sprints/{id}`, any status: status, planned dates, when it ended, and the frozen points (done with
-    item count, carried over, committed).
-  - For a close, "Goal achieved: …" and the note; for a cancel, the reason.
+  - Reads `GET /sprints/{id}`, any status. The header card: status, planned dates, when it ended, the goal, a bar of
+    done against done + carried over points, and the frozen points (committed, completed with the task count,
+    carried over) with the goal answer (a cancel: "Velocity: not counted").
+  - An ended sprint also lists its **Completed work** ([SprintCompletedWork](../src/components/sprints/SprintCompletedWork.jsx)):
+    `GET /projects/{id}/tasks?sprintId=` (every page), since done items stay linked to the sprint, in the sprint's
+    `taskIds` order; type, key, title, assignee (names from the members list) and points, a row opens the task, the
+    first 10 shown. Beside it [SprintCloseNote](../src/components/sprints/SprintCloseNote.jsx): the goal answer and
+    note for a close, the reason for a cancel. Unfinished work isn't listed (the commitment endpoint only has keys).
   - Opened right after ending a sprint and from a task's history ("carried it over from … (see the sprint)", via
     `refId`).
   - A sprint of another project, or one the caller can't see, shows "not found". `SprintSummary` only draws, so it

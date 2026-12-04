@@ -28,7 +28,8 @@ import TaskTimeSection from "../../timelog/TaskTimeSection";
 // read `estimate` as story points), and its own attachments, comments and history. No type, priority, labels or
 // subtasks (one level only). `parent` is its parent task, for the way back; deleting the subtask goes there too.
 // The same layouts as TaskView: "page" (its own page), "sidebar" and "center" (the board's windows; the center one
-// is a form with Save and Cancel, see TaskView). In a window `onOpenTask(parent.id)` goes back to the parent there.
+// has OK and Delete at the bottom), each field saved at once. In a window `onOpenTask(parent.id)` goes back to the
+// parent there.
 const SubtaskView = ({
   workspace,
   project,
@@ -41,10 +42,8 @@ const SubtaskView = ({
   onChanged,
   onOpenTask,
   onClose,
-  onDirtyChange,
 }) => {
   const navigate = useNavigate();
-  const deferred = layout === "center";
   const [task, setTask] = useState(initialTask);
   const [minutes, setMinutes] = useState(null); // the typed time, until it's saved
   const [people, setPeople] = useState(members);
@@ -55,37 +54,16 @@ const SubtaskView = ({
     validate: validateSubtask,
     toChanges: subtaskChanges,
     send: (changes) => updateSubtask(project.id, parent.id, task.id, changes),
-    deferred,
     onSaved: (result) => {
       setTask(result);
       onChanged?.(result);
     },
   });
-  const shown = deferred ? { ...task, ...fields.draft } : task;
   const locked = !canEdit || fields.submitting;
   const parentPath = taskPath(workspace, project, parent.id);
   const { errors } = fields;
 
-  const save = async (patch) => {
-    const saved = await fields.save(patch);
-    if (deferred && saved.ok) onDirtyChange?.(true);
-    return saved;
-  };
-
-  const finish = () => {
-    onDirtyChange?.(false);
-    onClose?.();
-  };
-
-  const saveAll = async () => {
-    const { ok } = await fields.commit();
-    if (ok) finish();
-  };
-
-  const cancel = () => {
-    fields.discard();
-    finish();
-  };
+  const { save } = fields;
 
   // in a window the parent opens there again; on the page its page does
   const backToParent = () => (onOpenTask ? onOpenTask(parent.id) : navigate(parentPath, { replace: true }));
@@ -129,7 +107,7 @@ const SubtaskView = ({
 
   const title = (
     <TaskTitleField
-      title={shown.title}
+      title={task.title}
       variant={layout === "page" ? "h4" : "h5"}
       canEdit={canEdit}
       error={errors.title}
@@ -142,12 +120,11 @@ const SubtaskView = ({
     <Box sx={{ mt: layout === "page" ? 4 : 3 }}>
       <Typography sx={{ fontWeight: 600, mb: 1 }}>Description</Typography>
       <TaskDescription
-        description={shown.description}
+        description={task.description}
         projectId={project.id}
         canEdit={canEdit}
         saving={fields.submitting}
         error={errors.description}
-        deferred={deferred}
         onEdit={() => fields.clearFieldError("description")}
         onSave={(value) => save({ description: value })}
       />
@@ -168,14 +145,15 @@ const SubtaskView = ({
   const statusRow = (
     <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 2 }}>
       <TaskStatusSelect
-        value={shown.statusId}
+        value={task.statusId}
         columns={columns}
         canEdit={canEdit}
         disabled={locked}
         onChange={(statusId) => save({ statusId })}
       />
       <Box sx={{ flexGrow: 1 }} />
-      {canEdit && !deferred && (
+      {/* the center window has Delete in its footer */}
+      {canEdit && layout !== "center" && (
         <TaskDeleteAction
           projectId={project.id}
           task={task}
@@ -196,7 +174,7 @@ const SubtaskView = ({
         <AssigneeField
           id="subtask-assignee"
           projectId={project.id}
-          value={findAssignee(shown.assigneeId, people)}
+          value={findAssignee(task.assigneeId, people)}
           people={people}
           disabled={locked}
           onChange={saveAssignee}
@@ -207,11 +185,11 @@ const SubtaskView = ({
         <FormField
           id="subtask-time"
           type="number"
-          value={minutes ?? String(shown.estimateMinutes ?? "")}
+          value={minutes ?? String(task.estimateMinutes ?? "")}
           disabled={locked}
           placeholder={canEdit ? "e.g. 90" : "None"}
           error={Boolean(errors.estimateMinutes)}
-          helperText={errors.estimateMinutes || formatMinutes(minutes ?? shown.estimateMinutes)}
+          helperText={errors.estimateMinutes || formatMinutes(minutes ?? task.estimateMinutes)}
           onChange={(e) => {
             setMinutes(e.target.value);
             fields.clearFieldError("estimateMinutes");
@@ -276,30 +254,26 @@ const SubtaskView = ({
             {dates}
           </Box>
         </Box>
-        {canEdit && (
-          <>
-            <Divider />
-            <Box sx={{ display: "flex", alignItems: "center", gap: 1, px: 3, py: 1.5 }}>
-              <TaskDeleteAction
-                projectId={project.id}
-                task={task}
-                trigger="button"
-                disabled={fields.submitting}
-                onDeleted={() => {
-                  onChanged?.();
-                  backToParent();
-                }}
-              />
-              <Box sx={{ flexGrow: 1 }} />
-              <Button onClick={cancel} color="inherit" disabled={fields.submitting}>
-                Cancel
-              </Button>
-              <Button variant="contained" onClick={saveAll} loading={fields.submitting}>
-                Save
-              </Button>
-            </Box>
-          </>
-        )}
+        {/* every field is already saved: OK only closes */}
+        <Divider />
+        <Box sx={{ display: "flex", alignItems: "center", gap: 1, px: 3, py: 1.5 }}>
+          {canEdit && (
+            <TaskDeleteAction
+              projectId={project.id}
+              task={task}
+              trigger="button"
+              disabled={fields.submitting}
+              onDeleted={() => {
+                onChanged?.();
+                backToParent();
+              }}
+            />
+          )}
+          <Box sx={{ flexGrow: 1 }} />
+          <Button variant="contained" onClick={onClose}>
+            OK
+          </Button>
+        </Box>
       </Box>
     );
   }

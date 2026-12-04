@@ -24,12 +24,10 @@ import OpenInNewIcon from "@mui/icons-material/OpenInNew";
 import ViewSidebarOutlinedIcon from "@mui/icons-material/ViewSidebarOutlined";
 import WebAssetOutlinedIcon from "@mui/icons-material/WebAssetOutlined";
 import AccountTreeOutlinedIcon from "@mui/icons-material/AccountTreeOutlined";
-import ConfirmDialog from "../general/ConfirmDialog";
 import TaskView from "./TaskView";
 import SubtaskView from "./subtasks/SubtaskView";
 import { getTask } from "../../api/tasksApi";
 import { useAsync } from "../../hooks/useAsync";
-import { useLatched } from "../../hooks/useLatched";
 import { useWorkspaceAccess } from "../../hooks/useResourceAccess";
 import { TASK_ERROR_MESSAGES, TASK_TYPES } from "../../constants/tasks";
 import { taskPath } from "../../utils/task";
@@ -79,9 +77,9 @@ const ViewSwitch = ({ view, onChange }) => {
   );
 };
 
-// One task of the Board or the Backlog in a window: the Board's center window (`view` "center", a form with Save and
-// Cancel) or the side panel ("sidebar", every field saves at once), both the task page's own view (TaskView /
-// SubtaskView). A subtask clicked inside opens in the window, with a link back to its parent. "Open full page" opens
+// One task of the Board or the Backlog in a window: the Board's center window (`view` "center", with OK and Delete
+// at the bottom) or the side panel ("sidebar"), both the task page's own view (TaskView / SubtaskView), where every
+// field saves at once, so closing or switching never loses anything. A subtask clicked inside opens in the window, with a link back to its parent. "Open full page" opens
 // the task's page in a new browser tab. `onViewChange` (the Board) shows the Sidebar / Center switch; without it
 // (the Backlog) it's always the sidebar. `taskId` null = closed; `onChanged(saved?)` after any change.
 // Both containers stay rendered, so each one opens and closes with its own animation.
@@ -93,9 +91,6 @@ const TaskPanel = ({ taskId, view = "sidebar", onViewChange, onClose, onChanged,
   const [opened, setOpened] = useState({ from: taskId, id: taskId });
   if (taskId !== opened.from) setOpened({ from: taskId, id: taskId ?? opened.id });
   const currentId = opened.id;
-  const [dirty, setDirty] = useState(false); // the center window's form has unsaved changes
-  const [pending, setPending] = useState(null); // what to do once the changes may be dropped
-  const shownPending = useLatched(pending);
 
   const state = useAsync(
     async (signal) => {
@@ -107,23 +102,7 @@ const TaskPanel = ({ taskId, view = "sidebar", onViewChange, onClose, onChanged,
     { enabled: currentId != null, fallback: "Couldn't load the task. Please try again.", messages: TASK_ERROR_MESSAGES },
   );
 
-  // unsaved changes are only dropped after a yes
-  const guard = (action) => (dirty ? setPending(() => action) : action());
-  const closeNow = () => {
-    setDirty(false);
-    onClose();
-  };
-  const close = () => guard(closeNow);
-  const openTask = (id) =>
-    guard(() => {
-      setDirty(false);
-      setOpened((prev) => ({ ...prev, id }));
-    });
-  const switchView = (next) =>
-    guard(() => {
-      setDirty(false);
-      onViewChange(next);
-    });
+  const openTask = (id) => setOpened((prev) => ({ ...prev, id }));
   // the window's copy is loaded again too, so switching the view shows the change
   const changed = (saved) => {
     state.reload();
@@ -143,7 +122,7 @@ const TaskPanel = ({ taskId, view = "sidebar", onViewChange, onClose, onChanged,
       <Typography sx={{ fontWeight: 600, flexGrow: 1, minWidth: 0 }} noWrap>
         {task ? task.key : "Task"}
       </Typography>
-      {onViewChange && <ViewSwitch view={view} onChange={switchView} />}
+      {onViewChange && <ViewSwitch view={view} onChange={onViewChange} />}
       {/* a new browser tab, so the board stays as it is; only the icon on phones */}
       <Button
         component="a"
@@ -159,7 +138,7 @@ const TaskPanel = ({ taskId, view = "sidebar", onViewChange, onClose, onChanged,
           Open full page
         </Box>
       </Button>
-      <IconButton onClick={close} aria-label="Close" size="small">
+      <IconButton onClick={onClose} aria-label="Close" size="small">
         <CloseIcon fontSize="small" />
       </IconButton>
     </Box>
@@ -178,8 +157,7 @@ const TaskPanel = ({ taskId, view = "sidebar", onViewChange, onClose, onChanged,
         layout,
         onChanged: changed,
         onOpenTask: openTask,
-        onClose: closeNow,
-        onDirtyChange: setDirty,
+        onClose,
       };
       return state.data.parent ? (
         <SubtaskView key={key} {...shared} parent={state.data.parent} />
@@ -190,7 +168,7 @@ const TaskPanel = ({ taskId, view = "sidebar", onViewChange, onClose, onChanged,
           labels={labels}
           onDeleted={() => {
             onChanged?.();
-            closeNow();
+            onClose();
           }}
         />
       );
@@ -228,7 +206,7 @@ const TaskPanel = ({ taskId, view = "sidebar", onViewChange, onClose, onChanged,
       <Drawer
         anchor="right"
         open={open && !center}
-        onClose={close}
+        onClose={onClose}
         slotProps={{ paper: { sx: { width: { xs: "100%", sm: 560 }, display: "flex", flexDirection: "column" } } }}
       >
         {currentId != null && (
@@ -241,7 +219,7 @@ const TaskPanel = ({ taskId, view = "sidebar", onViewChange, onClose, onChanged,
 
       <Dialog
         open={open && center}
-        onClose={close}
+        onClose={onClose}
         maxWidth={false}
         fullScreen={phone}
         aria-label={task ? `${task.key} ${task.title}` : "Task"}
@@ -260,22 +238,6 @@ const TaskPanel = ({ taskId, view = "sidebar", onViewChange, onClose, onChanged,
           </>
         )}
       </Dialog>
-
-      {shownPending && (
-        <ConfirmDialog
-          open={Boolean(pending)}
-          tone="warning"
-          title="Discard your changes?"
-          message="This task has changes that aren't saved yet. They'll be lost."
-          confirmLabel="Discard"
-          onConfirm={() => {
-            const action = pending;
-            setPending(null);
-            action();
-          }}
-          onClose={() => setPending(null)}
-        />
-      )}
     </>
   );
 };

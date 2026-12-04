@@ -5,7 +5,6 @@ import LoadState from "../../components/general/LoadState";
 import ProjectSettingsTab from "../../components/projects/settings/ProjectSettingsTab";
 import ProjectStats from "../../components/projects/overview/ProjectStats";
 import ProjectDescriptionCard from "../../components/projects/overview/ProjectDescriptionCard";
-import ProjectDetailsCard from "../../components/projects/overview/ProjectDetailsCard";
 import ProjectMembersCard from "../../components/projects/overview/ProjectMembersCard";
 import ComingSoonPanel from "../../components/projects/overview/ComingSoonPanel";
 import BacklogTab from "../../components/backlog/BacklogTab";
@@ -32,8 +31,8 @@ import ProjectMilestonesSection from "../../components/milestones/ProjectMilesto
 // The project page's tabs, one route each (see App.jsx), rendered inside ProjectPage's layout.
 // Only the tab's own content mounts and unmounts when the tab changes; what they share comes from useProjectPage().
 
-// .../projects/:projectId: the stats, the description and the charter (members only), with the project's
-// details and members on the side. The stakeholder register and the history get the full width (wide tables).
+// .../projects/:projectId: the description and the charter (members only), with the task counts (Progress), the
+// milestones and members on the side. Template, key, created date and workspace are in the page header. The stakeholder register and the history get the full width (wide tables).
 export const ProjectOverviewPage = () => {
   const { workspace } = useWorkspaceAccess();
   const { project } = useProjectAccess();
@@ -47,8 +46,7 @@ export const ProjectOverviewPage = () => {
 
   return (
     <Stack spacing={3}>
-      <ProjectStats project={project} taskVersion={page.taskVersion} />
-      {/* the rest waits for the charter (members only), so the description, goals and scope arrive together
+      {/* everything waits for the charter (members only), so the description, goals and scope arrive together
           instead of the column growing under the reader; a slow charter shows a skeleton after 200ms */}
       {!charterReady ? (
         <Paper elevation={0} sx={{ border: 1, borderColor: "divider", borderRadius: 2, ...LOADING_DELAY_SX }}>
@@ -104,12 +102,8 @@ export const ProjectOverviewPage = () => {
               )}
             </Stack>
             <Stack spacing={3} sx={revealChildren(2)}>
-              <ProjectDetailsCard
-                project={project}
-                workspace={workspace}
-                canEdit={page.canEdit}
-                onEdit={() => page.openDialog({ type: "edit" })}
-              />
+              {/* the task counts lead the side column, so the page opens with the description */}
+              <ProjectStats project={project} taskVersion={page.taskVersion} />
               {member && (
                   <ProjectMilestonesSection
                       key={project.id}

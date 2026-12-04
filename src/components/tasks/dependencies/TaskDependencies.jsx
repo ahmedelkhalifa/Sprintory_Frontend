@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link as RouterLink } from "react-router-dom";
 import { Box, Button, IconButton, Link, Paper, Tooltip, Typography } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
@@ -100,14 +100,19 @@ const TaskDependencies = ({ workspace, project, task, onChanged }) => {
   const dependencies = state.data;
   const canManage = Boolean(dependencies?.canManage);
 
-  const changed = async () => {
+  // after a change, one reload serves both the lists and onChanged: the page hears once the fresh lists arrive
+  const notifyPending = useRef(false);
+  const changed = () => {
+    notifyPending.current = true;
     state.reload();
-    try {
-      onChanged?.(await getDependencies(task.id));
-    } catch {
-      // the lists reload on their own; the page keeps the task's last blocked state
-    }
   };
+  // (useAsync keeps the old lists while it reloads, so wait for `loading` to end, not for data)
+  useEffect(() => {
+    if (!notifyPending.current || state.loading) return;
+    notifyPending.current = false;
+    // on a failed reload the page keeps the task's last blocked state
+    if (dependencies && !state.error) onChanged?.(dependencies);
+  }, [dependencies, state.loading, state.error, onChanged]);
   // a deleted task came back (Undo): its links count again
   useTasksChanged(project.id, () => state.reload());
 

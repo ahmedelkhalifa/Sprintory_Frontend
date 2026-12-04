@@ -4,7 +4,7 @@ import ToneChip from "../general/ToneChip";
 import RetroButton from "../retro/RetroButton";
 import { SPRINT_STATUS } from "../../constants/tasks";
 import { formatDate } from "../../utils/format";
-import { goalAchievedLabel, sprintPath } from "../../utils/sprint";
+import { goalAchievedLabel, goalAchievedTone, sprintPath } from "../../utils/sprint";
 import { formatEstimate } from "../../utils/task";
 
 // smaller screens drop the less important columns, so the table never scrolls sideways
@@ -15,8 +15,6 @@ const numberCellSx = { display: { xs: "none", sm: "table-cell" }, width: 90, tex
 const carriedCellSx = { ...numberCellSx, display: { xs: "none", md: "table-cell" }, width: 110 };
 const goalCellSx = { display: { xs: "none", sm: "table-cell" }, width: 110 };
 const retroCellSx = { width: 132, textAlign: "right", pr: edgeSx };
-
-const GOAL_TONE = { YES: "success.main", PARTIALLY: "warning.main", NO: "error.main" };
 
 // a frozen number, "–" when the sprint didn't record it (e.g. imported from Jira)
 const Points = ({ value, tone }) =>
@@ -90,7 +88,7 @@ const PreviousSprintsTable = ({ workspace, project, writable, sprints }) => {
               </TableCell>
               <TableCell sx={goalCellSx}>
                 {/* a cancel has no goal answer */}
-                <Typography variant="body2" sx={{ fontWeight: goal ? 600 : 400, color: GOAL_TONE[sprint.goalAchieved] ?? "text.secondary" }}>
+                <Typography variant="body2" sx={{ fontWeight: goal ? 600 : 400, color: goalAchievedTone(sprint.goalAchieved) }}>
                   {cancelled ? "–" : goal || "–"}
                 </Typography>
               </TableCell>

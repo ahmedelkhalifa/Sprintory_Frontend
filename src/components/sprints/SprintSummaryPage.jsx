@@ -5,6 +5,8 @@ import ArrowBackRoundedIcon from "@mui/icons-material/ArrowBackRounded";
 import LoadState from "../general/LoadState";
 import NoWorkAccess from "../tasks/NoWorkAccess";
 import SprintSummary from "./SprintSummary";
+import SprintCompletedWork from "./SprintCompletedWork";
+import SprintCloseNote from "./SprintCloseNote";
 import RetroButton from "../retro/RetroButton";
 import RetroPromptDialog from "../retro/RetroPromptDialog";
 import { getSprint } from "../../api/sprintsApi";
@@ -13,6 +15,8 @@ import { useLatched } from "../../hooks/useLatched";
 import { PERMISSIONS } from "../../constants/projects";
 import { can } from "../../utils/project";
 import { retroEntry } from "../../utils/retro";
+import { isSprintEnded } from "../../utils/sprint";
+import { revealChildren } from "../../theme/motion";
 
 const NOT_FOUND = "This sprint doesn't exist, or you no longer have access to it.";
 
@@ -28,7 +32,9 @@ const NotFound = () => (
 );
 
 // A sprint's own page, under the Sprints tab (…/sprints/:sprintId). The backend stops listing a sprint once it's closed
-// or cancelled, so this is where what it saved can be read again (GET /sprints/{id}, any status). The Board comes
+// or cancelled, so this is where what it saved can be read again (GET /sprints/{id}, any status): the header card
+// (SprintSummary), then for an ended sprint its done tasks (SprintCompletedWork) beside the closing note or cancel
+// reason (SprintCloseNote). The Board comes
 // here right after ending a sprint, with its message in the router state (and `askRetro`, so a manager is asked once
 // to start the retrospective); a task's history links here from "carried it over from …". `onBack` opens the Sprints
 // tab, `writable` is false in an archived project or workspace.
@@ -76,11 +82,28 @@ const SprintSummaryPage = ({ workspace, project, sprintId, writable, onBack }) =
     // a sprint of another project, typed into this project's url
     content = <NotFound />;
   } else {
+    const ended = isSprintEnded(sprint);
     content = (
-      <SprintSummary
-        sprint={sprint}
-        action={<RetroButton sprint={sprint} workspace={workspace} project={project} writable={writable} />}
-      />
+      // the header, then the work and the note, arriving one after another
+      <Stack spacing={3} sx={revealChildren(0)}>
+        <SprintSummary
+          sprint={sprint}
+          action={<RetroButton sprint={sprint} workspace={workspace} project={project} writable={writable} />}
+        />
+        {ended && (
+          <Box
+            sx={{
+              display: "grid",
+              gridTemplateColumns: { xs: "minmax(0, 1fr)", lg: "minmax(0, 2fr) minmax(300px, 1fr)" },
+              gap: 3,
+              alignItems: "start",
+            }}
+          >
+            <SprintCompletedWork workspace={workspace} project={project} sprint={sprint} />
+            <SprintCloseNote sprint={sprint} />
+          </Box>
+        )}
+      </Stack>
     );
   }
 

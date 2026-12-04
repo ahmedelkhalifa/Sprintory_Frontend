@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { Link as RouterLink } from "react-router-dom";
-import { Alert, Box, Button, FormControlLabel, Snackbar, Stack, Switch, Typography } from "@mui/material";
+import {
+  Alert, Box, Button, IconButton, Snackbar, Stack, ToggleButton, ToggleButtonGroup, Tooltip, Typography,
+} from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import ConfirmDialog from "../general/ConfirmDialog";
@@ -13,6 +15,31 @@ import { useLatched } from "../../hooks/useLatched";
 import { RETRO_COLUMNS } from "../../constants/retro";
 import { actionCreatedText, columnItems, retroPath } from "../../utils/retro";
 import { revealChildren } from "../../theme/motion";
+
+// the caller's votes as pips (filled = still to give) plus the count, which is what screen readers hear
+const VotesLeft = ({ left, total }) => (
+  <Box role="status" sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+    <Box aria-hidden="true" sx={{ display: "flex", gap: 0.5 }}>
+      {Array.from({ length: total }, (_, index) => (
+        <Box
+          key={index}
+          sx={{
+            width: 8,
+            height: 8,
+            borderRadius: "50%",
+            bgcolor: index < left ? "primary.main" : "action.selected",
+          }}
+        />
+      ))}
+    </Box>
+    <Typography variant="body2" color="text.secondary" sx={{ fontVariantNumeric: "tabular-nums" }}>
+      <Box component="span" sx={{ color: "text.primary", fontWeight: 600 }}>
+        {left}
+      </Box>{" "}
+      of {total} {total === 1 ? "vote" : "votes"} left
+    </Typography>
+  </Box>
+);
 
 // The loaded retro: how the sprint ended, what the retro before it left unfinished, the three columns with their cards,
 // and the actions. It keeps the retro from here on (useRetroBoard), so a saved card shows without loading the page again.
@@ -96,9 +123,12 @@ const RetroBoard = ({ loaded, workspace, project }) => {
           project={project}
           actions={
             <>
-              <Button variant="outlined" size="small" startIcon={<RefreshIcon />} loading={refreshing} onClick={refresh}>
-                Refresh
-              </Button>
+              {/* the page also reloads on its own every RETRO_POLL_MS; this is for right now */}
+              <Tooltip title="Refresh">
+                <IconButton size="small" aria-label="Refresh" loading={refreshing} onClick={refresh}>
+                  <RefreshIcon fontSize="small" />
+                </IconButton>
+              </Tooltip>
               {retro.canManage && (
                 <Button variant="outlined" size="small" onClick={openClose}>
                   Close retro
@@ -126,39 +156,48 @@ const RetroBoard = ({ loaded, workspace, project }) => {
             }
           />
         )}
-        <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: 2, rowGap: 0.5 }}>
-          <FormControlLabel
-            control={<Switch size="small" checked={byVotes} onChange={(e) => setByVotes(e.target.checked)} />}
-            label="Sort by votes"
-            sx={{ ml: 0, gap: 0.75, flexGrow: 1 }}
-          />
-          {retro.canContribute && (
-            <Typography variant="body2" color="text.secondary" role="status">
-              {`Votes left: ${retro.votesLeft} / ${retro.votesPerMember}`}
-            </Typography>
-          )}
-        </Box>
-        <Box
-          sx={{
-            display: "grid",
-            gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "repeat(3, minmax(0, 1fr))" },
-            gap: 2,
-            alignItems: "start",
-          }}
-        >
-          {RETRO_COLUMNS.map(({ value, label }) => (
-            <RetroColumn
-              key={value}
-              label={label}
+        {/* the board: its toolbar (order, the caller's votes) right over the three columns */}
+        <Box>
+          <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", columnGap: 2, rowGap: 1, mb: 1.5 }}>
+            <ToggleButtonGroup
+              exclusive
+              size="small"
+              value={byVotes ? "votes" : "oldest"}
+              onChange={(_, next) => next && setByVotes(next === "votes")}
+              aria-label="Order the cards"
+            >
+              <ToggleButton value="oldest" sx={{ px: 1.5, textTransform: "none", fontWeight: 600 }}>
+                Oldest first
+              </ToggleButton>
+              <ToggleButton value="votes" sx={{ px: 1.5, textTransform: "none", fontWeight: 600 }}>
+                Most votes
+              </ToggleButton>
+            </ToggleButtonGroup>
+            {retro.canContribute && <VotesLeft left={retro.votesLeft} total={retro.votesPerMember} />}
+          </Box>
+          <Box
+            sx={{
+              display: "grid",
+              gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "repeat(3, minmax(0, 1fr))" },
+              gap: 2,
+              alignItems: "start",
+            }}
+          >
+            {RETRO_COLUMNS.map(({ value, label }) => (
+              <RetroColumn
+                key={value}
+                value={value}
+                label={label}
               items={columnItems(retro.items, value, { byVotes })}
               retro={retro}
               onAdd={(body) => addItem(value, body)}
               onEdit={editItem}
               onDelete={askDelete}
               onVote={vote}
-              onMakeAction={startAction}
-            />
-          ))}
+                onMakeAction={startAction}
+              />
+            ))}
+          </Box>
         </Box>
         <RetroActions
           title="Actions"

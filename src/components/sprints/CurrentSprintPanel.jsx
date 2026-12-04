@@ -4,6 +4,7 @@ import ArrowForwardRoundedIcon from "@mui/icons-material/ArrowForwardRounded";
 import SectionCard from "../general/SectionCard";
 import ToneChip from "../general/ToneChip";
 import DayStrip from "./DayStrip";
+import Fact from "./SprintFact";
 import { SPRINT_STATUS } from "../../constants/tasks";
 import { formatDate } from "../../utils/format";
 import { sprintProgress } from "../../utils/board";
@@ -13,23 +14,6 @@ import { formatEstimate } from "../../utils/task";
 
 const plural = (count, noun) => `${count} ${noun}${count === 1 ? "" : "s"}`;
 const points = (value) => `${formatEstimate(value)} ${Number(value) === 1 ? "point" : "points"}`;
-
-// one fact under the sprint (a <dl> entry): a small label, the value (gray when there's none), an optional note
-const Fact = ({ label, value, note, tone = "text.primary", noteTone = tone, muted = false }) => (
-  <Box sx={{ minWidth: 0 }}>
-    <Typography component="dt" variant="caption" color="text.secondary" sx={{ display: "block" }}>
-      {label}
-    </Typography>
-    <Typography component="dd" variant="body2" sx={{ m: 0, mt: 0.25, fontWeight: 600, color: muted ? "text.secondary" : tone }}>
-      {value}
-    </Typography>
-    {note && (
-      <Typography component="dd" variant="caption" sx={{ m: 0, display: "block", color: noteTone }}>
-        {note}
-      </Typography>
-    )}
-  </Box>
-);
 
 // The Sprints tab's active sprint: name and status, the goal, its days as the day-strip, how much of it is done
 // (live from the tasks on the board: by estimate, or by task count while nothing is estimated), and the numbers the

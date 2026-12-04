@@ -4,7 +4,7 @@ import ViewColumnOutlinedIcon from "@mui/icons-material/ViewColumnOutlined";
 import Inventory2OutlinedIcon from "@mui/icons-material/Inventory2Outlined";
 import UploadFileOutlinedIcon from "@mui/icons-material/UploadFileOutlined";
 import { projectActionsFor } from "../projectActions";
-import { can } from "../../../utils/project";
+import { can, isProjectCompleted } from "../../../utils/project";
 import { PERMISSIONS } from "../../../constants/projects";
 
 // The Settings tab's sections, in menu order; each id is its url segment (projectSettingsPath), General is the
@@ -30,6 +30,7 @@ const canAccessJiraImport = (project, workspaceArchived, writable) =>
   import.meta.env.VITE_ENABLE_JIRA_IMPORT === "true"
   && !workspaceArchived
   && writable
+  && !isProjectCompleted(project) // the backend refuses a completed project
   && project.template === "SCRUM"
   && [
     PERMISSIONS.EDIT_SETTINGS,

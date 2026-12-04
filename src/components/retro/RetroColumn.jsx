@@ -1,16 +1,26 @@
 import { useState } from "react";
-import { Box, Button, Paper, Typography } from "@mui/material";
+import { Box, Button, Chip, Paper, Typography } from "@mui/material";
 import { alpha } from "@mui/material/styles";
 import AddIcon from "@mui/icons-material/Add";
-import ToneChip from "../general/ToneChip";
+import CheckCircleOutlineRoundedIcon from "@mui/icons-material/CheckCircleOutlineRounded";
+import BuildOutlinedIcon from "@mui/icons-material/BuildOutlined";
+import LightbulbOutlinedIcon from "@mui/icons-material/LightbulbOutlined";
 import RetroCard from "./RetroCard";
 import RetroCardForm from "./RetroCardForm";
 
+// each column's mark: an icon in its tone, so the three read apart at a glance (no tinted panels)
+const COLUMN_LOOK = {
+  WENT_WELL: { Icon: CheckCircleOutlineRoundedIcon, tone: "success.main" },
+  TO_IMPROVE: { Icon: BuildOutlinedIcon, tone: "warning.main" },
+  IDEAS: { Icon: LightbulbOutlinedIcon, tone: "info.main" },
+};
+
 // One of the three columns ("Went well", "To improve", "Ideas") with its cards, already in order, and "Add a card" at
 // the bottom, where a new card lands. `onAdd(body)` answers an error text or null; the other callbacks are the cards'.
-const RetroColumn = ({ label, items, retro, onAdd, ...cardCallbacks }) => {
+const RetroColumn = ({ value, label, items, retro, onAdd, ...cardCallbacks }) => {
   const [adding, setAdding] = useState(false);
   const { canContribute } = retro;
+  const look = COLUMN_LOOK[value] ?? COLUMN_LOOK.IDEAS;
 
   return (
     <Paper
@@ -26,27 +36,49 @@ const RetroColumn = ({ label, items, retro, onAdd, ...cardCallbacks }) => {
         bgcolor: alpha(theme.palette.text.primary, 0.03),
       })}
     >
-      <Box sx={{ display: "flex", alignItems: "center", gap: 1, px: 2, py: 1.5, borderBottom: 1, borderColor: "divider" }}>
+      <Box sx={{ display: "flex", alignItems: "center", gap: 1, px: 1.75, py: 1.25 }}>
+        <look.Icon fontSize="small" sx={{ color: look.tone }} aria-hidden="true" />
         <Typography variant="subtitle1" component="h3" sx={{ flexGrow: 1 }}>
           {label}
         </Typography>
-        <ToneChip label={items.length} />
+        {/* a neutral count, like the section cards': colour stays for state */}
+        <Chip
+          label={items.length}
+          size="small"
+          aria-label={`${items.length} ${items.length === 1 ? "card" : "cards"}`}
+          sx={{ height: 20, bgcolor: "action.selected", color: "text.secondary", fontWeight: 600 }}
+        />
       </Box>
-      {items.length > 0 ? (
-        <Box component="ol" sx={{ listStyle: "none", m: 0, p: 1, display: "flex", flexDirection: "column", gap: 1 }}>
-          {items.map((item) => (
-            <RetroCard key={item.id} item={item} retro={retro} {...cardCallbacks} />
-          ))}
-        </Box>
-      ) : (
-        !adding && (
-          <Typography variant="body2" color="text.secondary" sx={{ px: 2, py: 4, textAlign: "center" }}>
-            No cards yet
-          </Typography>
-        )
-      )}
-      {adding && (
-        <Box sx={{ p: 1 }}>
+
+      <Box sx={{ px: 1, pb: 1, display: "flex", flexDirection: "column", gap: 1 }}>
+        {items.length > 0 ? (
+          <Box component="ol" sx={{ listStyle: "none", m: 0, p: 0, display: "flex", flexDirection: "column", gap: 1 }}>
+            {items.map((item) => (
+              <RetroCard key={item.id} item={item} retro={retro} {...cardCallbacks} />
+            ))}
+          </Box>
+        ) : (
+          !adding && (
+            // the empty column keeps its place: a dashed outline where the first card will go
+            <Box
+              sx={{
+                border: 1,
+                borderStyle: "dashed",
+                borderColor: "divider",
+                borderRadius: 2,
+                px: 2,
+                py: 3.5,
+                textAlign: "center",
+              }}
+            >
+              <Typography variant="body2" color="text.secondary">
+                No cards yet
+              </Typography>
+            </Box>
+          )
+        )}
+
+        {adding && (
           <RetroCardForm
             projectId={retro.projectId}
             saveLabel="Add"
@@ -55,10 +87,8 @@ const RetroColumn = ({ label, items, retro, onAdd, ...cardCallbacks }) => {
             onSave={onAdd}
             onCancel={() => setAdding(false)}
           />
-        </Box>
-      )}
-      {canContribute && !adding && (
-        <Box sx={{ px: 1, pb: 1 }}>
+        )}
+        {canContribute && !adding && (
           <Button
             fullWidth
             size="small"
@@ -66,11 +96,12 @@ const RetroColumn = ({ label, items, retro, onAdd, ...cardCallbacks }) => {
             startIcon={<AddIcon />}
             onClick={() => setAdding(true)}
             aria-label={`Add a card: ${label}`}
+            sx={{ justifyContent: "flex-start", color: "text.secondary", px: 1.25 }}
           >
             Add a card
           </Button>
-        </Box>
-      )}
+        )}
+      </Box>
     </Paper>
   );
 };
