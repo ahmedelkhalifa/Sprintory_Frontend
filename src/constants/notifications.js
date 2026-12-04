@@ -11,7 +11,7 @@ export const NOTIFICATION_CATEGORIES = {
   },
   PROJECT_MEMBERSHIP: {
     label: "Project membership and roles",
-    description: "You are added to a project or your project roles change.",
+    description: "You are added to a project, your project roles change, or your allocations are created, changed or removed.",
   },
   SPRINT: {
     label: "Sprints",

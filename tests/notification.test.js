@@ -114,3 +114,12 @@ test("a TASK_UNBLOCKED notification opens the task that is no longer blocked", (
     "/workspaces/acme/projects/5/tasks/15",
   );
 });
+
+test("notificationTargetPath: an allocation of the project opens the Allocations page, one of a task the task", () => {
+  const project = { kind: "PROJECT", workspaceId: 4, projectId: 15, taskId: null };
+  for (const type of ["ALLOCATION_ADDED", "ALLOCATION_CHANGED", "ALLOCATION_REMOVED"]) {
+    assert.equal(notificationTargetPath(project, workspaces, type), "/workspaces/acme/projects/15/allocations");
+  }
+  const task = { kind: "TASK", workspaceId: 4, projectId: 15, taskId: 230 };
+  assert.equal(notificationTargetPath(task, workspaces, "ALLOCATION_ADDED"), "/workspaces/acme/projects/15/tasks/230");
+});

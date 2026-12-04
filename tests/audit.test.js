@@ -302,3 +302,45 @@ test("the phone view lists the changes only where the sentence doesn't say them"
   assert.equal(sentenceCoversChanges("PROJECT_SETTINGS_CHANGED"), false);
   assert.equal(sentenceCoversChanges("BOARD_COLUMN_MOVED"), false);
 });
+
+test("allocation entries: the person is the target, percent shown with %, only changed fields", () => {
+  const created = entry(20, "2026-12-04T10:00:00Z", {
+    action: "ALLOCATION_CREATED",
+    target: { type: "USER", id: 7, name: "Damir Gabaidullin" },
+    changes: [
+      { field: "task", oldValue: null, newValue: "MOB-42 Fix login" },
+      { field: "percent", oldValue: null, newValue: "25" },
+      { field: "startDate", oldValue: null, newValue: "2027-01-05" },
+    ],
+  });
+  assert.equal(auditSentence(created), 'Ada Lovelace allocated Damir Gabaidullin 25% to MOB-42 Fix login in "Mobile App"');
+  assert.equal(
+    auditSentence({ ...created, changes: [{ field: "percent", oldValue: null, newValue: "60" }] }),
+    'Ada Lovelace allocated Damir Gabaidullin 60% to "Mobile App"',
+  );
+
+  const updated = entry(21, "2026-12-04T10:05:00Z", {
+    action: "ALLOCATION_UPDATED",
+    target: { type: "USER", id: 7, name: "Damir Gabaidullin" },
+    changes: [
+      { field: "percent", oldValue: "60", newValue: "40" },
+      { field: "endDate", oldValue: "2027-01-30", newValue: null },
+    ],
+  });
+  assert.equal(auditSentence(updated), 'Ada Lovelace changed Damir Gabaidullin\'s allocation in "Mobile App"');
+  assert.deepEqual(
+    visibleChanges(updated).map(({ label, kind, oldText, newText }) => ({ label, kind, oldText, newText })),
+    [
+      { label: "Percent", kind: "changed", oldText: "60%", newText: "40%" },
+      { label: "End date", kind: "removed", oldText: "2027-01-30", newText: "" },
+    ],
+  );
+
+  const deleted = entry(22, "2026-12-04T10:10:00Z", {
+    action: "ALLOCATION_DELETED",
+    target: { type: "USER", id: 7, name: "Damir Gabaidullin" },
+    changes: [{ field: "percent", oldValue: "40", newValue: null }],
+  });
+  assert.equal(auditSentence(deleted), 'Ada Lovelace removed Damir Gabaidullin\'s allocation of 40% in "Mobile App"');
+  assert.equal(AUDIT_ACTIONS.ALLOCATION_DELETED.label, "Allocation deleted");
+});
