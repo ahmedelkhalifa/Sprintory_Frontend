@@ -46,7 +46,7 @@ const TaskAllocations = ({ workspace, project, task }) => {
   const today = localIsoDate();
 
   return (
-    <Box sx={{ mt: 4 }} component="section" aria-label="Allocations">
+    <Box sx={{ mt: 4 }} component="section" aria-label={own ? "My allocations" : "Allocations"}>
       <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
         <Typography sx={{ fontWeight: 600, flexGrow: 1 }}>
           {own ? "My allocations" : "Allocations"}

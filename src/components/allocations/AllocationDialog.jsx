@@ -179,7 +179,9 @@ const AllocationDialog = ({ open = true, projectId, people = [], allocation = nu
                 value={values.userId}
                 onChange={change("userId")}
                 error={Boolean(errors.userId)}
-                helperText={errors.userId || (people.length === 0 ? "No one in this project can be allocated." : " ")}
+                helperText={errors.userId || (people.length === 0 ? "No one in this project can be allocated." : undefined)}
+                // the label above can't name a select's button, so the button gets its own name
+                slotProps={{ select: { SelectDisplayProps: { "aria-label": "Person" } } }}
               >
                 {people.map((person) => (
                   <MenuItem key={person.user.id} value={person.user.id}>
