@@ -20,6 +20,8 @@ import TaskValueSelect from "./TaskValueSelect";
 import TaskWatchToggle from "./TaskWatchToggle";
 import SubtaskList from "./subtasks/SubtaskList";
 import TaskDependencies from "./dependencies/TaskDependencies";
+import TaskAllocations from "../allocations/TaskAllocations";
+import { canSeeAllocations } from "../../utils/allocation";
 import TaskAttachments from "./attachments/TaskAttachments";
 import TaskMilestoneField from "../milestones/TaskMilestoneField";
 import TaskTimeSection from "../timelog/TaskTimeSection";
@@ -227,6 +229,11 @@ const TaskView = ({
     />
   );
 
+  // who is planned on the task (PMP-52): TaskView is a top-level task, so never shown for a subtask; not for Viewers
+  const allocations = canSeeAllocations(project) && (
+    <TaskAllocations workspace={workspace} project={project} task={task} />
+  );
+
   const activity = <TaskActivity project={project} task={task} members={people} historyVersion={historyChanges} />;
 
   const statusRow = (
@@ -367,6 +374,7 @@ const TaskView = ({
         {/* no attachments or activity in the side panel: those are on the full page and in the center window */}
         {subtasks}
         {dependencies}
+        {allocations}
         {dates}
         {confirmWindow}
       </Box>
@@ -388,6 +396,7 @@ const TaskView = ({
         {attachments}
         {subtasks}
         {dependencies}
+        {allocations}
         {activity}
         {dates}
       </Box>
@@ -401,6 +410,7 @@ const TaskView = ({
           {attachments}
           {subtasks}
           {dependencies}
+          {allocations}
           {activity}
         </Box>
         <Box sx={column}>
@@ -454,6 +464,7 @@ const TaskView = ({
             {attachments}
             {subtasks}
             {dependencies}
+            {allocations}
             {activity}
             {dates}
           </Box>
@@ -485,6 +496,7 @@ const TaskView = ({
           {attachments}
           {subtasks}
           {dependencies}
+          {allocations}
           {activity}
         </Box>
 
