@@ -32,3 +32,15 @@ test("imported Jira tables survive the editor schema and JSON round trip", () =>
   assert.equal(docText(toDoc(JSON.stringify(doc.toJSON()))), "Field\nValue\nKey\nPMP-23");
   assert.equal(doc.firstChild.firstChild.firstChild.firstChild.firstChild.marks[0].type.name, "bold");
 });
+
+test("a pasted merged cell (colspan / rowspan) is read as a plain cell, which the backend accepts", () => {
+  const schema = getSchema([StarterKit, ...TableNodes]);
+  // a stand-in for a pasted <td colspan="2" rowspan="3"> (the tests have no DOM)
+  const pasted = { getAttribute: (name) => ({ colspan: "2", rowspan: "3" })[name] ?? null };
+  for (const type of ["tableCell", "tableHeader"]) {
+    const [rule] = schema.nodes[type].spec.parseDOM;
+    const attrs = rule.getAttrs(pasted);
+    assert.equal(attrs.colspan, 1, type);
+    assert.equal(attrs.rowspan, 1, type);
+  }
+});

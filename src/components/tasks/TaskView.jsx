@@ -36,13 +36,12 @@ import { revealChildren } from "../../theme/motion";
 
 // One task with all its parts, in three layouts:
 // - "page": the task's own page (breadcrumbs, two columns; on phones one column in the center window's phone order).
-//   Every change is saved at once, like in Jira: one field at a time (useFieldSave with validateTask and taskChanges:
-//   only what changed, clear flags for emptied fields).
-// - "sidebar": the Board's / Backlog's side panel, one column, saving the same way.
-// - "center": the Board's center window, two columns that scroll on their own, as a form: changes wait in a draft
-//   (useFieldSave `deferred`) until Save; Cancel drops them. `onDirtyChange(bool)` tells the window when there is
-//   something to lose, `onClose` closes it after Save or Cancel. Below `md` (phones) it's one column: the status
-//   under the title, then the description and Details, like Jira's mobile view, so they aren't below a long activity.
+// - "sidebar": the Board's / Backlog's side panel, one column.
+// - "center": the Board's center window, two columns that scroll on their own, with OK (`onClose`) and Delete at the
+//   bottom. Below `md` (phones) it's one column: the status under the title, then the description and Details, like
+//   Jira's mobile view, so they aren't below a long activity.
+// In every layout each change is saved at once, like in Jira: one field at a time (useFieldSave with validateTask and
+// taskChanges: only what changed, clear flags for emptied fields); the description has its own Save / Cancel.
 // Under the description come its attachments, subtasks, dependencies and the activity. `onChanged(saved?)` runs after
 // any change the board shows (a field, the milestone, a dependency, a subtask), `onDeleted` after a delete;
 // `onOpenTask(id)` (the windows) opens a subtask inside the window instead of going to its page.
@@ -60,9 +59,7 @@ const TaskView = ({
   onDeleted,
   onOpenTask,
   onClose,
-  onDirtyChange,
 }) => {
-  const deferred = layout === "center";
   // the phone layout of the center window and the page (one column, status first)
   const narrow = useMediaQuery((theme) => theme.breakpoints.down("md"));
   const [task, setTask] = useState(initialTask);
@@ -83,7 +80,6 @@ const TaskView = ({
     validate: validateTask,
     toChanges: taskChanges,
     send: (changes) => updateTask(project.id, task.id, changes),
-    deferred,
     onSaved: (result) => {
       setTask(result);
       // in a window the board shows the WIP warning itself
@@ -91,8 +87,6 @@ const TaskView = ({
       onChanged?.(result);
     },
   });
-  // what the fields show: the task, plus the form's unsaved changes in the center window
-  const shown = deferred ? { ...task, ...fields.draft } : task;
   // one save at a time: each change is computed from the task the last save returned
   const locked = !canEdit || fields.submitting;
   // a completed project keeps other task edits, but not the dates (backend schedule-docs §1)
@@ -110,26 +104,8 @@ const TaskView = ({
   // `patch` = the edited field(s), see useFieldSave
   const saveFields = async (patch) => {
     const saved = await fields.save(patch);
-    if (deferred && saved.ok) onDirtyChange?.(true);
     askToConfirm(saved);
     return saved;
-  };
-
-  const finish = () => {
-    onDirtyChange?.(false);
-    onClose?.();
-  };
-
-  // the center window's Save: the whole draft at once, then the window closes
-  const saveAll = async () => {
-    const saved = await fields.commit();
-    if (saved.ok) finish();
-    else askToConfirm(saved);
-  };
-
-  const cancel = () => {
-    fields.discard();
-    finish();
   };
 
   // the same changes again with the confirmed flag; if the other warning comes back too, ask for that one next
@@ -143,7 +119,6 @@ const TaskView = ({
       return;
     }
     setConfirmDone(null);
-    if (ok && deferred) finish();
   };
 
   // a subtask was added, changed or deleted: the parent's "3 / 5 done" comes from the backend, so ask again.
@@ -192,7 +167,7 @@ const TaskView = ({
 
   const title = (
     <TaskTitleField
-      title={shown.title}
+      title={task.title}
       variant={layout === "page" ? "h4" : "h5"}
       canEdit={canEdit}
       error={errors.title}
@@ -205,12 +180,11 @@ const TaskView = ({
     <Box sx={{ mt: layout === "page" ? 4 : 3 }}>
       <Typography sx={{ fontWeight: 600, mb: 1 }}>Description</Typography>
       <TaskDescription
-        description={shown.description}
+        description={task.description}
         projectId={project.id}
         canEdit={canEdit}
         saving={fields.submitting}
         error={errors.description}
-        deferred={deferred}
         onEdit={() => fields.clearFieldError("description")}
         onSave={(value) => saveFields({ description: value })}
       />
@@ -258,7 +232,7 @@ const TaskView = ({
   const statusRow = (
     <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 2 }}>
       <TaskStatusSelect
-        value={shown.statusId}
+        value={task.statusId}
         columns={columns}
         canEdit={canEdit}
         disabled={locked}
@@ -267,8 +241,8 @@ const TaskView = ({
       <Box sx={{ flexGrow: 1 }} />
       {/* a personal setting, so also for viewers and archived projects */}
       <TaskWatchToggle projectId={project.id} taskId={task.id} />
-      {/* the center window has Delete next to Save */}
-      {canEdit && !deferred && <TaskDeleteAction projectId={project.id} task={task} onDeleted={onDeleted} />}
+      {/* the center window has Delete in its footer */}
+      {canEdit && layout !== "center" && <TaskDeleteAction projectId={project.id} task={task} onDeleted={onDeleted} />}
     </Box>
   );
 
@@ -280,7 +254,7 @@ const TaskView = ({
         <AssigneeField
           id="task-assignee"
           projectId={project.id}
-          value={findAssignee(shown.assigneeId, people)}
+          value={findAssignee(task.assigneeId, people)}
           people={people}
           disabled={locked}
           onChange={saveAssignee}
@@ -291,7 +265,7 @@ const TaskView = ({
         <TaskValueSelect
           id="task-priority"
           values={TASK_PRIORITIES}
-          value={shown.priority}
+          value={task.priority}
           disabled={locked}
           onChange={(e) => saveFields({ priority: e.target.value })}
           sx={quietFieldSx}
@@ -301,7 +275,7 @@ const TaskView = ({
         <TaskValueSelect
           id="task-type"
           values={TASK_TYPES}
-          value={shown.type}
+          value={task.type}
           disabled={locked}
           onChange={(e) => saveFields({ type: e.target.value })}
           sx={quietFieldSx}
@@ -310,7 +284,7 @@ const TaskView = ({
       <DetailRow id="task-labels" label="Labels">
         <LabelField
           id="task-labels"
-          value={shown.labels ?? []}
+          value={task.labels ?? []}
           options={labels}
           // not `locked`: a save in flight mustn't close the field while labels are typed one after another
           disabled={!canEdit}
@@ -323,7 +297,7 @@ const TaskView = ({
         <FormField
           id="task-estimate"
           type="number"
-          value={estimate ?? formatEstimate(shown.estimate)}
+          value={estimate ?? formatEstimate(task.estimate)}
           disabled={locked}
           placeholder={canEdit ? "Add an estimate" : "None"}
           error={Boolean(errors.estimate)}
@@ -337,7 +311,7 @@ const TaskView = ({
           slotProps={{ htmlInput: { min: 0, step: 1 } }}
         />
       </DetailRow>
-      {/* saved on its own, also in the center window's form */}
+      {/* saved through its own endpoint */}
       <DetailRow id="task-milestone" label="Milestone">
         <TaskMilestoneField
           id="task-milestone"
@@ -355,7 +329,7 @@ const TaskView = ({
 
       <DetailSubhead sx={{ mt: 2, mb: 0.75 }}>Schedule</DetailSubhead>
       <TaskDateFields
-        task={shown}
+        task={task}
         canEdit={datesEditable}
         disabled={fields.submitting}
         errors={errors}
@@ -440,27 +414,23 @@ const TaskView = ({
     return (
       <Box sx={{ display: "flex", flexDirection: "column", flex: 1, minHeight: 0 }}>
         {body}
-        {canEdit && (
-          <>
-            <Divider />
-            <Box sx={{ display: "flex", alignItems: "center", gap: 1, px: 3, py: 1.5 }}>
-              <TaskDeleteAction
-                projectId={project.id}
-                task={task}
-                trigger="button"
-                disabled={fields.submitting}
-                onDeleted={onDeleted}
-              />
-              <Box sx={{ flexGrow: 1 }} />
-              <Button onClick={cancel} color="inherit" disabled={fields.submitting}>
-                Cancel
-              </Button>
-              <Button variant="contained" onClick={saveAll} loading={fields.submitting}>
-                Save
-              </Button>
-            </Box>
-          </>
-        )}
+        {/* every field is already saved: OK only closes */}
+        <Divider />
+        <Box sx={{ display: "flex", alignItems: "center", gap: 1, px: 3, py: 1.5 }}>
+          {canEdit && (
+            <TaskDeleteAction
+              projectId={project.id}
+              task={task}
+              trigger="button"
+              disabled={fields.submitting}
+              onDeleted={onDeleted}
+            />
+          )}
+          <Box sx={{ flexGrow: 1 }} />
+          <Button variant="contained" onClick={onClose}>
+            OK
+          </Button>
+        </Box>
         {confirmWindow}
       </Box>
     );

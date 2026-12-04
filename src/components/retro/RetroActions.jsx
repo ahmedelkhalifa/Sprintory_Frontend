@@ -1,5 +1,6 @@
 import { Link as RouterLink } from "react-router-dom";
-import { Box, Link, Paper, Typography } from "@mui/material";
+import { Box, Link, Typography } from "@mui/material";
+import SectionCard from "../general/SectionCard";
 import ToneChip from "../general/ToneChip";
 import UserAvatar from "../general/UserAvatar";
 import { TASK_STAGES } from "../../constants/tasks";
@@ -23,6 +24,8 @@ const ActionRow = ({ task, workspace, project }) => {
         py: 1.25,
         borderTop: 1,
         borderColor: "divider",
+        // the card's own divider sits above the first row
+        "&:first-of-type": { borderTop: 0 },
       }}
     >
       {task.deleted ? (
@@ -81,35 +84,21 @@ const ActionRow = ({ task, workspace, project }) => {
 // A list of a retro's actions, each with its task's live status: this retro's, or the unfinished ones of an earlier
 // retro. `action` is a control for the top right corner, `emptyText` shows when there are none.
 const RetroActions = ({ title, actions, emptyText, action, workspace, project }) => (
-  <Paper
-    component="section"
-    aria-label={title}
-    elevation={0}
-    sx={{ border: 1, borderColor: "divider", borderRadius: 2, overflow: "hidden" }}
-  >
-    <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1, px: 2, py: 1.5 }}>
-      <Typography variant="subtitle1" component="h3" sx={{ minWidth: 0, overflowWrap: "anywhere" }}>
-        {title}
-      </Typography>
-      <ToneChip label={actions.length} />
-      {action && <Box sx={{ ml: "auto" }}>{action}</Box>}
-    </Box>
-    {actions.length > 0 ? (
-      <Box component="ul" sx={{ listStyle: "none", m: 0, p: 0 }}>
-        {actions.map(({ id, task }) => (
-          <ActionRow key={id} task={task} workspace={workspace} project={project} />
-        ))}
-      </Box>
-    ) : (
-      <Typography
-        variant="body2"
-        color="text.secondary"
-        sx={{ px: 2, py: 3, textAlign: "center", borderTop: 1, borderColor: "divider" }}
-      >
-        {emptyText}
-      </Typography>
-    )}
-  </Paper>
+  <Box component="section" aria-label={title}>
+    <SectionCard title={title} count={actions.length} toolbar={action}>
+      {actions.length > 0 ? (
+        <Box component="ul" sx={{ listStyle: "none", m: 0, p: 0 }}>
+          {actions.map(({ id, task }) => (
+            <ActionRow key={id} task={task} workspace={workspace} project={project} />
+          ))}
+        </Box>
+      ) : (
+        <Typography variant="body2" color="text.secondary" sx={{ px: { xs: 2, sm: 2.5 }, py: 2.5 }}>
+          {emptyText}
+        </Typography>
+      )}
+    </SectionCard>
+  </Box>
 );
 
 export default RetroActions;

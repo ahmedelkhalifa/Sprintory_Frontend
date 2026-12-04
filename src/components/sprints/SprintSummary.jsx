@@ -1,26 +1,19 @@
-import { Box, Paper, Stack, Typography } from "@mui/material";
+import { Box, Divider, Typography } from "@mui/material";
+import SectionCard from "../general/SectionCard";
 import ToneChip from "../general/ToneChip";
-import Written from "./Written";
+import SprintFact from "./SprintFact";
 import { SPRINT_STATUS } from "../../constants/tasks";
 import { formatDate } from "../../utils/format";
-import { goalAchievedLabel, isSprintEnded } from "../../utils/sprint";
+import { goalAchievedLabel, goalAchievedTone, isSprintEnded } from "../../utils/sprint";
 import { formatEstimate } from "../../utils/task";
 
+const points = (value) => `${formatEstimate(value)} ${Number(value) === 1 ? "point" : "points"}`;
 const plural = (count, noun) => `${count} ${noun}${count === 1 ? "" : "s"}`;
 
-// a number on top of a short label
-const Stat = ({ value, label, tone = "text.primary" }) => (
-  <Box sx={{ flex: "1 1 160px", p: 1.5, border: 1, borderColor: "divider", borderRadius: 1.5 }}>
-    <Typography sx={{ fontWeight: 700, fontSize: 22, color: tone }}>{value}</Typography>
-    <Typography variant="body2" color="text.secondary">
-      {label}
-    </Typography>
-  </Box>
-);
-
-// What a sprint saved when it ended (PMP-41, sprints-docs §2), from a SprintResponse: status, planned dates and when
-// it ended, the frozen points (done, carried over, committed at the start), and the Scrum Master's goal answer and
-// note for a close, or the reason for a cancel. Only draws: the page around it loads the sprint.
+// A sprint page's header card, from a SprintResponse (PMP-41, sprints-docs §2): name and status, planned dates and
+// when it ended, the goal, how much got done (a bar of done against done + carried over, the frozen points), and the
+// numbers in a row: committed at the start, completed, carried over, and the goal answer (or that a cancel doesn't
+// count toward velocity). The goal note or cancel reason and the done tasks are separate cards on the page.
 // `action` is a control for its top right corner (the retro button).
 const SprintSummary = ({ sprint, action }) => {
   const status = SPRINT_STATUS[sprint.status] ?? SPRINT_STATUS.PLANNED;
@@ -28,71 +21,120 @@ const SprintSummary = ({ sprint, action }) => {
   const cancelled = sprint.status === "CANCELLED";
   // after the end a sprint's taskIds are its done items; the unfinished ones moved on
   const doneItems = sprint.taskIds?.length ?? 0;
+  // an imported sprint may not have its outcome (Jira gives none)
   const unknownOutcome = sprint.completedPoints == null && sprint.unfinishedPoints == null;
+  const done = Number(sprint.completedPoints ?? 0);
+  const total = done + Number(sprint.unfinishedPoints ?? 0);
+  const percent = total > 0 ? Math.round((done / total) * 100) : 0;
+  const goalAnswer = goalAchievedLabel(sprint.goalAchieved);
 
   return (
-    <Paper elevation={0} sx={{ p: { xs: 2, sm: 3 }, border: 1, borderColor: "divider", borderRadius: 2 }}>
-      <Stack spacing={2.5}>
-        <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "flex-start", justifyContent: "space-between", gap: 1.5 }}>
-          <Box sx={{ minWidth: 0 }}>
-            <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: 1.25, rowGap: 0.5 }}>
-              <Typography component="h2" sx={{ fontWeight: 700, fontSize: 20, overflowWrap: "anywhere" }}>
-                {sprint.name}
-              </Typography>
-              <ToneChip label={status.label} tone={status.tone} tag />
-            </Box>
-            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-              {sprint.startDate && sprint.endDate
-                ? `Planned ${formatDate(sprint.startDate)} – ${formatDate(sprint.endDate)}`
-                : "No dates yet"}
-              {sprint.completedAt && ` · ${cancelled ? "Cancelled" : "Completed"} on ${formatDate(sprint.completedAt)}`}
+    <SectionCard
+      header={
+        <Box sx={{ minWidth: 0 }}>
+          <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: 1.25, rowGap: 0.5 }}>
+            <Typography variant="h6" component="h2" sx={{ overflowWrap: "anywhere" }}>
+              {sprint.name}
             </Typography>
+            <ToneChip label={status.label} tone={status.tone} tag />
           </Box>
-          {action}
+          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25 }}>
+            {sprint.startDate && sprint.endDate
+              ? `Planned ${formatDate(sprint.startDate)} – ${formatDate(sprint.endDate)}`
+              : "No dates yet"}
+            {sprint.completedAt && ` · ${cancelled ? "cancelled" : "completed"} on ${formatDate(sprint.completedAt)}`}
+          </Typography>
         </Box>
+      }
+      toolbar={action && <Box sx={{ alignSelf: { xs: "flex-start", sm: "center" }, flexShrink: 0 }}>{action}</Box>}
+    >
+      <Box sx={{ px: { xs: 2, sm: 2.5 }, py: 2.5 }}>
+        <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>
+          Sprint Goal
+        </Typography>
+        <Typography
+          variant="body1"
+          sx={{ mt: 0.25, whiteSpace: "pre-wrap", overflowWrap: "anywhere", color: sprint.goal ? "text.primary" : "text.secondary" }}
+        >
+          {sprint.goal || "No goal set."}
+        </Typography>
 
-        {ended ? (
-          <>
-            <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1.5 }}>
-              <Stat
-                value={sprint.completedPoints == null ? "–" : formatEstimate(sprint.completedPoints)}
-                label={unknownOutcome ? "points completed (not recorded)" : `points done · ${plural(doneItems, "item")}`}
-                tone="success.main"
-              />
-              <Stat
-                value={sprint.unfinishedPoints == null ? "–" : formatEstimate(sprint.unfinishedPoints)}
-                label="points carried over"
-                tone={sprint.unfinishedPoints > 0 ? "warning.main" : "text.primary"}
-              />
-              <Stat value={sprint.committedPoints == null ? "–" : formatEstimate(sprint.committedPoints)} label="points committed at the start" />
-            </Box>
-            {unknownOutcome && (
-              <Typography variant="body2" color="text.secondary">
-                Historical sprint outcomes were not available in the source data.
-              </Typography>
-            )}
-            {cancelled && (
-              <Typography variant="body2" color="text.secondary">
-                A cancelled sprint doesn't count toward velocity, so it doesn't change the capacity suggestion.
-              </Typography>
-            )}
-          </>
-        ) : (
-          <Typography variant="body2" color="text.secondary">
+        {!ended && (
+          <Typography variant="body2" color="text.secondary" sx={{ mt: 2 }}>
             This sprint hasn't ended yet. Its result shows here once it's completed or cancelled.
           </Typography>
         )}
-
-        {sprint.goal && <Written label="Sprint Goal">{sprint.goal}</Written>}
-
-        {sprint.status === "COMPLETED" && (
-          <Written label={`Goal achieved: ${goalAchievedLabel(sprint.goalAchieved) || "not recorded"}`}>
-            {sprint.goalNote || "No note."}
-          </Written>
+        {ended && unknownOutcome && (
+          <Typography variant="body2" color="text.secondary" sx={{ mt: 2 }}>
+            Historical sprint outcomes were not available in the source data.
+          </Typography>
         )}
-        {cancelled && <Written label="Reason for cancelling">{sprint.cancelReason || "No reason recorded."}</Written>}
-      </Stack>
-    </Paper>
+        {/* the share of the sprint's work that got done, by the points frozen at the end */}
+        {ended && !unknownOutcome && total > 0 && (
+          <Box sx={{ mt: 2.5 }}>
+            <Box aria-hidden="true" sx={{ height: 10, borderRadius: "1px", bgcolor: "action.selected", overflow: "hidden" }}>
+              <Box sx={{ height: "100%", width: `${percent}%`, bgcolor: "success.main" }} />
+            </Box>
+            <Box sx={{ display: "flex", justifyContent: "space-between", gap: 2, mt: 0.75 }}>
+              <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                {formatEstimate(done)} of {points(total)} done
+              </Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ fontVariantNumeric: "tabular-nums" }}>
+                {percent}%
+              </Typography>
+            </Box>
+          </Box>
+        )}
+      </Box>
+
+      {ended && (
+        <>
+          <Divider />
+          <Box
+            component="dl"
+            sx={{
+              m: 0,
+              px: { xs: 2, sm: 2.5 },
+              py: 2,
+              display: "grid",
+              gridTemplateColumns: { xs: "repeat(2, minmax(0, 1fr))", sm: "repeat(4, minmax(0, 1fr))" },
+              gap: 2,
+              fontVariantNumeric: "tabular-nums",
+            }}
+          >
+            <SprintFact
+              label="Committed at the start"
+              value={sprint.committedPoints == null ? "Not recorded" : points(sprint.committedPoints)}
+              muted={sprint.committedPoints == null}
+            />
+            <SprintFact
+              label="Completed"
+              value={sprint.completedPoints == null ? "Not recorded" : points(sprint.completedPoints)}
+              note={plural(doneItems, "task")}
+              noteTone="text.secondary"
+              tone="success.main"
+              muted={sprint.completedPoints == null}
+            />
+            <SprintFact
+              label="Carried over"
+              value={sprint.unfinishedPoints == null ? "Not recorded" : points(sprint.unfinishedPoints)}
+              tone={sprint.unfinishedPoints > 0 ? "warning.main" : "text.primary"}
+              muted={sprint.unfinishedPoints == null}
+            />
+            {cancelled ? (
+              <SprintFact label="Velocity" value="Not counted" note="A cancelled sprint doesn't count" noteTone="text.secondary" muted />
+            ) : (
+              <SprintFact
+                label="Goal achieved"
+                value={goalAnswer || "Not recorded"}
+                tone={goalAchievedTone(sprint.goalAchieved)}
+                muted={!goalAnswer}
+              />
+            )}
+          </Box>
+        </>
+      )}
+    </SectionCard>
   );
 };
 

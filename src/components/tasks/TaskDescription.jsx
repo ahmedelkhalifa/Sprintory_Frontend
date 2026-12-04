@@ -12,9 +12,7 @@ const FOLD_HEIGHT = 184;
 // 8 lines with "Show full description". A click opens the editor with Save and Cancel. `onSave(value)` answers { ok };
 // a failed save keeps the editor open, with `error` (e.g. the backend's INVALID_MENTION message) under it. `onEdit`
 // clears an old error when editing starts.
-// `deferred` (the center window's form): the editor stays open after the click, without its own buttons, and every
-// change goes straight to `onSave`, which only keeps it in the form's draft.
-const TaskDescription = ({ description, projectId, canEdit, saving, error, onEdit, onSave, deferred = false }) => {
+const TaskDescription = ({ description, projectId, canEdit, saving, error, onEdit, onSave }) => {
   const [draft, setDraft] = useState(null); // null: showing the description
 
   // a click on a link in the description opens the link, not the editor
@@ -34,12 +32,8 @@ const TaskDescription = ({ description, projectId, canEdit, saving, error, onEdi
       <Box>
         <RichTextEditor
           value={description}
-          onChange={(doc) => {
-            const value = richTextValue(doc);
-            setDraft(value);
-            if (deferred) onSave(value);
-          }}
-          onSubmit={deferred ? undefined : save}
+          onChange={(doc) => setDraft(richTextValue(doc))}
+          onSubmit={save}
           projectId={projectId}
           placeholder="Add a description... Type @ to mention someone"
           autoFocus
@@ -52,16 +46,14 @@ const TaskDescription = ({ description, projectId, canEdit, saving, error, onEdi
             {error}
           </Typography>
         )}
-        {!deferred && (
-          <Box sx={{ display: "flex", gap: 1, mt: 1 }}>
-            <Button variant="contained" size="small" loading={saving} onClick={save}>
-              Save
-            </Button>
-            <Button size="small" color="inherit" disabled={saving} onClick={() => setDraft(null)}>
-              Cancel
-            </Button>
-          </Box>
-        )}
+        <Box sx={{ display: "flex", gap: 1, mt: 1 }}>
+          <Button variant="contained" size="small" loading={saving} onClick={save}>
+            Save
+          </Button>
+          <Button size="small" color="inherit" disabled={saving} onClick={() => setDraft(null)}>
+            Cancel
+          </Button>
+        </Box>
       </Box>
     );
   }

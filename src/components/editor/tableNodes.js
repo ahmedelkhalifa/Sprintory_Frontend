@@ -9,8 +9,14 @@ const cell = (name, tag, role) => Node.create({
   isolating: true,
   tableRole: role,
   addAttributes() {
-    // ProseMirror tables expects these defaults even for unmerged, fixed-width cells.
-    return { colspan: { default: 1, rendered: false }, rowspan: { default: 1, rendered: false }, colwidth: { default: null, rendered: false } };
+    // ProseMirror tables expects these defaults even for unmerged, fixed-width cells. A pasted table (Word, Excel, a
+    // web page) can carry colspan / rowspan, which the backend refuses: read them as 1, so a merged cell becomes a
+    // plain one and the table plugin pads short rows back into a rectangle
+    return {
+      colspan: { default: 1, rendered: false, parseHTML: () => 1 },
+      rowspan: { default: 1, rendered: false, parseHTML: () => 1 },
+      colwidth: { default: null, rendered: false },
+    };
   },
   parseHTML() { return [{ tag }]; },
   renderHTML() { return [tag, 0]; },

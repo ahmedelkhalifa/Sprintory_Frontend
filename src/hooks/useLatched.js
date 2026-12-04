@@ -5,12 +5,14 @@ import { DIALOG_EXIT_MS } from "../theme/motion";
 // (`{dialog?.type === "edit" && <EditDialog open={...} />}`) stays mounted long enough to play its close.
 // Render from the returned value; pass `open` from the live one.
 export const useLatched = (value, ms = DIALOG_EXIT_MS + 40) => {
-  const [kept, setKept] = useState(value);
-  const [seen, setSeen] = useState(value);
+  // every write is wrapped in a function, so a value that is itself a function (e.g. an action waiting for a
+  // confirmation) is stored, not called by React as an initializer or updater
+  const [kept, setKept] = useState(() => value);
+  const [seen, setSeen] = useState(() => value);
   // a new value: remember it (React's "adjust state while rendering" pattern, no extra commit)
   if (value !== seen) {
-    setSeen(value);
-    if (value != null) setKept(value);
+    setSeen(() => value);
+    if (value != null) setKept(() => value);
   }
   useEffect(() => {
     if (value != null) return undefined;

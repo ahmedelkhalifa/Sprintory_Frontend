@@ -5,12 +5,15 @@ import { formatEstimate } from "./task.js";
 
 // the answer the Scrum Master gives when completing a sprint (sprints-docs §2, `goalAchieved`)
 export const GOAL_ACHIEVED = [
-  { value: "YES", label: "Yes" },
-  { value: "PARTIALLY", label: "Partially" },
-  { value: "NO", label: "No" },
+  { value: "YES", label: "Yes", tone: "success.main" },
+  { value: "PARTIALLY", label: "Partially", tone: "warning.main" },
+  { value: "NO", label: "No", tone: "error.main" },
 ];
 
 export const goalAchievedLabel = (value) => GOAL_ACHIEVED.find((answer) => answer.value === value)?.label ?? "";
+
+// the answer's color; gray when there's none (a cancel, an imported sprint)
+export const goalAchievedTone = (value) => GOAL_ACHIEVED.find((answer) => answer.value === value)?.tone ?? "text.secondary";
 
 // closed (COMPLETED) or cancelled: read-only from then on, and no longer in GET /projects/{id}/sprints
 export const isSprintEnded = (sprint) => sprint?.status === "COMPLETED" || sprint?.status === "CANCELLED";
