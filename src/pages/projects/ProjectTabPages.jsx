@@ -27,6 +27,7 @@ import { useProjectPage } from "../../hooks/useProjectPage";
 import { LOADING_DELAY_SX, reveal, revealChildren } from "../../theme/motion";
 import MilestonePage from "../../components/milestones/MilestonePage";
 import ProjectMilestonesSection from "../../components/milestones/ProjectMilestonesSection";
+import AllocationsPage from "../../components/allocations/AllocationsPage";
 
 // The project page's tabs, one route each (see App.jsx), rendered inside ProjectPage's layout.
 // Only the tab's own content mounts and unmounts when the tab changes; what they share comes from useProjectPage().
@@ -299,4 +300,12 @@ export const ProjectMilestonePage = () => {
           onBack={() => page.goToTab("overview")}
       />
   );
+};
+
+// .../allocations (PMP-52): the Allocations page, opened from the Overview's Team capacity card; not a tab
+export const ProjectAllocationsPage = () => {
+  const { workspace } = useWorkspaceAccess();
+  const { project } = useProjectAccess();
+  const page = useProjectPage();
+  return <AllocationsPage key={project.id} workspace={workspace} project={project} onBack={() => page.goToTab("overview")} />;
 };

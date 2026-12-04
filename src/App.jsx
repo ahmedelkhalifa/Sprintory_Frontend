@@ -22,6 +22,7 @@ import {
   ProjectBoardPage,
   ProjectComingSoonPage,
   ProjectMilestonePage,
+  ProjectAllocationsPage,
   ProjectOverviewPage,
   ProjectReportsPage,
   ProjectRetroPage,
@@ -94,6 +95,7 @@ const App = () => {
                     <Route path="files" element={<ProjectComingSoonPage tab="files" />} />
                     <Route path="settings/:section?" element={<ProjectSettingsPage />} />
                     <Route path="milestones/:milestoneId" element={<ProjectMilestonePage />} />
+                    <Route path="allocations" element={<ProjectAllocationsPage />} />
                     {/* anything else: ProjectPage redirects to Overview */}
                     <Route path="*" element={null} />
                   </Route>
