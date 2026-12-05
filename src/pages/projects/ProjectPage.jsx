@@ -15,6 +15,9 @@ import ProjectSettingsMenu from "../../components/projects/overview/ProjectSetti
 import ProjectTabs from "../../components/projects/overview/ProjectTabs";
 import { projectActionsFor } from "../../components/projects/projectActions";
 import { tabsFor } from "../../components/projects/overview/tabList";
+
+// pages opened from the Overview that aren't tabs of their own (a milestone, the allocations): Overview stays selected
+const OVERVIEW_PAGES = ["milestones", "allocations"];
 import { canOpenProjectChat } from "../../utils/chat";
 import { listProjectMembers } from "../../api/projectsApi";
 import { useAsync } from "../../hooks/useAsync";
@@ -115,7 +118,7 @@ const ProjectPage = () => {
   // the members used to be their own tab: old links land on Settings → People and access
   if (tab === "members") return <Navigate to={settingsPath("people")} replace />;
   // an unknown tab, or Backlog / Sprints in a Kanban project: Overview instead
-  if (tab !== "milestones" && !tabs.some((t) => t.id === tab)) return <Navigate to={tabPath("overview")} replace />;
+  if (!OVERVIEW_PAGES.includes(tab) && !tabs.some((t) => t.id === tab)) return <Navigate to={tabPath("overview")} replace />;
 
   const page = {
     preview: previewState.data,
@@ -167,7 +170,7 @@ const ProjectPage = () => {
         </Alert>
       )}
 
-      <ProjectTabs value={tab === "milestones" ? "overview" : tab} tabs={tabs} pathFor={tabPath} />
+      <ProjectTabs value={OVERVIEW_PAGES.includes(tab) ? "overview" : tab} tabs={tabs} pathFor={tabPath} />
 
       {/* a new tab follows the underline: it comes in from the side the underline went to (keyed on the tab, so
           Settings sections and a sprint's page don't move) */}

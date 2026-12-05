@@ -17,6 +17,10 @@ const PROJECT_TAB_BY_TYPE = {
   SPRINT_OVERDUE: "board",
   SPRINT_COMPLETED: "sprints",
   SPRINT_CANCELLED: "sprints",
+  // an allocation of the project (PMP-52) opens the Allocations page; one of a task (kind TASK) opens the task
+  ALLOCATION_ADDED: "allocations",
+  ALLOCATION_CHANGED: "allocations",
+  ALLOCATION_REMOVED: "allocations",
 };
 
 const KINDS = ["TASK", "SPRINT", "PROJECT"];

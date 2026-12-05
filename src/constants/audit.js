@@ -32,6 +32,9 @@ export const AUDIT_ACTIONS = {
   MILESTONE_UPDATED: { area: "PROJECT", label: "Milestone updated" },
   MILESTONE_DELETED: { area: "PROJECT", label: "Milestone deleted" },
   MILESTONE_RESTORED: { area: "PROJECT", label: "Milestone restored" },
+  ALLOCATION_CREATED: { area: "PROJECT", label: "Allocation created" },
+  ALLOCATION_UPDATED: { area: "PROJECT", label: "Allocation updated" },
+  ALLOCATION_DELETED: { area: "PROJECT", label: "Allocation deleted" },
   TASK_DELETED: { area: "TASK", label: "Task deleted" },
   TASK_RESTORED: { area: "TASK", label: "Task restored" },
   PASSWORD_RESET: { area: "SECURITY", label: "Password reset" },
@@ -58,6 +61,12 @@ export const AUDIT_FIELD_LABELS = {
   team: "Team",
   viaTeam: "Via team",
   failedAttempts: "Failed attempts",
+  // allocations (PMP-52)
+  percent: "Percent",
+  startDate: "Start date",
+  endDate: "End date",
+  note: "Note",
+  task: "Task",
 };
 
 // the backend never stores secrets, so none can come back; a change of a field that looks like one is dropped

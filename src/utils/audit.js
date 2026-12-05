@@ -127,6 +127,7 @@ const VALUE_FORMATS = {
   role: (value) => ROLE_LABEL[value] ?? value,
   roles: (value) => value.split(", ").map((role) => projectRoleLabel(role)).join(", "),
   template: (value) => TEMPLATES[value]?.label ?? value,
+  percent: (value) => (/^\d+$/.test(value) ? `${value}%` : value),
 };
 
 const formatValue = (field, value) => {
@@ -191,6 +192,12 @@ const SENTENCES = {
   MILESTONE_UPDATED: ({ actor, target, project }) => `${actor} updated the milestone "${target}" in "${project}"`,
   MILESTONE_DELETED: ({ actor, target, project }) => `${actor} deleted the milestone "${target}" in "${project}"`,
   MILESTONE_RESTORED: ({ actor, target, project }) => `${actor} restored the milestone "${target}" in "${project}"`,
+  // the target is the allocated person (PMP-52)
+  ALLOCATION_CREATED: ({ actor, target, project, c }) =>
+    `${actor} allocated ${target}${c.percent?.newText ? ` ${c.percent.newText}` : ""} to ${c.task?.newText ? `${c.task.newText} in ` : ""}"${project}"`,
+  ALLOCATION_UPDATED: ({ actor, target, project }) => `${actor} changed ${target}'s allocation in "${project}"`,
+  ALLOCATION_DELETED: ({ actor, target, project, c }) =>
+    `${actor} removed ${target}'s allocation${c.percent?.oldText ? ` of ${c.percent.oldText}` : ""} in "${project}"`,
   PROJECT_SETTINGS_CHANGED: ({ actor, project }) => `${actor} changed the settings of "${project}"`,
   PROJECT_MEMBER_ADDED: ({ actor, target, project, c }) =>
     `${actor} added ${target} to "${project}"${c.viaTeam?.newText ? ` (via team "${c.viaTeam.newText}")` : ""}`,
