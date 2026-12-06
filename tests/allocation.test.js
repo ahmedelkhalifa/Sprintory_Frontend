@@ -1,7 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  ALLOCATION_STATUS,
+  allocationCountText,
   allocationDate,
+  allocationEndText,
+  allocationStatus,
   allocationFormValues,
   allocationLabel,
   allocationLoadLine,
@@ -13,7 +17,7 @@ import {
   allocationWarningText,
   allocationsPath,
   canSeeAllocations,
-  currentAllocationText,
+  currentPercentTone,
   deleteAllocationQuestion,
   isPastAllocation,
   parsePercent,
@@ -70,9 +74,7 @@ test("periods: same year, across years, one day and until further notice", () =>
   assert.equal(allocationLabel(allocation()), "60% · 5 Jan – 30 Jan 2027");
 });
 
-test("a person's current allocation, past ones and the delete question", () => {
-  assert.equal(currentAllocationText({ current: allocation() }), "60% · 5 Jan – 30 Jan 2027");
-  assert.equal(currentAllocationText({ current: null }), "Not allocated now");
+test("past allocations and the delete question", () => {
   assert.equal(isPastAllocation(allocation({ endDate: "2026-12-01" }), "2026-12-04"), true);
   assert.equal(isPastAllocation(allocation({ endDate: "2026-12-04" }), "2026-12-04"), false);
   assert.equal(isPastAllocation(allocation({ endDate: null }), "2030-01-01"), false);
@@ -81,6 +83,38 @@ test("a person's current allocation, past ones and the delete question", () => {
     deleteAllocationQuestion(allocation({ percent: 25, task: { id: 230, key: "MOB-42", title: "Fix login" } })),
     "Remove Damir Gabaidullin's allocation of 25% on MOB-42 (5 Jan – 30 Jan 2027)?",
   );
+});
+
+test("allocationStatus: planned before its start, ended after its end, otherwise active", () => {
+  const today = "2027-01-10";
+  assert.equal(allocationStatus(allocation({ startDate: "2027-01-11" }), today), "PLANNED");
+  assert.equal(allocationStatus(allocation({ startDate: "2027-01-01", endDate: "2027-01-09" }), today), "ENDED");
+  // both ends count as running
+  assert.equal(allocationStatus(allocation({ startDate: "2027-01-10", endDate: "2027-01-30" }), today), "ACTIVE");
+  assert.equal(allocationStatus(allocation({ startDate: "2027-01-01", endDate: "2027-01-10" }), today), "ACTIVE");
+  assert.equal(allocationStatus(allocation({ startDate: "2027-01-01", endDate: null }), today), "ACTIVE");
+  assert.equal(ALLOCATION_STATUS.ACTIVE.label, "Active");
+  assert.equal(ALLOCATION_STATUS.ACTIVE.tone, "success.main");
+});
+
+test("allocationEndText: the end date, or Ongoing", () => {
+  assert.equal(allocationEndText(allocation()), "30 Jan 2027");
+  assert.equal(allocationEndText(allocation({ endDate: null })), "Ongoing");
+});
+
+test("allocationCountText: how many allocations a person has", () => {
+  assert.equal(allocationCountText(0), "No allocations yet");
+  assert.equal(allocationCountText(1), "1 allocation period");
+  assert.equal(allocationCountText(3), "3 allocation periods");
+});
+
+test("currentPercentTone: none at 0, green up to 80%, amber from 81%", () => {
+  assert.equal(currentPercentTone(0), null);
+  assert.equal(currentPercentTone(undefined), null);
+  assert.equal(currentPercentTone(60), "success.main");
+  assert.equal(currentPercentTone(80), "success.main");
+  assert.equal(currentPercentTone(81), "warning.main");
+  assert.equal(currentPercentTone(100), "warning.main");
 });
 
 test("?user= shows only that person", () => {

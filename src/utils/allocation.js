@@ -63,12 +63,39 @@ export const allocationPeriod = ({ startDate, endDate } = {}) => {
 export const allocationLabel = (allocation) =>
   allocation ? `${allocation.percent}% · ${allocationPeriod(allocation)}` : "";
 
-// a person's row on the page: their project allocation running today, or "Not allocated now"
-export const currentAllocationText = (person) =>
-  person?.current ? allocationLabel(person.current) : "Not allocated now";
-
 // over before `today` (the server's date from the list): shown greyed out
 export const isPastAllocation = (allocation, today) => Boolean(allocation?.endDate && today && allocation.endDate < today);
+
+// ---- the Allocations page's person cards ----
+
+// an allocation's state against the server's `today`, in the app's state colors (an active sprint is green too)
+export const ALLOCATION_STATUS = {
+  ACTIVE: { label: "Active", tone: "success.main" },
+  PLANNED: { label: "Planned", tone: "text.secondary" },
+  ENDED: { label: "Ended", tone: "text.disabled" },
+};
+
+// "PLANNED" before its start, "ENDED" after its end (as isPastAllocation), otherwise "ACTIVE"
+export const allocationStatus = (allocation, today) => {
+  if (today && allocation?.startDate > today) return "PLANNED";
+  if (isPastAllocation(allocation, today)) return "ENDED";
+  return "ACTIVE";
+};
+
+// the End column: "30 Jan 2027", or "Ongoing" without an end date
+export const allocationEndText = (allocation) => (allocation?.endDate ? allocationDate(allocation.endDate) : "Ongoing");
+
+// under the name: how many allocations (project and task ones) the person has here
+export const allocationCountText = (count) => {
+  if (!count) return "No allocations yet";
+  return `${count} allocation ${count === 1 ? "period" : "periods"}`;
+};
+
+// the "Total allocation" bar's color: none at 0, green up to 80%, amber from 81% (the workload's "Near full")
+export const currentPercentTone = (percent) => {
+  if (!percent) return null;
+  return percent > 80 ? "warning.main" : "success.main";
+};
 
 // the delete question (§7.2): "Remove Damir Gabaidullin's allocation of 60% (5 Jan – 30 Jan 2027)?"
 export const deleteAllocationQuestion = (allocation) => {
