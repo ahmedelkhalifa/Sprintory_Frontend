@@ -65,11 +65,12 @@ export const workloadRangeLabel = (data) => (data?.from ? allocationPeriod({ sta
 
 // ---- levels (the server sends them; the same four on the table and the card) ----
 
+// `tone` colors the number, `bar` the bars and dots (none at 0, green up to 80%)
 export const WORKLOAD_LEVELS = {
-  NOT_ALLOCATED: { label: "Not allocated", tone: "text.disabled" },
-  NORMAL: { label: "", tone: "text.primary" },
-  NEAR_FULL: { label: "Near full", tone: "warning.main" },
-  OVERALLOCATED: { label: "Overallocated", tone: "error.main" },
+  NOT_ALLOCATED: { label: "Not allocated", tone: "text.disabled", bar: null },
+  NORMAL: { label: "", tone: "text.primary", bar: "success.main" },
+  NEAR_FULL: { label: "Near full", tone: "warning.main", bar: "warning.main" },
+  OVERALLOCATED: { label: "Overallocated", tone: "error.main", bar: "error.main" },
 };
 
 export const workloadLevel = (level) => WORKLOAD_LEVELS[level] ?? WORKLOAD_LEVELS.NORMAL;
@@ -94,6 +95,46 @@ export const workloadColumnLabel = (bucket, granularity) =>
 
 // the column holding the server's today
 export const isCurrentBucket = (bucket, today) => Boolean(today && bucket.start <= today && today <= bucket.end);
+
+// a Saturday or Sunday (daily columns are shaded)
+export const isWeekend = (iso) => [0, 6].includes(asDate(iso).getUTCDay());
+
+// the person's highest bucket in the range shown (the first one on a tie), or null without buckets: "Peak 90%".
+// Only picks among the server's totals, never adds anything up
+export const personPeak = (buckets = []) =>
+  buckets.reduce((peak, bucket) => (!peak || bucket.total > peak.total ? bucket : peak), null);
+
+// the row as runs of columns: buckets in a row that are near full or overallocated with the very same numbers become
+// one run (drawn as one bar across them); every other bucket is a run of one. { index, count, bucket, start, end }
+export const workloadRuns = (buckets = []) => {
+  const same = (a, b) =>
+    isWorkloadAlert(a.level) &&
+    a.level === b.level &&
+    a.total === b.total &&
+    a.thisProject === b.thisProject &&
+    a.otherProjects === b.otherProjects;
+  const runs = [];
+  buckets.forEach((bucket, index) => {
+    const run = runs[runs.length - 1];
+    if (run && same(run.bucket, bucket)) {
+      run.count += 1;
+      run.end = bucket.end;
+    } else {
+      runs.push({ index, count: 1, bucket, start: bucket.start, end: bucket.end });
+    }
+  });
+  return runs;
+};
+
+// a run's tooltip: one bucket as bucketTooltipLines; several: the whole period, the level and the (shared) split
+export const runTooltipLines = (run, granularity) => {
+  if (run.count === 1) return bucketTooltipLines(run.bucket, granularity);
+  return [
+    allocationPeriod({ startDate: run.start, endDate: run.end }),
+    workloadLevel(run.bucket.level).label,
+    workloadSplit(run.bucket),
+  ].filter(Boolean);
+};
 
 // dates in a row become one stretch: ["2027-01-21", "2027-01-22", "2027-01-24"] → "21 Jan – 22 Jan, 24 Jan"
 export const dayList = (dates = []) => {

@@ -83,10 +83,13 @@ include it). `canManage` (rebalancing links) is `ALLOCATION_MANAGE` and a writab
   table stays, dimmed, until the new one arrives. Loads again on `ALLOCATIONS_CHANGED` for this project and when the
   window regains focus; nothing is cached.
 - **Table** ([WorkloadTable](../src/components/workload/WorkloadTable.jsx)), one for both modes: a sticky name column
-  with the open tasks, a column per bucket (the current week or today shaded), scrolls sideways. A cell
-  ([WorkloadValue](../src/components/workload/WorkloadValue.jsx)) is the total in its level's look; the tooltip has the
-  period, the level, "This project 60% + other projects 50% = 110%" and, weekly, the busiest day or the tied days
-  (`bucketTooltipLines`).
+  with "● Peak 90%" (`personPeak`, the highest server total shown) and the open tasks, a column per bucket (today's or
+  this week's blue with a "Today" / "This week" pill, weekend days grey), scrolls sideways. A cell is the total with a
+  thin bar in its level's color (green up to 80%, amber, red); nothing at 0%. Days in a row with the very same
+  near-full or overallocated numbers are one tinted bar across their columns ("90% Near full", `workloadRuns`); a
+  person with nothing in the period gets one "Not allocated in this period" line. The tooltip has the period, the
+  level, "This project 60% + other projects 50% = 110%" and, weekly, the busiest day or the tied days
+  (`runTooltipLines` / `bucketTooltipLines`).
 - **Warnings** ([WorkloadWarnings](../src/components/workload/WorkloadWarnings.jsx)) above the table: "Name · Over
   100% from 21 Jan to 24 Jan 2027, at most 110%", five then Show all; nothing when there are none.
 - **Rebalancing**, only with `canManage`: a warning's Rebalance button and the names in the table open

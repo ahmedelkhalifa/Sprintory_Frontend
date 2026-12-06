@@ -7,6 +7,10 @@ import {
   dayList,
   isCurrentBucket,
   isFromWorkload,
+  isWeekend,
+  personPeak,
+  runTooltipLines,
+  workloadRuns,
   isWorkloadAlert,
   namedWarnings,
   openTasksText,
@@ -120,6 +124,52 @@ test("isCurrentBucket: the column holding today", () => {
   assert.equal(isCurrentBucket(week(), "2027-01-18"), true);
   assert.equal(isCurrentBucket(week(), "2027-01-25"), false);
   assert.equal(isCurrentBucket(week(), null), false);
+});
+
+test("isWeekend: Saturdays and Sundays", () => {
+  assert.equal(isWeekend("2027-01-23"), true);
+  assert.equal(isWeekend("2027-01-24"), true);
+  assert.equal(isWeekend("2027-01-25"), false);
+});
+
+test("personPeak: the highest bucket, the first on a tie", () => {
+  const a = day({ start: "2027-01-18", total: 60, level: "NORMAL" });
+  const b = day({ start: "2027-01-19", total: 120, level: "OVERALLOCATED" });
+  const c = day({ start: "2027-01-20", total: 120, level: "OVERALLOCATED" });
+  assert.equal(personPeak([a, b, c]), b);
+  assert.equal(personPeak([]), null);
+});
+
+test("workloadRuns: same near-full or overallocated days in a row become one run", () => {
+  const d = (start, total, level, thisProject = total, otherProjects = 0) =>
+    day({ start, end: start, total, level, thisProject, otherProjects, peakDates: [start] });
+  const runs = workloadRuns([
+    d("2027-01-18", 60, "NORMAL"),
+    d("2027-01-19", 60, "NORMAL"),
+    d("2027-01-20", 90, "NEAR_FULL"),
+    d("2027-01-21", 90, "NEAR_FULL"),
+    d("2027-01-22", 90, "NEAR_FULL", 40, 50),
+    d("2027-01-23", 120, "OVERALLOCATED"),
+    d("2027-01-24", 0, "NOT_ALLOCATED"),
+  ]);
+  // normal days stay apart; a different split starts a new run
+  assert.deepEqual(
+    runs.map(({ index, count, start, end }) => [index, count, start, end]),
+    [
+      [0, 1, "2027-01-18", "2027-01-18"],
+      [1, 1, "2027-01-19", "2027-01-19"],
+      [2, 2, "2027-01-20", "2027-01-21"],
+      [4, 1, "2027-01-22", "2027-01-22"],
+      [5, 1, "2027-01-23", "2027-01-23"],
+      [6, 1, "2027-01-24", "2027-01-24"],
+    ],
+  );
+  assert.deepEqual(runTooltipLines(runs[2], "day"), [
+    "20 Jan – 21 Jan 2027",
+    "Near full",
+    "This project 90% + other projects 0% = 90%",
+  ]);
+  assert.deepEqual(runTooltipLines(runs[0], "day"), ["Mon 18 Jan 2027", "This project 60% + other projects 0% = 60%"]);
 });
 
 test("dayList: days in a row become one stretch", () => {

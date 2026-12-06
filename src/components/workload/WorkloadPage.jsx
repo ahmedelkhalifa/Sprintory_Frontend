@@ -93,6 +93,7 @@ const LegendItem = ({ color, range, label }) => (
 const Legend = ({ granularity, own }) => (
   <Box>
     <Box sx={{ display: "flex", flexWrap: "wrap", columnGap: 3, rowGap: 0.5 }}>
+      <LegendItem color="success.main" range="Up to 80%" label="" />
       <LegendItem color="warning.main" range="81–100%" label="Near full" />
       <LegendItem color="error.main" range="Over 100%" label="Overallocated" />
     </Box>
