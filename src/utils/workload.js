@@ -126,13 +126,6 @@ export const bucketTooltipLines = (bucket, granularity) => {
   ].filter(Boolean);
 };
 
-// what a screen reader hears for a cell: "Damir Gabaidullin, 18 Jan – 24 Jan 2027: 110%, overallocated"
-export const bucketAriaLabel = (name, bucket, granularity) => {
-  const [period] = bucketTooltipLines(bucket, granularity);
-  const level = workloadLevel(bucket.level).label;
-  return `${name}, ${period}: ${bucket.total}%${level ? `, ${level.toLowerCase()}` : ""}`;
-};
-
 // "7 open tasks" (now, whatever the range: context only, §1)
 export const openTasksText = (count) => {
   if (!count) return "No open tasks";

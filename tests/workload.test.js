@@ -1,7 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  bucketAriaLabel,
   bucketTooltipLines,
   canSeeWorkload,
   dayList,
@@ -144,14 +143,6 @@ test("bucketTooltipLines: period, level, split and the weekly highest day", () =
     "18 Jan – 24 Jan 2027",
     "Not allocated",
   ]);
-});
-
-test("bucketAriaLabel: the name, the period, the total and the level", () => {
-  assert.equal(bucketAriaLabel("Damir Gabaidullin", week(), "week"), "Damir Gabaidullin, 18 Jan – 24 Jan 2027: 110%, overallocated");
-  assert.equal(
-    bucketAriaLabel("Damir Gabaidullin", day({ total: 50, level: "NORMAL" }), "day"),
-    "Damir Gabaidullin, Thu 21 Jan 2027: 50%",
-  );
 });
 
 test("openTasksText: the current count, as context", () => {
