@@ -40,6 +40,13 @@ export const getAllocationLoad = (projectId, params, signal) =>
 export const listTaskAllocations = (taskId, signal) =>
   api.get(`/tasks/${taskId}/allocations`, { signal }).then((res) => res.data);
 
-// the Overview's Team capacity card: { scope, canManage, weekStart, weekEnd, allocatedThisWeek, myAllocationThisWeek }
+// the Overview's Team capacity card: { scope, canManage, weekStart, weekEnd, allocatedThisWeek, myAllocationThisWeek },
+// plus PMP-53's { workloadScope, overallocatedCount, topLoadedThisWeek, myPeakNext8Weeks } (null without workload access)
 export const getTeamCapacitySummary = (projectId, signal) =>
   api.get(`/projects/${projectId}/team-capacity/summary`, { signal }).then((res) => res.data);
+
+// the Workload page (PMP-53, backend workload-docs.md): read-only, computed by the backend.
+// params: { granularity: "week" | "day", from?, to? } (workloadParams; both dates or neither)
+// → { scope, canManage, today, granularity, from, to, people: [{ userId, name, openTasks, buckets }], warnings }
+export const getWorkload = (projectId, params, signal) =>
+  api.get(`/projects/${projectId}/workload`, { params, signal }).then((res) => res.data);
