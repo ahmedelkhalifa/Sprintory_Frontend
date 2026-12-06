@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link as RouterLink, useSearchParams } from "react-router-dom";
+import { Link as RouterLink, useLocation, useSearchParams } from "react-router-dom";
 import { Alert, Box, Button, Collapse, IconButton, Link, Paper, Stack, Tooltip, Typography } from "@mui/material";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import AddIcon from "@mui/icons-material/Add";
@@ -23,6 +23,7 @@ import {
   currentAllocationText,
   visiblePeople,
 } from "../../utils/allocation";
+import { canSeeWorkload, isFromWorkload, workloadPath } from "../../utils/workload";
 
 const avatarUser = (user) => ({ userId: user.id, firstName: user.name, lastName: "" });
 
@@ -89,7 +90,10 @@ const PersonRow = ({ workspace, project, person, today, canManage, expanded, onT
 // opened from the Overview's Team capacity card. One row per member who can be allocated (`scope: "ALL"`), or only the
 // caller's own, read-only, as "My allocations" (`scope: "OWN"`). `?user=7` shows one person, expanded. Allocate,
 // Edit and Delete follow the response's `canManage` (ALLOCATION_MANAGE, a writable project and workspace).
+// Opened from the Workload page (rebalancing, PMP-53), it leads back there instead of to the Overview.
 const AllocationsPage = ({ workspace, project, onBack }) => {
+  const location = useLocation();
+  const fromWorkload = isFromWorkload(location.state);
   const [searchParams, setSearchParams] = useSearchParams();
   const onlyUser = allocationUserParam(searchParams.get("user"));
   const [expanded, setExpanded] = useState(() => new Set());
@@ -126,9 +130,22 @@ const AllocationsPage = ({ workspace, project, onBack }) => {
   return (
     <Stack spacing={2.5}>
       <Box>
-        <Button size="small" color="inherit" startIcon={<ArrowBackIcon />} onClick={onBack} sx={{ mb: 1 }}>
-          Back to Overview
-        </Button>
+        {fromWorkload ? (
+          <Button
+            size="small"
+            color="inherit"
+            startIcon={<ArrowBackIcon />}
+            component={RouterLink}
+            to={workloadPath(workspace, project)}
+            sx={{ mb: 1 }}
+          >
+            Back to Workload
+          </Button>
+        ) : (
+          <Button size="small" color="inherit" startIcon={<ArrowBackIcon />} onClick={onBack} sx={{ mb: 1 }}>
+            Back to Overview
+          </Button>
+        )}
         <Box sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 1.5 }}>
           <Box sx={{ flex: 1, minWidth: 220 }}>
             <Typography variant="h5" component="h1" sx={{ fontWeight: 700 }}>
@@ -140,14 +157,21 @@ const AllocationsPage = ({ workspace, project, onBack }) => {
                 : "The planned share of each person's full time in this project, and for its tasks."}
             </Typography>
           </Box>
-          {/* the workload views are PMP-53; the link is here so the page doesn't change when they arrive */}
-          <Tooltip title="The workload views are coming soon">
-            <span>
-              <Button variant="outlined" startIcon={<InsightsOutlinedIcon />} disabled>
-                Workload
-              </Button>
-            </span>
-          </Tooltip>
+          {/* workload is stricter than allocations (PMP-53): a workspace admin outside the project can manage
+              allocations here but can't see workload */}
+          {canSeeWorkload(project) ? (
+            <Button variant="outlined" startIcon={<InsightsOutlinedIcon />} component={RouterLink} to={workloadPath(workspace, project)}>
+              Workload
+            </Button>
+          ) : (
+            <Tooltip title="Workload is for the project's members only">
+              <span>
+                <Button variant="outlined" startIcon={<InsightsOutlinedIcon />} disabled>
+                  Workload
+                </Button>
+              </span>
+            </Tooltip>
+          )}
           {canManage && (
             <Button variant="contained" startIcon={<AddIcon />} onClick={() => actions.allocate()} disabled={people.length === 0}>
               Allocate
@@ -169,7 +193,8 @@ const AllocationsPage = ({ workspace, project, onBack }) => {
             to={allocationsPath(workspace, project)}
             onClick={(event) => {
               event.preventDefault();
-              setSearchParams({});
+              // keep the router state, so Back to Workload stays
+              setSearchParams({}, { state: location.state });
             }}
           >
             Show everyone

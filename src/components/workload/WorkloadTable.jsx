@@ -93,9 +93,9 @@ const ColumnHeading = ({ bucket, granularity, current }) => {
 
 // The Workload table (PMP-53 §4): one component for Weekly and Daily. A row per person the caller may see (the
 // backend's order: the most loaded first), a fixed name column with the current open tasks, one cell per week or
-// day. Every number and level comes from the server; nothing is added up here. `personPath(person)`, when given,
-// makes the name a link (to the person's allocations, for rebalancing).
-const WorkloadTable = ({ data, personPath }) => {
+// day. Every number and level comes from the server; nothing is added up here. `personPath(userId)`, when given,
+// makes the name a link (to the person's allocations, for rebalancing) carrying `linkState`.
+const WorkloadTable = ({ data, personPath, linkState }) => {
   const { people, granularity, today } = data;
   // every person has the same complete list of buckets, so the first one's give the columns
   const columns = people[0]?.buckets ?? [];
@@ -126,7 +126,14 @@ const WorkloadTable = ({ data, personPath }) => {
                   <UserAvatar user={avatarUser(person)} size={28} />
                   <Box sx={{ minWidth: 0 }}>
                     {personPath ? (
-                      <Link component={RouterLink} to={personPath(person)} underline="hover" sx={{ fontWeight: 600, display: "block" }} noWrap>
+                      <Link
+                        component={RouterLink}
+                        to={personPath(person.userId)}
+                        state={linkState}
+                        underline="hover"
+                        sx={{ fontWeight: 600, display: "block" }}
+                        noWrap
+                      >
                         {person.name}
                       </Link>
                     ) : (

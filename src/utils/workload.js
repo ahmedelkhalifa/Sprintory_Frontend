@@ -28,6 +28,14 @@ export const canSeeWorkload = (project) => can(project, PERMISSIONS.ALLOCATION_V
 // the Workload page (not a tab): …/projects/15/workload
 export const workloadPath = (workspace, project) => `${projectPath(workspace, project)}/workload`;
 
+// a link from the Workload page to someone's allocations (rebalancing) carries this router state, so the
+// Allocations page offers "Back to Workload" instead of "Back to Overview"
+export const FROM_WORKLOAD = { from: "workload" };
+export const isFromWorkload = (state) => state?.from === FROM_WORKLOAD.from;
+
+// how many warnings the list shows before "Show all"
+export const WORKLOAD_WARNINGS_SHOWN = 5;
+
 // the query: no dates means the server's default range starting today (also what Today does)
 export const workloadParams = (granularity, range = null) => ({
   granularity,

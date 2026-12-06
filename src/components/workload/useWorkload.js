@@ -77,7 +77,7 @@ export const useWorkload = (projectId) => {
     changeGranularity,
     canMove: Boolean(current),
     move: (direction) => current && setRange(shiftWorkloadRange(current, direction)),
-    showToday: () => setRange(null),
-    atToday: range === null,
+    // back to the server's default range; already there, it loads the latest numbers instead
+    showToday: () => (range === null ? reload() : setRange(null)),
   };
 };

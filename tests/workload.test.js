@@ -1,10 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  FROM_WORKLOAD,
   bucketTooltipLines,
   canSeeWorkload,
   dayList,
   isCurrentBucket,
+  isFromWorkload,
   isWorkloadAlert,
   namedWarnings,
   openTasksText,
@@ -44,6 +46,12 @@ test("canSeeWorkload: members whose role holds ALLOCATION_VIEW_OWN only", () => 
 
 test("workloadPath: the page beside the allocations", () => {
   assert.equal(workloadPath({ slug: "acme" }, { id: 15 }), "/workspaces/acme/projects/15/workload");
+});
+
+test("isFromWorkload: the router state a rebalancing link carries", () => {
+  assert.equal(isFromWorkload(FROM_WORKLOAD), true);
+  assert.equal(isFromWorkload({ from: "overview" }), false);
+  assert.equal(isFromWorkload(null), false);
 });
 
 test("workloadGranularityOf: a saved value we know, else Weekly", () => {

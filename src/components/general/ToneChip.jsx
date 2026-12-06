@@ -9,11 +9,13 @@ const paletteColor = (theme, path) => path.split(".").reduce((value, key) => val
 //   a label or a template;
 // - `tag`: the state of a thing (a sprint, project, milestone, retro, ...): "Active" in sentence case, in the color,
 //   inside a hairline border, with no tint, so it reads as a label next to a name rather than a sticker.
-const ToneChip = ({ label, tone = "text.secondary", tag = false }) => {
+// An optional `icon` (e.g. a lock for "Read-only") sits before the label in the same color.
+const ToneChip = ({ label, tone = "text.secondary", tag = false, icon }) => {
   return (
     <Chip
       size="small"
       label={label}
+      icon={icon}
       sx={(theme) =>
         tag
           ? {
@@ -26,6 +28,7 @@ const ToneChip = ({ label, tone = "text.secondary", tag = false }) => {
               border: 1,
               borderColor: "divider",
               "& .MuiChip-label": { px: 0.75 },
+              "& .MuiChip-icon": { color: "inherit", fontSize: 14, ml: 0.75, mr: -0.5 },
             }
           : {
               height: 20,
