@@ -1,9 +1,8 @@
 import { Link as RouterLink } from "react-router-dom";
 import { Box, Link, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tooltip, Typography } from "@mui/material";
 import { alpha } from "@mui/material/styles";
-import ErrorOutlineIcon from "@mui/icons-material/ErrorOutline";
-import WarningAmberIcon from "@mui/icons-material/WarningAmber";
 import UserAvatar from "../general/UserAvatar";
+import WorkloadLevelIcon from "./WorkloadLevelIcon";
 import {
   bucketTooltipLines,
   isCurrentBucket,
@@ -39,7 +38,6 @@ const avatarUser = (person) => ({ userId: person.userId, firstName: person.name,
 const WorkloadCell = ({ bucket, granularity, current }) => {
   const level = workloadLevel(bucket.level);
   const alert = isWorkloadAlert(bucket.level);
-  const Icon = bucket.level === "OVERALLOCATED" ? ErrorOutlineIcon : WarningAmberIcon;
   const lines = bucketTooltipLines(bucket, granularity);
 
   return (
@@ -65,7 +63,7 @@ const WorkloadCell = ({ bucket, granularity, current }) => {
             ...(alert && { bgcolor: alpha(paletteColor(theme, level.tone), 0.12) }),
           })}
         >
-          {alert && <Icon sx={{ fontSize: 15 }} aria-hidden />}
+          <WorkloadLevelIcon level={bucket.level} />
           {bucket.total}%
           {level.label && <Box component="span" sx={HIDDEN_SX}>{`, ${level.label}`}</Box>}
         </Box>

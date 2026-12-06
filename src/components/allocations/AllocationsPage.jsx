@@ -9,6 +9,7 @@ import InsightsOutlinedIcon from "@mui/icons-material/InsightsOutlined";
 import LoadState from "../general/LoadState";
 import UserAvatar from "../general/UserAvatar";
 import AllocationItem from "./AllocationItem";
+import PageMessage from "./PageMessage";
 import { useAllocationActions } from "./useAllocationActions";
 import { listAllocations } from "../../api/allocationsApi";
 import { useAsync } from "../../hooks/useAsync";
@@ -24,21 +25,6 @@ import {
 } from "../../utils/allocation";
 
 const avatarUser = (user) => ({ userId: user.id, firstName: user.name, lastName: "" });
-
-// a message in place of the page (not found, no access), with the way back
-const PageMessage = ({ title, text, onBack }) => (
-  <Paper elevation={0} sx={{ p: 4, textAlign: "center", border: 1, borderColor: "divider", borderRadius: 2 }}>
-    <Typography variant="h6" sx={{ mb: 1 }}>
-      {title}
-    </Typography>
-    <Typography variant="body2" color="text.secondary" sx={{ mb: 2.5 }}>
-      {text}
-    </Typography>
-    <Button variant="outlined" startIcon={<ArrowBackIcon />} onClick={onBack}>
-      Back to Overview
-    </Button>
-  </Paper>
-);
 
 // One person: their current project allocation, and when expanded every allocation of theirs here over time
 const PersonRow = ({ workspace, project, person, today, canManage, expanded, onToggle, actions }) => {

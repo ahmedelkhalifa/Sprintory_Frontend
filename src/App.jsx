@@ -30,6 +30,7 @@ import {
   ProjectSprintsPage,
   ProjectSprintSummaryPage,
   ProjectTimelinePage,
+  ProjectWorkloadPage,
 } from "./pages/projects/ProjectTabPages";
 import ProjectsRedirect from "./pages/projects/ProjectsRedirect";
 import HomeRedirect from "./pages/home/HomeRedirect";
@@ -96,6 +97,7 @@ const App = () => {
                     <Route path="settings/:section?" element={<ProjectSettingsPage />} />
                     <Route path="milestones/:milestoneId" element={<ProjectMilestonePage />} />
                     <Route path="allocations" element={<ProjectAllocationsPage />} />
+                    <Route path="workload" element={<ProjectWorkloadPage />} />
                     {/* anything else: ProjectPage redirects to Overview */}
                     <Route path="*" element={null} />
                   </Route>

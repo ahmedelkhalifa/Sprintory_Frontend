@@ -16,8 +16,9 @@ import ProjectTabs from "../../components/projects/overview/ProjectTabs";
 import { projectActionsFor } from "../../components/projects/projectActions";
 import { tabsFor } from "../../components/projects/overview/tabList";
 
-// pages opened from the Overview that aren't tabs of their own (a milestone, the allocations): Overview stays selected
-const OVERVIEW_PAGES = ["milestones", "allocations"];
+// pages opened from the Overview that aren't tabs of their own (a milestone, the allocations, the workload): Overview
+// stays selected
+const OVERVIEW_PAGES = ["milestones", "allocations", "workload"];
 import { canOpenProjectChat } from "../../utils/chat";
 import { listProjectMembers } from "../../api/projectsApi";
 import { useAsync } from "../../hooks/useAsync";
