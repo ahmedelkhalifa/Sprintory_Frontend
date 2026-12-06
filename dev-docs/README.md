@@ -1,7 +1,7 @@
 # Backend contract summaries (frontend view)
 
 Short summaries of the backend API contracts, for whoever works on the frontend (people and Claude).
-**Source of truth:** `sprintory_backend/docs/*.md`. Each summary matches its backend doc as of its own date (workspaces, teams and roles as of 24 Oct; tasks, comments, mentions, history, board, chat and notifications as of 6 Nov; attachments as of 7 Nov; sprints and the project charter as of 9 Nov; retrospectives and their notifications as of 25 Nov; task dependencies as of 24 Nov; the timeline, task dates and milestones in the schedule as of 27 Nov; milestones, time logging and velocity as of 28 Nov; burndown as of 1 Dec; time reporting as of 2 Dec; allocations as of 4 Dec (contract before the code)). When a backend doc changes, update the matching file here in the same PR.
+**Source of truth:** `sprintory_backend/docs/*.md`. Each summary matches its backend doc as of its own date (workspaces, teams and roles as of 24 Oct; tasks, comments, mentions, history, board, chat and notifications as of 6 Nov; attachments as of 7 Nov; sprints and the project charter as of 9 Nov; retrospectives and their notifications as of 25 Nov; task dependencies as of 24 Nov; the timeline, task dates and milestones in the schedule as of 27 Nov; milestones, time logging and velocity as of 28 Nov; burndown as of 1 Dec; time reporting as of 2 Dec; allocations as of 4 Dec (contract before the code); workload as of 5 Dec). When a backend doc changes, update the matching file here in the same PR.
 
 | File | Covers | Backend doc |
 | --- | --- | --- |
@@ -19,7 +19,8 @@ Short summaries of the backend API contracts, for whoever works on the frontend 
 | [schedule.md](schedule.md) | the Timeline (Gantt) tab and task start / due dates: bars, arrows, milestones, conflicts, filters | `schedule-docs.md` |
 | [time-logging.md](time-logging.md) | logging work time on tasks and subtasks: own entries, totals, the daily 24h cap | `time-logging-docs.md` |
 | [time-reporting.md](time-reporting.md) | time reports: a task's "All entries" and the Reports → Time page (per person, by task / by day, filters, totals) for managers; "My time" for everyone else | `time-reporting-docs.md` |
-| [allocations.md](allocations.md) | allocations: planned share of full time per project and task, the Team capacity card, the Allocations page, the dialog's total and warnings (**backend not built yet**) | `allocations-docs.md` |
+| [allocations.md](allocations.md) | allocations: planned share of full time per project and task, the Team capacity card, the Allocations page, the dialog's total and warnings | `allocations-docs.md` |
+| [workload.md](workload.md) | workload: each person's total share per week or day across active projects, overallocation warnings, rebalancing links, the Team capacity card's workload part | `workload-docs.md` |
 | [jira-import.md](jira-import.md) | one-time Jira CSV migration, preview, mapping, permissions and rollout | `jira-import-docs.md` |
 | [attachments.md](attachments.md) | files on tasks and subtasks: upload, preview, download, delete (**backend not built yet**) | `attachments-docs.md` |
 | [charter.md](charter.md) | the project charter: goals, scope, stakeholders, history (Charter tab) | `project-charter-docs.md` |
@@ -96,4 +97,5 @@ Where the frontend is behind these contracts. Fix them, then update this table.
 | The task page can't tell a completed project (no project status yet, PMP-63): its date fields stay open and the backend's `409` explains the refusal | [schedule.md](schedule.md) | [TaskDateFields](../src/components/tasks/TaskDateFields.jsx) |
 | Time logging: the backlog row's Log time can't tell a completed project (no project status yet, PMP-63), so its window shows the backend's `409` | [time-logging.md](time-logging.md) | [src/components/timelog/](../src/components/timelog/) |
 | Time reports (PMP-50): the "under 2 seconds with 5,000 entries" criterion still has to be measured on the integrated page | [time-reporting.md](time-reporting.md) | [TimeView](../src/components/reports/TimeView.jsx), [TaskAllEntries](../src/components/timelog/TaskAllEntries.jsx) |
+| Workload (PMP-53): the page timings (30 members, 8 weeks under 2 s, 62 days under 3 s) still have to be measured with the real backend | [workload.md](workload.md) | [src/components/workload/](../src/components/workload/) |
 | No UI for removing a workspace member or leaving a workspace (changing the workspace role is done: the Members page) | [roles.md](roles.md#endpoints) | `workspacesApi.js`, [WorkspaceMembersPage](../src/pages/workspace/WorkspaceMembersPage.jsx) |
