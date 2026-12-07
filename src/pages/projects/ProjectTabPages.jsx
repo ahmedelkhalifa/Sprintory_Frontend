@@ -29,6 +29,7 @@ import MilestonePage from "../../components/milestones/MilestonePage";
 import ProjectMilestonesSection from "../../components/milestones/ProjectMilestonesSection";
 import AllocationsPage from "../../components/allocations/AllocationsPage";
 import TeamCapacityCard from "../../components/allocations/TeamCapacityCard";
+import WorkloadPage from "../../components/workload/WorkloadPage";
 import { canSeeAllocations } from "../../utils/allocation";
 
 // The project page's tabs, one route each (see App.jsx), rendered inside ProjectPage's layout.
@@ -312,4 +313,12 @@ export const ProjectAllocationsPage = () => {
   const { project } = useProjectAccess();
   const page = useProjectPage();
   return <AllocationsPage key={project.id} workspace={workspace} project={project} onBack={() => page.goToTab("overview")} />;
+};
+
+// .../workload (PMP-53): the Workload page, beside the Allocations page; not a tab
+export const ProjectWorkloadPage = () => {
+  const { workspace } = useWorkspaceAccess();
+  const { project } = useProjectAccess();
+  const page = useProjectPage();
+  return <WorkloadPage key={project.id} workspace={workspace} project={project} onBack={() => page.goToTab("overview")} />;
 };

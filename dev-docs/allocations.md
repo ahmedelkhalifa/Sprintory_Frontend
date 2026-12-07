@@ -1,7 +1,7 @@
 # Allocations (R20, PMP-52)
 
-Summary of the backend's `docs/allocations-docs.md` (contract written before the code, 4 Dec 2026; backend branch
-`features/allocations-pmp-52`, **not built yet**), for the frontend. API in
+Summary of the backend's `docs/allocations-docs.md` (contract written before the code, 4 Dec 2026; merged into the
+backend's main with PR #40), for the frontend. API in
 [allocationsApi.js](../src/api/allocationsApi.js), pure helpers in [utils/allocation.js](../src/utils/allocation.js),
 screens in [src/components/allocations/](../src/components/allocations/).
 
@@ -17,7 +17,7 @@ plain-text note (at most 200 characters). It is not membership, the assignee, sp
 - **No overlaps** of the same kind and target (project allocations of a person in one project, or allocations of a
   person on one task). Touching periods (one ends on the 10th, the next starts on the 11th) are fine.
 - **Over 100% is allowed** across projects; nothing blocks saving. Workload views and overallocation warnings are
-  PMP-53.
+  PMP-53 ([workload.md](workload.md)).
 - Read-only in a `COMPLETED` / `ARCHIVED` project (`409 CONFLICT`) or an archived workspace (`409 WORKSPACE_ARCHIVED`).
 
 ## Permissions
@@ -41,7 +41,7 @@ responses' `scope` (`ALL` / `OWN`) and `canManage` (which also knows the read-on
 | 3.4 | DELETE | `/allocations/{allocationId}` | `204` (soft; again `404`; no restore) |
 | 3.5 | GET | `/projects/{projectId}/allocations/load?userId=&startDate=&endDate=&percent=&taskId=&excludeAllocationId=` | `{ peakDate, thisProject, otherProjects, total, warnings }` |
 | 3.6 | GET | `/tasks/{taskId}/allocations` | `{ scope, canManage, allocations }` (a subtask: `400`) |
-| 3.7 | GET | `/projects/{projectId}/team-capacity/summary` | `{ scope, canManage, weekStart, weekEnd, allocatedThisWeek, myAllocationThisWeek }` |
+| 3.7 | GET | `/projects/{projectId}/team-capacity/summary` | `{ scope, canManage, weekStart, weekEnd, allocatedThisWeek, myAllocationThisWeek }` (+ PMP-53's workload fields) |
 
 ```jsonc
 // POST body (allocationRequest); PUT has the last four only (allocationUpdateRequest): the person and task never change
@@ -76,13 +76,17 @@ the allocated person; kind `PROJECT` opens the Allocations page, `TASK` the task
 - **Team capacity card** ([TeamCapacityCard](../src/components/allocations/TeamCapacityCard.jsx)) on the Overview's
   side column, for anyone who can see allocations (a workspace admin outside the project too): `scope: "ALL"` shows
   "N people allocated this week" and **Allocations**, `OWN` "My allocation this week: N%" and **My allocations**
-  (`teamCapacityText`). PMP-53 adds its workload parts to the same card.
+  (`teamCapacityText`). PMP-53 adds its workload part under it ([workload.md](workload.md)).
 - **Allocations page** ([AllocationsPage](../src/components/allocations/AllocationsPage.jsx)) at
   `…/projects/:projectId/allocations` (`allocationsPath`), **not a tab** (Overview stays selected, like a milestone's
-  page), with Back to Overview and a Workload button (disabled until PMP-53). Title "Allocations" or "My allocations".
-  One row per person with the current project allocation ("60% · 5 Jan – 30 Jan 2027", "Not allocated now");
-  expanding shows every allocation in the backend's order, past ones greyed, task ones indented with the task's key
-  (a link) and title, the note as plain text. `?user=7` shows only that person, expanded (PMP-53's "rebalance" link).
+  page), with Back to Overview (Back to Workload when opened from there) and a Workload button (only for members who
+  can see workload). Title "Allocations" or "My allocations".
+  One card per person ([PersonAllocationCard](../src/components/allocations/PersonAllocationCard.jsx)): name, "N
+  allocation periods", "Total allocation" = the project allocation running today (`current`, 0% without one) with a
+  bar (green up to 80%, amber above, `currentPercentTone`), Allocate and the chevron. Expanding shows a table
+  Allocation | Start | End ("Ongoing" without one) | Status (Active green / Planned grey / Ended light grey with a
+  dot, `allocationStatus` against the response's `today`) in the backend's order; ended rows greyed, a task one with
+  the task's key (a link) and title under its share, the note as plain text, Edit / Remove for `canManage`. `?user=7` shows only that person, expanded (PMP-53's "rebalance" link).
   `403` shows "No allocations to show", `404` "Project not found".
 - **Allocation window** ([AllocationDialog](../src/components/allocations/AllocationDialog.jsx)): Person (create
   only, from the page's rows, so never a Viewer), Percent (number field, 1–100), Start date (today by default), End
@@ -98,5 +102,4 @@ the allocated person; kind `PROJECT` opens the Allocations page, `TASK` the task
 
 ## Gaps
 
-- The backend isn't built yet; the screens follow the contract and were checked against a stand-in of it.
-- The Workload page (PMP-53) doesn't exist yet, so its button is disabled.
+- The screens were built from the contract and checked against a stand-in of it, before the backend was merged.
