@@ -134,6 +134,7 @@ const WorkloadHistoryView = ({ workspace, project, projectId }) => {
     const toParam = searchParams.get("to") ?? "";
 
     const [draftDates, setDraftDates] = useState(null);
+    const [activePreset, setActivePreset] = useState(!fromParam && !toParam ? 8 : null);
     const effectiveFrom = draftDates ? draftDates.from : fromParam;
     const effectiveTo = draftDates ? draftDates.to : toParam;
 
@@ -176,6 +177,7 @@ const WorkloadHistoryView = ({ workspace, project, projectId }) => {
     };
 
     const handleDateChange = (field, value) => {
+        setActivePreset(null);
         const baseFrom = effectiveFrom || report?.from || "";
         const baseTo = effectiveTo || report?.to || "";
         const nextFrom = field === "from" ? value : baseFrom;
@@ -193,6 +195,7 @@ const WorkloadHistoryView = ({ workspace, project, projectId }) => {
     };
 
     const handlePreset = (weeksCount) => {
+        setActivePreset(weeksCount);
         if (weeksCount === 8) {
             applyRange("", "");
             return;
@@ -238,15 +241,15 @@ const WorkloadHistoryView = ({ workspace, project, projectId }) => {
                     sx={FIELD_SX}
                 />
                 <Stack direction="row" spacing={1} sx={{ flexWrap: "wrap", alignItems: "center" }}>
-                    <Button size="small" variant={!fromParam && !toParam ? "contained" : "outlined"} onClick={() => handlePreset(8)}>
+                    <Button size="small" variant={activePreset === 8 ? "contained" : "outlined"} onClick={() => handlePreset(8)}>
                         Last 8 weeks
                     </Button>
                     {serverToday && (
                         <>
-                            <Button size="small" variant="outlined" onClick={() => handlePreset(12)}>
+                            <Button size="small" variant={activePreset === 12 ? "contained" : "outlined"} onClick={() => handlePreset(12)}>
                                 Last 12 weeks
                             </Button>
-                            <Button size="small" variant="outlined" onClick={() => handlePreset(26)}>
+                            <Button size="small" variant={activePreset === 26 ? "contained" : "outlined"} onClick={() => handlePreset(26)}>
                                 Last 26 weeks
                             </Button>
                         </>
