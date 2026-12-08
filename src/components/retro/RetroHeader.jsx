@@ -16,8 +16,8 @@ import { alpha } from "@mui/material/styles";
 import ClampedContent from "../general/ClampedContent";
 import UserAvatar from "../general/UserAvatar";
 import { RETRO_STATUS } from "../../constants/retro";
-import { formatDate, formatDateRange } from "../../utils/format";
-import { retroOutcome } from "../../utils/retro";
+import { formatDateRange, shortDate } from "../../utils/format";
+import { retroOutcome, sprintTimeline } from "../../utils/retro";
 import { sprintPath } from "../../utils/sprint";
 
 // about three lines of the 13px body text, then "Show the full note"
@@ -75,12 +75,60 @@ const Pill = ({ tone, icon, children }) => (
 // the status pill's dot, in the pill's color
 const Dot = () => <Box component="span" aria-hidden sx={{ width: 6, height: 6, borderRadius: "50%", bgcolor: "currentColor" }} />;
 
-// "Opened Dec 6, 2026 by Damir Gabaidullin" with their avatar (just the day for a deleted user)
+// The sprint from its first day to its planned end (`sprintTimeline`): both dates, how it ended between them, and
+// under them a bar filled up to the day it ended, the days it never reached dashed. The bar only repeats the words,
+// so screen readers skip it.
+const SprintTimeline = ({ timeline }) => (
+  <Box sx={{ mt: 1.5, maxWidth: 560 }}>
+    <Typography
+      variant="body2"
+      color="text.secondary"
+      component="div"
+      sx={{
+        display: "grid",
+        gridTemplateColumns: "auto minmax(0, 1fr) auto",
+        // on phones how it ended goes above the two dates
+        gridTemplateAreas: { xs: '"label label label" "start . end"', sm: '"start label end"' },
+        alignItems: "center",
+        columnGap: 1.5,
+        rowGap: 0.75,
+      }}
+    >
+      <Box component="span" sx={{ gridArea: "start", whiteSpace: "nowrap" }}>
+        {timeline.startLabel}
+      </Box>
+      <Box component="span" sx={{ gridArea: "label", justifySelf: { xs: "start", sm: "center" }, minWidth: 0 }}>
+        <Pill tone={timeline.tone}>{timeline.label}</Pill>
+      </Box>
+      <Box component="span" sx={{ gridArea: "end", whiteSpace: "nowrap" }}>
+        {timeline.endLabel}
+      </Box>
+    </Typography>
+    <Box
+      aria-hidden
+      sx={(theme) => {
+        const reached = `${timeline.fill * 100}%`;
+        const dash = alpha(theme.palette.text.secondary, 0.3);
+        return {
+          mt: 0.75,
+          height: 6,
+          borderRadius: 999,
+          // the reached days solid, over dashes that only show where it never got
+          background: `linear-gradient(90deg, ${paletteColor(theme, timeline.tone)} ${reached}, transparent ${reached}),
+            repeating-linear-gradient(90deg, ${dash} 0 6px, transparent 6px 10px)`,
+        };
+      }}
+    />
+  </Box>
+);
+
+// "Opened Dec 6 by Damir Gabaidullin" with their avatar (just the day for a deleted user; the year only if it's not
+// this one)
 const PersonEvent = ({ verb, date, person }) => (
   <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.75, minWidth: 0 }}>
     {person && <UserAvatar user={{ userId: person.id, firstName: person.name }} size={20} />}
     <span>
-      {verb} {formatDate(date)}
+      {verb} {shortDate(date)}
       {person && (
         <>
           {" by "}
@@ -142,17 +190,18 @@ const RetroMenu = ({ sprintUrl, onCopyLink }) => {
   );
 };
 
-// The top of a retro's page: its title and status, the sprint's dates and who opened (and closed) the retro, its
-// buttons on the right, then a recap of how the sprint ended (the goal beside the outcome and the Scrum Master's note,
-// or why it was cancelled), so the team remembers what it's talking about. `onClose` is null for people who can't
-// close it (and once it's closed).
+// The top of a retro's page: its title and status, the sprint's timeline (or just its dates when it doesn't know the
+// day it ended) and who opened (and closed) the retro, its buttons on the right, then a recap of how the sprint ended
+// (the goal beside the outcome and the Scrum Master's note, or why it was cancelled), so the team remembers what it's
+// talking about. `onClose` is null for people who can't close it (and once it's closed).
 const RetroHeader = ({ retro, workspace, project, refreshing, onRefresh, onClose, onCopyLink }) => {
   const { sprint } = retro;
   const status = RETRO_STATUS[retro.status] ?? RETRO_STATUS.OPEN;
   const cancelled = sprint.status === "CANCELLED";
   const outcome = retroOutcome(sprint);
   const note = cancelled ? sprint.cancelReason : sprint.goalNote;
-  const dates = formatDateRange(sprint.startDate, sprint.endDate);
+  const timeline = sprintTimeline(sprint);
+  const dates = timeline ? "" : formatDateRange(sprint.startDate, sprint.endDate);
   const padding = { px: { xs: 2, sm: 3 }, py: { xs: 2, sm: 2.5 } };
 
   return (
@@ -167,7 +216,8 @@ const RetroHeader = ({ retro, workspace, project, refreshing, onRefresh, onClose
           ...padding,
         }}
       >
-        <Box sx={{ minWidth: 0 }}>
+        {/* takes the room the buttons leave, so the timeline has its width */}
+        <Box sx={{ minWidth: 0, flex: { sm: 1 } }}>
           <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: 1.5, rowGap: 0.5 }}>
             <Typography variant="h5" component="h2" sx={{ overflowWrap: "anywhere" }}>
               {retro.title}
@@ -176,11 +226,19 @@ const RetroHeader = ({ retro, workspace, project, refreshing, onRefresh, onClose
               {status.label}
             </Pill>
           </Box>
+          {timeline && <SprintTimeline timeline={timeline} />}
           <Typography
             variant="body2"
             color="text.secondary"
             component="div"
-            sx={{ mt: 1, display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: 2.5, rowGap: 0.75 }}
+            sx={{
+              mt: timeline ? 1.5 : 1,
+              display: "flex",
+              flexWrap: "wrap",
+              alignItems: "center",
+              columnGap: 2.5,
+              rowGap: 0.75,
+            }}
           >
             {dates && (
               <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.75 }}>
@@ -224,9 +282,18 @@ const RetroHeader = ({ retro, workspace, project, refreshing, onRefresh, onClose
           </Typography>
         </Box>
 
-        {/* a line between the two: beside on wide screens, above on phones */}
+        {/* a line between the two: beside on wide screens, above on phones. Widths only, since a responsive
+            borderTop / borderLeft would reset the line to the text color */}
         <Box
-          sx={{ minWidth: 0, ...padding, borderTop: { xs: 1, md: 0 }, borderLeft: { xs: 0, md: 1 }, borderColor: "divider" }}
+          sx={{
+            minWidth: 0,
+            ...padding,
+            borderStyle: "solid",
+            borderColor: "divider",
+            borderWidth: 0,
+            borderTopWidth: { xs: 1, md: 0 },
+            borderLeftWidth: { xs: 0, md: 1 },
+          }}
         >
           {/* the label with the outcome beside it */}
           <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1 }}>
@@ -239,16 +306,22 @@ const RetroHeader = ({ retro, workspace, project, refreshing, onRefresh, onClose
               </Pill>
             )}
           </Box>
-          <Box sx={{ mt: 0.5 }}>
-            <ClampedContent maxHeight={NOTE_HEIGHT} moreLabel="Show the full note" lessLabel="Show less">
-              <Typography
-                variant="body2"
-                sx={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", color: note ? "text.primary" : "text.secondary" }}
-              >
-                {note || (cancelled ? "No reason recorded." : outcome ? "No note." : "Not recorded.")}
+          {/* the note can't be added once the sprint ended, so without one there's nothing to say or offer */}
+          {note ? (
+            <Box sx={{ mt: 0.5 }}>
+              <ClampedContent maxHeight={NOTE_HEIGHT} moreLabel="Show the full note" lessLabel="Show less">
+                <Typography variant="body2" sx={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
+                  {note}
+                </Typography>
+              </ClampedContent>
+            </Box>
+          ) : (
+            !outcome && (
+              <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+                Not recorded.
               </Typography>
-            </ClampedContent>
-          </Box>
+            )
+          )}
         </Box>
       </Box>
     </Paper>

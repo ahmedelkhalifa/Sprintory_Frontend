@@ -11,13 +11,21 @@ import {
 } from "../src/utils/workspace.js";
 import { validateResetPassword } from "../src/utils/validation.js";
 import { invitePath, sameEmail } from "../src/utils/invitation.js";
-import { formatDateRange } from "../src/utils/format.js";
+import { formatDateRange, shortDate } from "../src/utils/format.js";
 
 test("formatDateRange writes the year once when both days are in it", () => {
   assert.equal(formatDateRange("2026-11-24", "2026-12-08"), "Nov 24 – Dec 8, 2026");
   assert.equal(formatDateRange("2026-12-28", "2027-01-11"), "Dec 28, 2026 – Jan 11, 2027");
   assert.equal(formatDateRange("2026-11-24", null), "");
   assert.equal(formatDateRange(null, "2026-12-08"), "");
+});
+
+test("shortDate leaves out this year's number only", () => {
+  const now = new Date(2026, 11, 8);
+  assert.equal(shortDate("2026-12-06", now), "Dec 6");
+  assert.equal(shortDate("2025-12-06", now), "Dec 6, 2025");
+  assert.equal(shortDate(new Date(2026, 11, 6, 15).toISOString(), now), "Dec 6");
+  assert.equal(shortDate(null, now), "");
 });
 
 const apiError = (data) => ({ response: { status: 400, data } });
