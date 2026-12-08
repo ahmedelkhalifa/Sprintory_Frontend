@@ -11,6 +11,14 @@ import {
 } from "../src/utils/workspace.js";
 import { validateResetPassword } from "../src/utils/validation.js";
 import { invitePath, sameEmail } from "../src/utils/invitation.js";
+import { formatDateRange } from "../src/utils/format.js";
+
+test("formatDateRange writes the year once when both days are in it", () => {
+  assert.equal(formatDateRange("2026-11-24", "2026-12-08"), "Nov 24 – Dec 8, 2026");
+  assert.equal(formatDateRange("2026-12-28", "2027-01-11"), "Dec 28, 2026 – Jan 11, 2027");
+  assert.equal(formatDateRange("2026-11-24", null), "");
+  assert.equal(formatDateRange(null, "2026-12-08"), "");
+});
 
 const apiError = (data) => ({ response: { status: 400, data } });
 

@@ -12,6 +12,7 @@ import {
   replaceItem,
   retroActionRequest,
   retroEntry,
+  retroOutcome,
   retroPath,
   validateRetroAction,
   votesText,
@@ -61,6 +62,20 @@ test("retroEntry offers nothing before the sprint ends or outside Scrum", () => 
   assert.equal(retroEntry({ status: "COMPLETED", retroId: 7 }, { ...manager, template: "KANBAN" }), null);
   assert.equal(retroEntry(null, manager), null);
   assert.equal(retroEntry({ status: "COMPLETED" }, null), null);
+});
+
+test("retroOutcome is the goal answer, or that the sprint was cancelled, or nothing", () => {
+  assert.deepEqual(retroOutcome({ status: "COMPLETED", goalAchieved: "YES" }), {
+    value: "YES",
+    label: "Goal achieved",
+    tone: "success.main",
+  });
+  assert.equal(retroOutcome({ status: "COMPLETED", goalAchieved: "PARTIALLY" }).label, "Goal partially achieved");
+  assert.equal(retroOutcome({ status: "COMPLETED", goalAchieved: "NO" }).tone, "error.main");
+  // a cancel wins, even with an answer left over
+  assert.equal(retroOutcome({ status: "CANCELLED", goalAchieved: "YES" }).value, "CANCELLED");
+  assert.equal(retroOutcome({ status: "COMPLETED", goalAchieved: null }), null);
+  assert.equal(retroOutcome(null), null);
 });
 
 test("columnItems keeps one column, oldest first, without changing the list", () => {

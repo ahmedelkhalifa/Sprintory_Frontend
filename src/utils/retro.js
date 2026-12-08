@@ -23,6 +23,22 @@ export const retroEntry = (sprint, project, { writable = true } = {}) => {
   return writable && can(project, PERMISSIONS.RETRO_MANAGE) ? "create" : null;
 };
 
+// ---------- the header ----------
+
+const RETRO_OUTCOMES = {
+  YES: { label: "Goal achieved", tone: "success.main" },
+  PARTIALLY: { label: "Goal partially achieved", tone: "warning.main" },
+  NO: { label: "Goal not achieved", tone: "error.main" },
+  CANCELLED: { label: "Sprint cancelled", tone: "text.secondary" },
+};
+
+// how the retro's sprint ended, for the header's chip: the Scrum Master's answer, or that it was cancelled;
+// null when nothing was recorded (e.g. an imported sprint)
+export const retroOutcome = (sprint) => {
+  const value = sprint?.status === "CANCELLED" ? "CANCELLED" : sprint?.goalAchieved;
+  return RETRO_OUTCOMES[value] ? { value, ...RETRO_OUTCOMES[value] } : null;
+};
+
 // ---------- cards and votes ----------
 
 const time = (item) => Date.parse(item.createdAt) || 0;

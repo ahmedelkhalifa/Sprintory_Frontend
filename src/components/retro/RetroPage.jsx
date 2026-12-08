@@ -1,5 +1,6 @@
-import { Box, Button, Paper, Stack, Typography } from "@mui/material";
-import ArrowBackRoundedIcon from "@mui/icons-material/ArrowBackRounded";
+import { Link as RouterLink } from "react-router-dom";
+import { Breadcrumbs, Link, Paper, Stack, Typography } from "@mui/material";
+import ChevronLeftRoundedIcon from "@mui/icons-material/ChevronLeftRounded";
 import LoadState from "../general/LoadState";
 import NoWorkAccess from "../tasks/NoWorkAccess";
 import RetroBoard from "./RetroBoard";
@@ -7,6 +8,7 @@ import { getRetro } from "../../api/retrosApi";
 import { useAsync } from "../../hooks/useAsync";
 import { PERMISSIONS } from "../../constants/projects";
 import { can } from "../../utils/project";
+import { sprintPath } from "../../utils/sprint";
 import { LOADING_DELAY_SX } from "../../theme/motion";
 
 const NotFound = () => (
@@ -30,6 +32,9 @@ const RetroPage = ({ workspace, project, retroId, onBack }) => {
     fallback: "Couldn't load the retrospective. Please try again.",
   });
 
+  // the loaded retro, when it belongs to this project: its sprint goes in the trail
+  const retro = state.data?.projectId === project.id ? state.data : null;
+
   let content;
   if (!canView) content = <NoWorkAccess />;
   else if (!validId) content = <NotFound />;
@@ -42,20 +47,37 @@ const RetroPage = ({ workspace, project, retroId, onBack }) => {
         <LoadState loading={!state.error} error={state.error} onRetry={state.reload} rows={4} />
       </Paper>
     );
-  } else if (state.data.projectId !== project.id) {
+  } else if (!retro) {
     // a retro of another project, typed into this project's url
     content = <NotFound />;
   } else {
-    content = <RetroBoard loaded={state.data} workspace={workspace} project={project} />;
+    content = <RetroBoard loaded={retro} workspace={workspace} project={project} />;
   }
 
   return (
     <Stack spacing={2}>
-      <Box>
-        <Button startIcon={<ArrowBackRoundedIcon />} onClick={onBack} color="inherit" size="small">
+      {/* All sprints / the sprint (once loaded) / Retrospective */}
+      <Breadcrumbs aria-label="Breadcrumb" sx={{ typography: "body2" }}>
+        <Link
+          component="button"
+          type="button"
+          onClick={onBack}
+          underline="hover"
+          color="inherit"
+          sx={{ display: "inline-flex", alignItems: "center", font: "inherit" }}
+        >
+          <ChevronLeftRoundedIcon fontSize="small" sx={{ ml: -0.5 }} />
           All sprints
-        </Button>
-      </Box>
+        </Link>
+        {retro && (
+          <Link component={RouterLink} to={sprintPath(workspace, project, retro.sprint.id)} underline="hover" color="inherit">
+            {retro.sprint.name}
+          </Link>
+        )}
+        <Typography variant="body2" color="text.primary" aria-current="page">
+          Retrospective
+        </Typography>
+      </Breadcrumbs>
       {content}
     </Stack>
   );

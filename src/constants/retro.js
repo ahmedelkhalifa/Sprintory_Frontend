@@ -9,7 +9,7 @@ export const RETRO_COLUMNS = [
 
 // a retro is open as soon as it exists, and a closed one is never reopened
 export const RETRO_STATUS = {
-  OPEN: { value: "OPEN", label: "Open", tone: "success.main" },
+  OPEN: { value: "OPEN", label: "Open", tone: "primary.main" },
   CLOSED: { value: "CLOSED", label: "Closed", tone: "text.secondary" },
 };
 
