@@ -12,7 +12,7 @@ import {
     TextField,
     Typography,
 } from "@mui/material";
-import ErrorOutlineIcon from "@mui/icons-material/ErrorOutline";
+import ErrorOutlinedIcon from "@mui/icons-material/ErrorOutlined";
 import BlockOutlinedIcon from "@mui/icons-material/BlockOutlined";
 import EventBusyOutlinedIcon from "@mui/icons-material/EventBusyOutlined";
 import LoadState from "../general/LoadState";
@@ -437,7 +437,7 @@ const ProgressView = ({ workspace, project }) => {
                                 label="Overdue tasks"
                                 count={report.risks?.overdueTasks ?? 0}
                                 to={riskLinks.overdue}
-                                Icon={ErrorOutlineIcon}
+                                Icon={ErrorOutlinedIcon}
                                 tone="error.main"
                             />
                             <RiskCard
