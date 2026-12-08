@@ -1,4 +1,4 @@
-import { useParams } from "react-router-dom";
+import { useParams, useSearchParams } from "react-router-dom";
 import { Alert, Box, Paper, Snackbar, Stack } from "@mui/material";
 import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
 import LoadState from "../../components/general/LoadState";
@@ -31,6 +31,7 @@ import AllocationsPage from "../../components/allocations/AllocationsPage";
 import TeamCapacityCard from "../../components/allocations/TeamCapacityCard";
 import WorkloadPage from "../../components/workload/WorkloadPage";
 import { canSeeAllocations } from "../../utils/allocation";
+import { useEffect } from "react";
 
 // The project page's tabs, one route each (see App.jsx), rendered inside ProjectPage's layout.
 // Only the tab's own content mounts and unmounts when the tab changes; what they share comes from useProjectPage().
@@ -164,19 +165,48 @@ export const ProjectOverviewPage = () => {
   );
 };
 
+const useUrlTaskFilters = (setTaskFilters) => {
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  useEffect(() => {
+    const patch = {};
+    if (searchParams.get("overdueOnly") === "true") patch.overdueOnly = true;
+    if (searchParams.get("blockedOnly") === "true") patch.blockedOnly = true;
+    const sprintId = searchParams.get("sprintId");
+    if (sprintId) patch.sprintId = Number(sprintId) || sprintId;
+    const milestoneId = searchParams.get("milestoneId");
+    if (milestoneId) patch.milestoneId = Number(milestoneId) || milestoneId;
+
+    if (Object.keys(patch).length === 0) return;
+
+    setTaskFilters((prev) => ({ ...prev, ...patch }));
+    setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          next.delete("overdueOnly");
+          next.delete("blockedOnly");
+          next.delete("sprintId");
+          next.delete("milestoneId");
+          return next;
+        },
+        { replace: true },
+    );
+  }, [searchParams, setSearchParams, setTaskFilters]);
+};
 // .../backlog (Scrum only; ProjectPage sends Kanban projects back to Overview)
 export const ProjectBacklogPage = () => {
   const { project } = useProjectAccess();
   const page = useProjectPage();
+  useUrlTaskFilters(page.setTaskFilters);
   return (
-    <BacklogTab
-      project={project}
-      writable={page.writable}
-      taskVersion={page.taskVersion}
-      filters={page.taskFilters}
-      onFiltersChange={page.setTaskFilters}
-      onCreateTask={() => page.openDialog({ type: "create-task" })}
-    />
+      <BacklogTab
+          project={project}
+          writable={page.writable}
+          taskVersion={page.taskVersion}
+          filters={page.taskFilters}
+          onFiltersChange={page.setTaskFilters}
+          onCreateTask={() => page.openDialog({ type: "create-task" })}
+      />
   );
 };
 
@@ -184,17 +214,18 @@ export const ProjectBacklogPage = () => {
 export const ProjectBoardPage = () => {
   const { project } = useProjectAccess();
   const page = useProjectPage();
+  useUrlTaskFilters(page.setTaskFilters);
   return (
-    <BoardTab
-      project={project}
-      writable={page.writable}
-      taskVersion={page.taskVersion}
-      filters={page.taskFilters}
-      onFiltersChange={page.setTaskFilters}
-      onCreateTask={() => page.openDialog({ type: "create-task" })}
-      onOpenBacklog={() => page.goToTab("backlog")}
-      onOpenSettings={() => page.goToSettings("board")}
-    />
+      <BoardTab
+          project={project}
+          writable={page.writable}
+          taskVersion={page.taskVersion}
+          filters={page.taskFilters}
+          onFiltersChange={page.setTaskFilters}
+          onCreateTask={() => page.openDialog({ type: "create-task" })}
+          onOpenBacklog={() => page.goToTab("backlog")}
+          onOpenSettings={() => page.goToSettings("board")}
+      />
   );
 };
 

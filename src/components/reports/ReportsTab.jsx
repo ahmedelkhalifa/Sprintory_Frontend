@@ -38,12 +38,12 @@ const ReportCard = ({ report, to }) => {
 // .../reports: a card per report, two to a row; .../reports/:view: that report in full. A Kanban project has the Time
 // report only (burndown and velocity are about sprints), so a sprint report's url there goes back to the cards
 const ReportsTab = ({ workspace, project, view }) => {
-  const base = projectTabPath(workspace, project, "reports");
-  const reports = reportsFor(project.template);
-  const report = reports.find((item) => item.id === view);
+    const base = projectTabPath(workspace, project, "reports");
+    const reports = reportsFor(project.template, project);
+    const report = reports.find((item) => item.id === view);
 
-  if (view && !report) return <Navigate to={base} replace />;
-  if (!can(project, PERMISSIONS.VIEW_WORK)) return <NoWorkAccess />;
+    if (view && !report) return <Navigate to={base} replace />;
+    if (!can(project, PERMISSIONS.VIEW_WORK)) return <NoWorkAccess />;
 
   if (report) {
     const { title, View } = report;

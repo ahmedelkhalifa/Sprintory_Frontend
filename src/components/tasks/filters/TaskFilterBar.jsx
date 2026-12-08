@@ -15,6 +15,7 @@ import { TASK_PRIORITIES, TASK_TYPES } from "../../../constants/tasks";
 import { memberLabel } from "../../../utils/people";
 import { labelTone } from "../../../utils/task";
 import { EMPTY_TASK_FILTERS, NO_MILESTONE_VALUE, changeFilterGroup, hasTaskFilters } from "../../../utils/taskFilters";
+import EventBusyOutlinedIcon from "@mui/icons-material/EventBusyOutlined";
 
 // the Filter window's types, in order; `id` is the filter's name in EMPTY_TASK_FILTERS
 const filterGroups = ({ members, columns, labels, milestones = [], hideMilestone = false, multiAssignee = false }) => [
@@ -88,6 +89,13 @@ const filterGroups = ({ members, columns, labels, milestones = [], hideMilestone
     anyLabel: "Any task",
     Icon: BlockIcon,
     options: [{ value: true, label: "Blocked tasks only", secondary: "Waiting on an open blocker", Icon: BlockIcon }],
+  },
+  {
+    id: "overdueOnly",
+    name: "Due date",
+    anyLabel: "Any task",
+    Icon: EventBusyOutlinedIcon,
+    options: [{ value: true, label: "Overdue tasks only", secondary: "Due date passed and not done", Icon: EventBusyOutlinedIcon }],
   },
 ];
 
