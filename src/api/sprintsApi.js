@@ -1,4 +1,5 @@
 import api from "./client";
+import { MAX_PAGE_SIZE, readAllPages } from "../utils/page";
 
 // Sprints of a Scrum project (backend sprints-docs.md, R14/R15; summary in dev-docs/sprints.md).
 // Reading needs VIEW_WORK, every change MANAGE_SPRINTS (the Scrum Master). A sprint is PLANNED, ACTIVE, COMPLETED or
@@ -8,9 +9,14 @@ import api from "./client";
 export const listSprints = (projectId, signal) =>
   api.get(`/projects/${projectId}/sprints`, { signal }).then((res) => res.data);
 
-// Read-only completed and cancelled sprint history (requires VIEW_WORK).
-export const listEndedSprints = (projectId, signal) =>
-  api.get(`/projects/${projectId}/sprints/history`, { signal }).then((res) => res.data);
+// Read-only completed and cancelled sprint history (VIEW_WORK) as a PageResponse, newest first (PMP-169: by
+// completedAt, then id; size at most 100)
+export const listEndedSprints = (projectId, { page = 0, size = 20 } = {}, signal) =>
+  api.get(`/projects/${projectId}/sprints/history`, { params: { page, size }, signal }).then((res) => res.data);
+
+// every ended sprint, newest first, for pickers and filters that must offer all of them
+export const listAllEndedSprints = (projectId, signal) =>
+  readAllPages((page) => listEndedSprints(projectId, { page, size: MAX_PAGE_SIZE }, signal));
 
 // any sprint, ended ones included
 export const getSprint = (sprintId, signal) => api.get(`/sprints/${sprintId}`, { signal }).then((res) => res.data);

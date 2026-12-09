@@ -23,7 +23,7 @@ import TimeReportEntry from "../timelog/TimeReportEntry";
 import { useOwnEntryActions } from "../timelog/useOwnEntryActions";
 import { getProjectTimeReport } from "../../api/timeEntriesApi";
 import { listMilestones } from "../../api/milestonesApi";
-import { listEndedSprints, listSprints } from "../../api/sprintsApi";
+import { listAllEndedSprints, listSprints } from "../../api/sprintsApi";
 import { useAuth } from "../../context/AuthContext";
 import { useAnyTimeLogged } from "../../hooks/useTimeLogged";
 import { useAsync } from "../../hooks/useAsync";
@@ -69,7 +69,7 @@ const loadFilterOptions = async (project, signal) => {
   const scrum = project.template === "SCRUM";
   const [current, ended, milestones] = await Promise.all([
     scrum ? listSprints(project.id, signal) : [],
-    scrum ? listEndedSprints(project.id, signal) : [],
+    scrum ? listAllEndedSprints(project.id, signal) : [],
     listMilestones(project.id, signal),
   ]);
   return { sprints: sprintFilterSprints(current, ended), milestones: milestones?.milestones ?? [] };

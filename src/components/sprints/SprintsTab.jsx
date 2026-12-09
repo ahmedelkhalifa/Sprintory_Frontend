@@ -1,5 +1,7 @@
+import { useState } from "react";
 import { Alert, Box, Button, Paper, Stack, Typography } from "@mui/material";
 import LoadState from "../general/LoadState";
+import Pager from "../general/Pager";
 import SectionCard from "../general/SectionCard";
 import NoWorkAccess from "../tasks/NoWorkAccess";
 import CurrentSprintPanel from "./CurrentSprintPanel";
@@ -17,6 +19,7 @@ import { LOADING_DELAY_SX, revealChildren } from "../../theme/motion";
 
 const plural = (count, noun) => `${count} ${noun}${count === 1 ? "" : "s"}`;
 const edgeSx = { px: { xs: 2, sm: 2.5 } };
+const HISTORY_PAGE_SIZE = 20;
 
 const sprintDates = (sprint) =>
   sprint.startDate && sprint.endDate ? `${formatDate(sprint.startDate)} – ${formatDate(sprint.endDate)}` : "No dates yet";
@@ -65,20 +68,60 @@ const UpNext = ({ planned, onOpenBacklog }) => (
   </SectionCard>
 );
 
+// completed and cancelled sprints, newest first, a page at a time (the history is paged since PMP-169). Loaded on
+// its own, so a failure here never takes the active and planned sprints down with it
+const PreviousSprints = ({ workspace, project, writable }) => {
+  const [page, setPage] = useState(0);
+  const history = useAsync((signal) => listEndedSprints(project.id, { page, size: HISTORY_PAGE_SIZE }, signal), [project.id, page], {
+    fallback: "Previous sprint history is temporarily unavailable.",
+  });
+  const sprints = history.data?.content ?? [];
+
+  return (
+    <SectionCard title="Previous sprints" count={history.data?.totalElements}>
+      {history.error ? (
+        <Box sx={{ ...edgeSx, py: 2 }}>
+          <Alert
+            severity="warning"
+            action={
+              <Button color="inherit" size="small" onClick={history.reload}>
+                Try again
+              </Button>
+            }
+          >
+            {history.error}
+          </Alert>
+        </Box>
+      ) : !history.data ? (
+        <LoadState loading rows={3} />
+      ) : sprints.length === 0 ? (
+        <Typography variant="body2" color="text.secondary" sx={{ ...edgeSx, py: 1.75 }}>
+          No completed or cancelled sprints yet.
+        </Typography>
+      ) : (
+        <>
+          <PreviousSprintsTable workspace={workspace} project={project} writable={writable} sprints={sprints} />
+          <Pager
+            page={history.data.page}
+            size={history.data.size}
+            total={history.data.totalElements}
+            totalPages={history.data.totalPages}
+            shown={sprints.length}
+            noun="sprint"
+            onPageChange={setPage}
+          />
+        </>
+      )}
+    </SectionCard>
+  );
+};
+
 // The Scrum project's sprints, read-only. Wide screens: the active sprint on the left (goal, day-strip, progress,
 // points), the scope-change feed and the planned sprints beside it; completed and cancelled ones in a table below,
-// each opening its own page. History failures must not prevent the active sprint and planned sprints from loading.
+// each opening its own page.
 const SprintsTab = ({ workspace, project, writable, onOpenBacklog }) => {
   const canView = can(project, PERMISSIONS.VIEW_WORK);
-  const state = useAsync(async (signal) => {
-    const [work, history] = await Promise.all([
-      loadWork(project, "board", signal),
-      listEndedSprints(project.id, signal)
-        .then((items) => ({ items, error: false }))
-        .catch(() => ({ items: [], error: true })),
-    ]);
-    return { ...work, previousSprints: history.items, historyUnavailable: history.error };
-  }, [project.id], {
+  const state = useAsync((signal) => loadWork(project, "board", signal), [project.id], {
     enabled: canView,
     fallback: "Couldn't load the sprints. Please try again.",
     messages: TASK_ERROR_MESSAGES,
@@ -94,7 +137,7 @@ const SprintsTab = ({ workspace, project, writable, onOpenBacklog }) => {
     );
   }
 
-  const { tasks, columns, members, sprints, board, previousSprints, historyUnavailable } = state.data;
+  const { tasks, columns, members, sprints, board } = state.data;
   const active = sprints.find((sprint) => sprint.status === "ACTIVE");
   const planned = sprints.filter((sprint) => sprint.status === "PLANNED");
   const inActive = active && new Set(active.taskIds);
@@ -140,19 +183,7 @@ const SprintsTab = ({ workspace, project, writable, onOpenBacklog }) => {
         </Stack>
       </Box>
 
-      <SectionCard title="Previous sprints" count={historyUnavailable ? undefined : previousSprints.length}>
-        {historyUnavailable ? (
-          <Box sx={{ ...edgeSx, py: 2 }}>
-            <Alert severity="warning">Previous sprint history is temporarily unavailable.</Alert>
-          </Box>
-        ) : previousSprints.length === 0 ? (
-          <Typography variant="body2" color="text.secondary" sx={{ ...edgeSx, py: 1.75 }}>
-            No completed or cancelled sprints yet.
-          </Typography>
-        ) : (
-          <PreviousSprintsTable workspace={workspace} project={project} writable={writable} sprints={previousSprints} />
-        )}
-      </SectionCard>
+      <PreviousSprints workspace={workspace} project={project} writable={writable} />
     </Stack>
   );
 };

@@ -30,7 +30,7 @@ const Points = ({ value, tone }) =>
 
 // Completed and cancelled sprints, newest first, one row each: name (opens the sprint's page, which has the goal,
 // the goal answer and note or the cancel reason in full), status, planned dates, the points done and carried over,
-// whether the goal was met, and Create / Open retro. `sprints` are in the history endpoint's order (oldest first).
+// whether the goal was met, and Create / Open retro. `sprints` are one page of the history, already newest first.
 const PreviousSprintsTable = ({ workspace, project, writable, sprints }) => {
   const navigate = useNavigate();
 
@@ -52,7 +52,7 @@ const PreviousSprintsTable = ({ workspace, project, writable, sprints }) => {
         </TableRow>
       </TableHead>
       <TableBody>
-        {[...sprints].reverse().map((sprint) => {
+        {sprints.map((sprint) => {
           const to = sprintPath(workspace, project, sprint.id);
           const status = SPRINT_STATUS[sprint.status] ?? SPRINT_STATUS.COMPLETED;
           const cancelled = sprint.status === "CANCELLED";

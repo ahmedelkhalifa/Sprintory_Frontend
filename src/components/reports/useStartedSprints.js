@@ -1,4 +1,4 @@
-import { listEndedSprints, listSprints } from "../../api/sprintsApi";
+import { listAllEndedSprints, listSprints } from "../../api/sprintsApi";
 import { useAsync } from "../../hooks/useAsync";
 import { startedSprints } from "../../utils/burndown";
 
@@ -6,7 +6,7 @@ import { startedSprints } from "../../utils/burndown";
 export const useStartedSprints = (projectId) =>
   useAsync(
     async (signal) => {
-      const [current, ended] = await Promise.all([listSprints(projectId, signal), listEndedSprints(projectId, signal)]);
+      const [current, ended] = await Promise.all([listSprints(projectId, signal), listAllEndedSprints(projectId, signal)]);
       return startedSprints(current, ended);
     },
     [projectId],
