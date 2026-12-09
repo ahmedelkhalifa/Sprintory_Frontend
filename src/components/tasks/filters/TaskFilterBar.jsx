@@ -149,7 +149,17 @@ const TaskFilterBar = ({
 
       {filtering && (
         <Box sx={{ mt: 1.25, display: "flex", flexDirection: "column", gap: 1 }}>
-          <ActiveFilterChips filters={filters} groups={groups} onRemove={(id) => onChange(changeFilterGroup(filters, groups.find((group) => group.id === id), null))} />
+          <ActiveFilterChips
+              filters={filters}
+              groups={groups}
+              onRemove={(id) => {
+                if (id === "sprintId") {
+                  onChange({ ...filters, sprintId: null });
+                  return;
+                }
+                onChange(changeFilterGroup(filters, groups.find((group) => group.id === id), null));
+              }}
+          />
           {match.error ? (
             <Alert
               severity="error"

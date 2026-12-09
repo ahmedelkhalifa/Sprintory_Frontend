@@ -30,6 +30,7 @@ import { getSprintReport } from "../../api/reportsApi";
 import { listEndedSprintsPage, listSprints } from "../../api/sprintsApi";
 import { useAsync } from "../../hooks/useAsync";
 import { useKeptData } from "../../hooks/useKeptData";
+import { errorMessage } from "../../utils/apiError";
 import { formatDate } from "../../utils/format";
 import { projectTabPath } from "../../utils/project";
 import { formatEstimate, taskPath } from "../../utils/task";
@@ -153,6 +154,7 @@ const SprintView = ({ workspace, project, projectId }) => {
     const [searchParams, setSearchParams] = useSearchParams();
     const [extraPages, setExtraPages] = useState([]);
     const [loadingMore, setLoadingMore] = useState(false);
+    const [loadMoreError, setLoadMoreError] = useState("");
 
     const sprintsState = useAsync(
         async (signal) => {
@@ -165,6 +167,12 @@ const SprintView = ({ workspace, project, projectId }) => {
         [projectId],
         { fallback: "Couldn't load the sprints. Please try again." },
     );
+
+    // Drop paginated extras whenever page 0 reloads (e.g. when returning to the tab)
+    useEffect(() => {
+        setExtraPages([]);
+        setLoadMoreError("");
+    }, [sprintsState.data]);
 
     const firstPage = sprintsState.data?.firstEndedPage;
     const endedSprints = [
@@ -207,12 +215,15 @@ const SprintView = ({ workspace, project, projectId }) => {
     const handleLoadMoreHistory = async () => {
         if (!lastLoadedPage || loadingMore) return;
         setLoadingMore(true);
+        setLoadMoreError("");
         try {
             const next = await listEndedSprintsPage(projectId, {
                 page: lastLoadedPage.page + 1,
                 size: HISTORY_PAGE_SIZE,
             });
             setExtraPages((prev) => [...prev, next]);
+        } catch (err) {
+            setLoadMoreError(errorMessage(err, "Couldn't load older sprints. Please try again."));
         } finally {
             setLoadingMore(false);
         }
@@ -304,7 +315,7 @@ const SprintView = ({ workspace, project, projectId }) => {
 
                         {sprint.goal && (
                             <Box>
-                                <Typography variant="caption" color="text.secondary" sx={{ display: "block", fontWeight: 600 }}>
+                                <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>
                                     Sprint goal
                                 </Typography>
                                 <Typography variant="body2">{sprint.goal}</Typography>
@@ -350,7 +361,7 @@ const SprintView = ({ workspace, project, projectId }) => {
                                         key={row.key}
                                         sx={{
                                             "&:last-child > *": { borderBottom: 0 },
-                                            ...(row.key === "completionPercent" && { bgcolor: "background.default", "& td": { fontWeight: 600 } }),
+                                            ...(row.key === "completionPercent" && { bgcolor: "background.default" }),
                                         }}
                                     >
                                         <TableCell>{row.label}</TableCell>
@@ -438,13 +449,26 @@ const SprintView = ({ workspace, project, projectId }) => {
                                 e.stopPropagation();
                                 handleLoadMoreHistory();
                             }}
-                            sx={{ color: "navActive.text", fontWeight: 600, justifyContent: "center" }}
+                            sx={{ color: "navActive.text", justifyContent: "center" }}
                         >
                             {loadingMore ? "Loading older sprints..." : "Load older sprints"}
                         </MenuItem>
                     )}
                 </TextField>
             </Box>
+
+            {loadMoreError && (
+                <Alert
+                    severity="error"
+                    action={
+                        <Button color="inherit" size="small" onClick={handleLoadMoreHistory} disabled={loadingMore}>
+                            Try again
+                        </Button>
+                    }
+                >
+                    {loadMoreError}
+                </Alert>
+            )}
 
             {renderReportBody()}
         </Stack>

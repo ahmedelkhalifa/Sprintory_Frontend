@@ -12,9 +12,9 @@ import {
     TextField,
     Typography,
 } from "@mui/material";
-import ErrorOutlinedIcon from "@mui/icons-material/ErrorOutlined";
-import BlockOutlinedIcon from "@mui/icons-material/BlockOutlined";
-import EventBusyOutlinedIcon from "@mui/icons-material/EventBusyOutlined";
+import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
+import BlockIcon from "@mui/icons-material/Block";
+import FlagOutlinedIcon from "@mui/icons-material/FlagOutlined";
 import LoadState from "../general/LoadState";
 import ToneChip from "../general/ToneChip";
 import ProgressTrendChart from "./ProgressTrendChart";
@@ -38,7 +38,7 @@ import {
     unestimatedTasksText,
     validateProgressRange,
 } from "../../utils/progressReport";
-import { reveal } from "../../theme/motion";
+import { hoverTransition, reveal } from "../../theme/motion";
 import { useReloadOnFocus } from "./useReloadOnFocus";
 
 const FIELD_SX = { minWidth: { xs: "100%", sm: 170 }, "& .MuiOutlinedInput-root": { bgcolor: "background.paper" } };
@@ -76,7 +76,7 @@ const BreakdownCard = ({ title, rows, labelOf, emptyText = "No tasks" }) => (
                     return (
                         <Box key={row.key}>
                             <Box sx={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 1, mb: 0.5 }}>
-                                <Typography variant="body2" noWrap sx={{ fontWeight: 500 }}>
+                                <Typography variant="body2" noWrap>
                                     {labelOf(row)}
                                 </Typography>
                                 <Typography variant="caption" color="text.secondary" sx={{ flexShrink: 0, fontVariantNumeric: "tabular-nums" }}>
@@ -112,7 +112,7 @@ const RiskCard = ({ label, count, to, Icon, tone }) => {
                 alignItems: "center",
                 gap: 1.5,
                 ...(active && {
-                    transition: "border-color 150ms ease, background-color 150ms ease",
+                    transition: hoverTransition("border-color", "background-color"),
                     "&:hover": { borderColor: "text.disabled", bgcolor: "action.hover" },
                 }),
             }}
@@ -127,7 +127,7 @@ const RiskCard = ({ label, count, to, Icon, tone }) => {
                 </Typography>
             </Box>
             {active && (
-                <Typography variant="caption" sx={{ color: "navActive.text", fontWeight: 600, flexShrink: 0 }}>
+                <Typography variant="caption" sx={{ color: "navActive.text", flexShrink: 0 }}>
                     View
                 </Typography>
             )}
@@ -349,7 +349,7 @@ const ProgressView = ({ workspace, project }) => {
                                             <Typography variant="body2" color="text.secondary">
                                                 Overall completion
                                             </Typography>
-                                            <Typography variant="h5" component="p" sx={{ fontVariantNumeric: "tabular-nums" }}>
+                                            <Typography variant="h6" component="p" sx={{ fontVariantNumeric: "tabular-nums" }}>
                                                 {text.headline}
                                             </Typography>
                                         </Box>
@@ -373,7 +373,7 @@ const ProgressView = ({ workspace, project }) => {
                                             >
                                                 <Box sx={{ display: "flex", alignItems: "center", gap: 0.75, mb: 0.5 }}>
                                                     <Box component="span" sx={{ width: 8, height: 8, borderRadius: "50%", bgcolor: item.tone }} />
-                                                    <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
+                                                    <Typography variant="caption" color="text.secondary">
                                                         {item.label}
                                                     </Typography>
                                                 </Box>
@@ -437,21 +437,21 @@ const ProgressView = ({ workspace, project }) => {
                                 label="Overdue tasks"
                                 count={report.risks?.overdueTasks ?? 0}
                                 to={riskLinks.overdue}
-                                Icon={ErrorOutlinedIcon}
+                                Icon={InfoOutlinedIcon}
                                 tone="error.main"
                             />
                             <RiskCard
                                 label="Blocked tasks"
                                 count={report.risks?.blockedTasks ?? 0}
                                 to={riskLinks.blocked}
-                                Icon={BlockOutlinedIcon}
+                                Icon={BlockIcon}
                                 tone="warning.main"
                             />
                             <RiskCard
                                 label="Schedule conflicts"
                                 count={report.risks?.scheduleConflicts ?? 0}
                                 to={riskLinks.conflicts}
-                                Icon={EventBusyOutlinedIcon}
+                                Icon={FlagOutlinedIcon}
                                 tone="error.main"
                             />
                         </Box>
@@ -480,7 +480,7 @@ const ProgressView = ({ workspace, project }) => {
                                                     component={RouterLink}
                                                     to={milestonePath(workspace, project, milestone.id)}
                                                     underline="hover"
-                                                    sx={{ fontWeight: 600, flexGrow: 1, minWidth: 0 }}
+                                                    sx={{ flexGrow: 1, minWidth: 0 }}
                                                 >
                                                     {milestone.name}
                                                 </Link>

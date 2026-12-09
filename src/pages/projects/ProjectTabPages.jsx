@@ -32,6 +32,7 @@ import TeamCapacityCard from "../../components/allocations/TeamCapacityCard";
 import WorkloadPage from "../../components/workload/WorkloadPage";
 import { canSeeAllocations } from "../../utils/allocation";
 import { useEffect } from "react";
+import { EMPTY_TASK_FILTERS } from "../../utils/taskFilters";
 
 // The project page's tabs, one route each (see App.jsx), rendered inside ProjectPage's layout.
 // Only the tab's own content mounts and unmounts when the tab changes; what they share comes from useProjectPage().
@@ -179,7 +180,7 @@ const useUrlTaskFilters = (setTaskFilters) => {
 
     if (Object.keys(patch).length === 0) return;
 
-    setTaskFilters((prev) => ({ ...prev, ...patch }));
+    setTaskFilters({ ...EMPTY_TASK_FILTERS, ...patch });
     setSearchParams(
         (prev) => {
           const next = new URLSearchParams(prev);

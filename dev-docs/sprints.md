@@ -22,7 +22,7 @@ backend PRs #27 and #28, 8 Nov 2026), for the frontend. All in [sprintsApi.js](.
 | Method and path | Permission | Function | Notes |
 | --- | --- | --- | --- |
 | `GET /projects/{id}/sprints` | `VIEW_WORK` | `listSprints` | **planned and active only**, by number |
-| `GET /projects/{id}/sprints/history` | `VIEW_WORK` | `listEndedSprints` | completed and cancelled, by number; added with Jira importer backend |
+|`GET /projects/{id}/sprints/history?page=&size=` | `VIEW_WORK` | `listEndedSprintsPage` / `listEndedSprints` | paged `PageResponse` of completed and cancelled sprints, **newest first** |
 | `GET /sprints/{id}` | `VIEW_WORK` | `getSprint` | ended ones too |
 | `POST /projects/{id}/sprints` `{ name?, goal?, capacity?, startDate?, endDate? }` | `MANAGE_SPRINTS` | `createSprint` | `201`; blank name → "KEY Sprint N" |
 | `PATCH /sprints/{id}` (same, partial) + `clearCapacity: true` | `MANAGE_SPRINTS` | `updateSprint` | a null capacity means "unchanged" |
@@ -156,7 +156,7 @@ the backlog); `historyLine` in [utils/task.js](../src/utils/task.js) words them.
     unestimated tasks; "Open board" goes to the Board;
   - beside it the scope changes since the start as a feed ([ScopeChanges](../src/components/sprints/ScopeChanges.jsx):
     who added or took out which task, a link, with its title) and the planned sprints in short;
-  - "Previous sprints" from the history endpoint as a table
-    ([PreviousSprintsTable](../src/components/sprints/PreviousSprintsTable.jsx)), newest first, each row opening the
+  - "Previous sprints" from the paginated history endpoint (`listEndedSprints`, newest first) as a table
+    ([PreviousSprintsTable](../src/components/sprints/PreviousSprintsTable.jsx)), each row opening the
     sprint's page, with its retro button. A failed history request shows a warning but does not block the current and
     planned sprint views. Historical Jira statistics not supplied by the export display "–", not 0.

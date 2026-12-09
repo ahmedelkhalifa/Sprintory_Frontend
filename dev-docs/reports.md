@@ -1,0 +1,57 @@
+# Reports: Progress, Sprint, and Workload history (R22, PMP-55)
+
+Summary of the backend's `docs/reports-docs.md` (backend task PMP-177), for the frontend. API in
+[reportsApi.js](../src/api/reportsApi.js), pure helpers in [utils/progressReport.js](../src/utils/progressReport.js),
+[utils/sprintReport.js](../src/utils/sprintReport.js) and [utils/workloadHistory.js](../src/utils/workloadHistory.js),
+screens in [src/components/reports/](../src/components/reports/).
+
+## What it is
+
+Three read-only project reports added alongside Burndown, Velocity and Time under `…/reports`:
+
+- **Progress** (`…/reports/progress`, Scrum and Kanban): overall completion (`POINTS` when any top-level task in
+  the filter scope has story points, else `TASKS`), breakdowns by type, priority and assignee (with `Unassigned`),
+  milestones with progress and status (`REACHED`, `OVERDUE`, `UPCOMING`, `EMPTY`), risk counts (`overdueTasks`,
+  `blockedTasks`, `scheduleConflicts`), and a weekly created-vs-completed trend chart.
+- **Sprint** (`…/reports/sprint`, Scrum only): single-sprint outcome for any started sprint (`ACTIVE`, `COMPLETED`,
+  `CANCELLED`; `PLANNED` returns `409 CONFLICT`), with committed, added, removed, completed, carried-over / not-done
+  and completion percentage metrics, goal outcome or cancellation reason, and grouped task lists (`completed`,
+  `carriedOver` / `notDone`, `removed`, `addedAfterStart`, with `deleted: true` items rendered without links).
+- **Workload history** (`…/reports/workload-history`, Scrum and Kanban): past weekly allocation grid (Monday–Sunday)
+  computed from current project allocations, showing each person's overallocated weeks, weekly average, highest
+  week, and per-week breakdown (`thisProject`, `otherProjects`, `total`, `level`, `peakDates`).
+
+All totals, percentages, buckets and risk counts are computed by the backend; reports reload when the window regains
+focus (`useReloadOnFocus`).
+
+## Who sees it
+
+| Report | Permission / role | Access notes |
+| --- | --- | --- |
+| `GET /projects/{projectId}/reports/progress` | `VIEW_WORK` (project members) | `403 ACCESS_DENIED` for workspace admins outside the project |
+| `GET /sprints/{sprintId}/report` | `VIEW_WORK` (project members) | Scrum only; `409 CONFLICT` if the sprint is `PLANNED` |
+| `GET /projects/{projectId}/reports/workload-history` | `ALLOCATION_VIEW_ALL` (`scope: "ALL"`) or `ALLOCATION_VIEW_OWN` (`scope: "OWN"`) | `403 ACCESS_DENIED` for Viewers; `404 RESOURCE_NOT_FOUND` for workspace admins outside the project |
+
+## Endpoints
+
+| Method | Path | Function | Query / Notes |
+| --- | --- | --- | --- |
+| GET | `/projects/{projectId}/reports/progress` | `getProgressReport` | `from?`, `to?` (both or neither, ≤ 366 days; default last 30 days ending `today`), `sprintId?` (Scrum), `milestoneId?` |
+| GET | `/sprints/{sprintId}/report` | `getSprintReport` | Started sprints only; `live: true` while `ACTIVE` |
+| GET | `/projects/{projectId}/reports/workload-history` | `getWorkloadHistoryReport` | `from?`, `to?` (both or neither, snapped to Mon–Sun, ≤ 26 weeks, no future weeks; default last 8 complete weeks) |
+
+## How the frontend does it
+
+- **Report cards** ([reportList.js](../src/components/reports/reportList.js), [ReportsTab.jsx](../src/components/reports/ReportsTab.jsx)):
+  `reportsFor(project.template, project)` filters out `scrumOnly` reports (`sprint`, `burndown`, `velocity`) in Kanban
+  and hides `workload-history` when `canSeeWorkload(project)` is false.
+- **Progress** ([ProgressView.jsx](../src/components/reports/ProgressView.jsx), [ProgressTrendChart.jsx](../src/components/reports/ProgressTrendChart.jsx)):
+  keeps `from`, `to`, `sprintId` and `milestoneId` in the URL query string. Risk cards link to the Backlog (Scrum) or
+  Board (Kanban) with `?overdueOnly=true` / `?blockedOnly=true` plus active sprint/milestone filters (resetting any
+  prior filters via `EMPTY_TASK_FILTERS`), and to `…/timeline` for schedule conflicts.
+- **Sprint** ([SprintView.jsx](../src/components/reports/SprintView.jsx)): loads active sprints (`listSprints`) and
+  paginated ended sprints (`listEndedSprintsPage`, newest first, with a "Load older sprints" option), defaults to the
+  last ended sprint (else the active sprint), and keeps `?sprintId=` in the URL.
+- **Workload history** ([WorkloadHistoryView.jsx](../src/components/reports/WorkloadHistoryView.jsx)): defaults to the
+  last 8 complete weeks with presets for 8 / 12 / 26 weeks, blocks dates beyond the current week's Sunday, shows the
+  "Based on allocations as they are now." notice with a link to `…/workload`, and dims `(former member)` rows.
