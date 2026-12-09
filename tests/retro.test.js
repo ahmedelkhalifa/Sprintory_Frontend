@@ -12,7 +12,9 @@ import {
   replaceItem,
   retroActionRequest,
   retroEntry,
+  retroOutcome,
   retroPath,
+  sprintTimeline,
   validateRetroAction,
   votesText,
 } from "../src/utils/retro.js";
@@ -61,6 +63,81 @@ test("retroEntry offers nothing before the sprint ends or outside Scrum", () => 
   assert.equal(retroEntry({ status: "COMPLETED", retroId: 7 }, { ...manager, template: "KANBAN" }), null);
   assert.equal(retroEntry(null, manager), null);
   assert.equal(retroEntry({ status: "COMPLETED" }, null), null);
+});
+
+test("retroOutcome is the goal answer, or that the sprint was cancelled, or nothing", () => {
+  assert.deepEqual(retroOutcome({ status: "COMPLETED", goalAchieved: "YES" }), {
+    value: "YES",
+    label: "Goal achieved",
+    tone: "success.main",
+  });
+  assert.equal(retroOutcome({ status: "COMPLETED", goalAchieved: "PARTIALLY" }).label, "Goal partially achieved");
+  assert.equal(retroOutcome({ status: "COMPLETED", goalAchieved: "NO" }).tone, "error.main");
+  // a cancel wins, even with an answer left over
+  assert.equal(retroOutcome({ status: "CANCELLED", goalAchieved: "YES" }).value, "CANCELLED");
+  assert.equal(retroOutcome({ status: "COMPLETED", goalAchieved: null }), null);
+  assert.equal(retroOutcome(null), null);
+});
+
+// a 15-day sprint, Nov 24 – Dec 8, that ended on `day` of December (noon on the user's own clock)
+const ended = (day, extra = {}) => ({
+  status: "COMPLETED",
+  startDate: "2026-11-24",
+  endDate: "2026-12-08",
+  completedAt: new Date(2026, 11, day, 12).toISOString(),
+  ...extra,
+});
+const NOW = new Date(2026, 11, 8);
+
+test("sprintTimeline fills the bar for a sprint completed on its last day", () => {
+  assert.deepEqual(sprintTimeline(ended(8), NOW), {
+    tone: "success.main",
+    label: "Completed · 15 days",
+    fill: 1,
+    startLabel: "Nov 24",
+    endLabel: "Dec 8",
+  });
+});
+
+test("sprintTimeline stops the bar on the day an early or cancelled sprint ended", () => {
+  const early = sprintTimeline(ended(3), NOW);
+  assert.equal(early.label, "Completed early on Dec 3 · day 10 of 15");
+  assert.equal(early.fill, 10 / 15);
+  assert.equal(early.endLabel, "Planned end Dec 8");
+
+  const cancelled = sprintTimeline(ended(3, { status: "CANCELLED" }), NOW);
+  assert.equal(cancelled.label, "Cancelled on Dec 3 · day 10 of 15");
+  assert.equal(cancelled.tone, "text.secondary");
+  assert.equal(cancelled.endLabel, "Planned end Dec 8");
+});
+
+test("sprintTimeline counts the days after the planned end", () => {
+  const late = sprintTimeline(ended(10), NOW);
+  assert.equal(late.label, "Completed on Dec 10 · 2 days late");
+  assert.equal(late.fill, 1);
+  assert.equal(late.endLabel, "Dec 8");
+  assert.equal(sprintTimeline(ended(9, { status: "CANCELLED" }), NOW).label, "Cancelled on Dec 9 · 1 day late");
+});
+
+test("sprintTimeline uses the user's own day for the moment it ended", () => {
+  // half past midnight here is still the day before in UTC east of Greenwich
+  const sprint = ended(4, { completedAt: new Date(2026, 11, 4, 0, 30).toISOString() });
+  assert.equal(sprintTimeline(sprint, NOW).label, "Completed early on Dec 4 · day 11 of 15");
+});
+
+test("sprintTimeline handles a one-day sprint, an end before the start and another year", () => {
+  const oneDay = { ...ended(8), startDate: "2026-12-08" };
+  assert.equal(sprintTimeline(oneDay, NOW).label, "Completed · 1 day");
+  assert.equal(sprintTimeline(ended(8, { completedAt: "2026-11-20T12:00:00Z" }), NOW).fill, 1 / 15);
+  assert.equal(sprintTimeline(ended(8), new Date(2027, 0, 5)).startLabel, "Nov 24, 2026");
+});
+
+test("sprintTimeline is null without all three dates", () => {
+  assert.equal(sprintTimeline(ended(8, { completedAt: null }), NOW), null);
+  assert.equal(sprintTimeline(ended(8, { startDate: null }), NOW), null);
+  assert.equal(sprintTimeline(ended(8, { endDate: "2026-11-01" }), NOW), null);
+  assert.equal(sprintTimeline(ended(8, { completedAt: "not a date" }), NOW), null);
+  assert.equal(sprintTimeline(null, NOW), null);
 });
 
 test("columnItems keeps one column, oldest first, without changing the list", () => {

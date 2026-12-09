@@ -1,10 +1,7 @@
 import { useState } from "react";
 import { Link as RouterLink } from "react-router-dom";
-import {
-  Alert, Box, Button, IconButton, Snackbar, Stack, ToggleButton, ToggleButtonGroup, Tooltip, Typography,
-} from "@mui/material";
+import { Alert, Box, Button, Snackbar, Stack, ToggleButton, ToggleButtonGroup, Typography } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
-import RefreshIcon from "@mui/icons-material/Refresh";
 import ConfirmDialog from "../general/ConfirmDialog";
 import RetroActionDialog from "./RetroActionDialog";
 import RetroActions from "./RetroActions";
@@ -100,6 +97,16 @@ const RetroBoard = ({ loaded, workspace, project }) => {
     }
   };
 
+  // the page's own address, to paste in a chat; the clipboard can be missing (e.g. over plain http) or refused
+  const copyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setNotice({ severity: "success", text: "Link copied." });
+    } catch {
+      setNotice({ severity: "error", text: "Couldn't copy the link." });
+    }
+  };
+
   const vote = async (item) => {
     const failure = await toggleVote(item);
     if (failure) setNotice({ severity: "error", text: failure });
@@ -121,21 +128,10 @@ const RetroBoard = ({ loaded, workspace, project }) => {
           retro={retro}
           workspace={workspace}
           project={project}
-          actions={
-            <>
-              {/* the page also reloads on its own every RETRO_POLL_MS; this is for right now */}
-              <Tooltip title="Refresh">
-                <IconButton size="small" aria-label="Refresh" loading={refreshing} onClick={refresh}>
-                  <RefreshIcon fontSize="small" />
-                </IconButton>
-              </Tooltip>
-              {retro.canManage && (
-                <Button variant="outlined" size="small" onClick={openClose}>
-                  Close retro
-                </Button>
-              )}
-            </>
-          }
+          refreshing={refreshing}
+          onRefresh={refresh}
+          onClose={retro.canManage ? openClose : null}
+          onCopyLink={copyLink}
         />
         {previous && (
           <RetroActions
@@ -233,7 +229,7 @@ const RetroBoard = ({ loaded, workspace, project }) => {
           open={closeOpen}
           title="Close this retrospective?"
           message="Closing freezes cards, votes and actions, and it can't be opened again. The action tasks go on as normal."
-          confirmLabel="Close retro"
+          confirmLabel="Close retrospective"
           tone="warning"
           loading={closing}
           error={closeError}

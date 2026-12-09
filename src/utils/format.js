@@ -15,6 +15,23 @@ export const formatDate = (date) => {
   });
 };
 
+// a period: "Nov 24 – Dec 8, 2026" (the year once when both days are in it), else "Dec 28, 2026 – Jan 11, 2027";
+// "" when a day is missing
+export const formatDateRange = (start, end) => {
+  const from = formatDate(start);
+  const to = formatDate(end);
+  if (!from || !to) return "";
+  const sameYear = from.slice(-4) === to.slice(-4);
+  return `${sameYear ? from.slice(0, -6) : from} – ${to}`;
+};
+
+// a day without this year's number: "Dec 6", but "Dec 6, 2025" for another year
+export const shortDate = (date, now = new Date()) => {
+  const full = formatDate(date);
+  const thisYear = `, ${now.getFullYear()}`;
+  return full.endsWith(thisYear) ? full.slice(0, -thisYear.length) : full;
+};
+
 // minutes the way people read them: 90 → "1h 30m", 45 → "45m", 120 → "2h", 0 → "0m"; "" for none
 export const formatMinutes = (minutes) => {
   if (minutes == null || minutes === "") return "";

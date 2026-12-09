@@ -1,8 +1,10 @@
 import { PERMISSIONS } from "../constants/projects.js";
 import { RETRO_DESTINATION } from "../constants/retro.js";
+import { shortDate } from "./format.js";
 import { can, projectTabPath } from "./project.js";
 import { docText, toDoc } from "./richText.js";
 import { isSprintEnded } from "./sprint.js";
+import { localIsoDate } from "./timeLog.js";
 import { TASK_TITLE_MAX } from "./validation.js";
 
 // Sprint retrospective helpers (PMP-148, backend retrospectives-docs.md). Pure, so they can be unit tested.
@@ -21,6 +23,67 @@ export const retroEntry = (sprint, project, { writable = true } = {}) => {
   if (project?.template !== "SCRUM" || !isSprintEnded(sprint)) return null;
   if (sprint.retroId != null) return can(project, PERMISSIONS.VIEW_WORK) ? "open" : null;
   return writable && can(project, PERMISSIONS.RETRO_MANAGE) ? "create" : null;
+};
+
+// ---------- the header ----------
+
+const RETRO_OUTCOMES = {
+  YES: { label: "Goal achieved", tone: "success.main" },
+  PARTIALLY: { label: "Goal partially achieved", tone: "warning.main" },
+  NO: { label: "Goal not achieved", tone: "error.main" },
+  CANCELLED: { label: "Sprint cancelled", tone: "text.secondary" },
+};
+
+// how the retro's sprint ended, for the header's chip: the Scrum Master's answer, or that it was cancelled;
+// null when nothing was recorded (e.g. an imported sprint)
+export const retroOutcome = (sprint) => {
+  const value = sprint?.status === "CANCELLED" ? "CANCELLED" : sprint?.goalAchieved;
+  return RETRO_OUTCOMES[value] ? { value, ...RETRO_OUTCOMES[value] } : null;
+};
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+// "2026-11-24" -> a whole day number to count with; NaN for no day
+const dayNumber = (iso) => (iso ? Date.parse(`${iso}T00:00:00Z`) / DAY_MS : NaN);
+
+const daysText = (count) => `${count} day${count === 1 ? "" : "s"}`;
+
+/**
+ * The header's bar: the sprint from its first day to its planned end, filled up to the day it really ended. Days are
+ * calendar days with both ends counted (Nov 24 – Dec 8 is 15). `completedAt` is a moment, so it's turned into the
+ * user's own day first. Returns { tone, label, fill (0–1), startLabel, endLabel }, or null without the three dates
+ * (e.g. an imported sprint), which keeps the plain date range.
+ */
+export const sprintTimeline = (sprint, now = new Date()) => {
+  const endedOn = sprint?.completedAt ? localIsoDate(new Date(sprint.completedAt)) : null;
+  const start = dayNumber(sprint?.startDate);
+  const end = dayNumber(sprint?.endDate);
+  const ended = dayNumber(endedOn);
+  if ([start, end, ended].some(Number.isNaN) || end < start) return null;
+
+  const total = end - start + 1;
+  // the sprint's day it ended on: day 1 at the earliest
+  const day = Math.max(1, ended - start + 1);
+  const early = day < total;
+  const late = day - total;
+  const cancelled = sprint.status === "CANCELLED";
+  const when = shortDate(endedOn, now);
+
+  let label;
+  if (cancelled) label = `Cancelled on ${when} · ${late > 0 ? `${daysText(late)} late` : `day ${day} of ${total}`}`;
+  else if (early) label = `Completed early on ${when} · day ${day} of ${total}`;
+  else if (late > 0) label = `Completed on ${when} · ${daysText(late)} late`;
+  else label = `Completed · ${daysText(total)}`;
+
+  const endDate = shortDate(sprint.endDate, now);
+  return {
+    tone: cancelled ? "text.secondary" : "success.main",
+    label,
+    fill: Math.min(day, total) / total,
+    startLabel: shortDate(sprint.startDate, now),
+    // the dashed days were never reached, so their end was only the plan
+    endLabel: early ? `Planned end ${endDate}` : endDate,
+  };
 };
 
 // ---------- cards and votes ----------
