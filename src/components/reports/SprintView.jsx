@@ -152,9 +152,8 @@ const SprintTaskGroup = ({ title, items = [], workspace, project, defaultOpen = 
 // Selector lists active and ended sprints (newest first, never PLANNED), defaulting to the last ended sprint.
 const SprintView = ({ workspace, project, projectId }) => {
     const [searchParams, setSearchParams] = useSearchParams();
-    const [extraPages, setExtraPages] = useState([]);
+    const [extraHistory, setExtraHistory] = useState({ data: null, pages: [], error: "" });
     const [loadingMore, setLoadingMore] = useState(false);
-    const [loadMoreError, setLoadMoreError] = useState("");
 
     const sprintsState = useAsync(
         async (signal) => {
@@ -168,11 +167,9 @@ const SprintView = ({ workspace, project, projectId }) => {
         { fallback: "Couldn't load the sprints. Please try again." },
     );
 
+    const extraPages = extraHistory.data === sprintsState.data ? extraHistory.pages : [];
+    const loadMoreError = extraHistory.data === sprintsState.data ? extraHistory.error : "";
     // Drop paginated extras whenever page 0 reloads (e.g. when returning to the tab)
-    useEffect(() => {
-        setExtraPages([]);
-        setLoadMoreError("");
-    }, [sprintsState.data]);
 
     const firstPage = sprintsState.data?.firstEndedPage;
     const endedSprints = [
@@ -214,16 +211,29 @@ const SprintView = ({ workspace, project, projectId }) => {
 
     const handleLoadMoreHistory = async () => {
         if (!lastLoadedPage || loadingMore) return;
+        const currentData = sprintsState.data;
         setLoadingMore(true);
-        setLoadMoreError("");
+        setExtraHistory((prev) => ({
+            data: currentData,
+            pages: prev.data === currentData ? prev.pages : [],
+            error: "",
+        }));
         try {
             const next = await listEndedSprintsPage(projectId, {
                 page: lastLoadedPage.page + 1,
                 size: HISTORY_PAGE_SIZE,
             });
-            setExtraPages((prev) => [...prev, next]);
+            setExtraHistory((prev) => ({
+                data: currentData,
+                pages: [...(prev.data === currentData ? prev.pages : []), next],
+                error: "",
+            }));
         } catch (err) {
-            setLoadMoreError(errorMessage(err, "Couldn't load older sprints. Please try again."));
+            setExtraHistory((prev) => ({
+                data: currentData,
+                pages: prev.data === currentData ? prev.pages : [],
+                error: errorMessage(err, "Couldn't load older sprints. Please try again."),
+            }));
         } finally {
             setLoadingMore(false);
         }
