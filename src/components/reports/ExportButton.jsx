@@ -9,7 +9,7 @@ import { EXPORT_FORMATS, exportErrorMessage } from "../../utils/reportExport";
 // asks the backend for the file with the report's current filters (exportsApi) and answers { blob, fileName }; the
 // file is saved only once all of it has arrived, so a failure never leaves a partial download. While a file is being
 // made the button shows it and takes no second click; a refusal shows the server's message.
-const ExportButton = ({ onExport, disabled = false, label = "Export" }) => {
+const ExportButton = ({ onExport, disabled = false, label = "Export", sx }) => {
   const menuId = useId();
   const [anchor, setAnchor] = useState(null);
   const [pending, setPending] = useState(null); // the format being exported
@@ -47,7 +47,7 @@ const ExportButton = ({ onExport, disabled = false, label = "Export" }) => {
         aria-controls={anchor ? menuId : undefined}
         aria-expanded={Boolean(anchor)}
         onClick={(event) => setAnchor(event.currentTarget)}
-        sx={{ flexShrink: 0 }}
+        sx={{ flexShrink: 0, ...sx }}
       >
         {pending ? `Exporting ${EXPORT_FORMATS[pending].label}…` : label}
       </Button>

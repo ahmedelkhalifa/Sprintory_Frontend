@@ -11,6 +11,7 @@ import {
   fileNameFromDisposition,
   isErrorBody,
   safeFileStem,
+  withoutPaging,
 } from "../src/utils/reportExport.js";
 
 const failed = (status, data) => ({ response: { status, data } });
@@ -70,4 +71,12 @@ test("a JSON body is an error, never a file to save", () => {
   assert.equal(isErrorBody("application/json"), true);
   assert.equal(isErrorBody("application/pdf"), false);
   assert.equal(isErrorBody(undefined), false);
+});
+
+test("an export has every matching row: the list's paging is dropped", () => {
+  assert.deepEqual(withoutPaging({ from: "2026-11-01", to: "2026-11-30", userId: 7, page: 3, size: 50 }), {
+    from: "2026-11-01",
+    to: "2026-11-30",
+    userId: 7,
+  });
 });

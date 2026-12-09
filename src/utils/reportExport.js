@@ -40,6 +40,10 @@ export const exportParams = (params = {}) =>
     Object.entries(params).filter(([, value]) => value !== undefined && value !== null && value !== ""),
   );
 
+// a list request's filters without its paging: an export has every matching row, not one page
+export const withoutPaging = (params = {}) =>
+  Object.fromEntries(Object.entries(params).filter(([key]) => key !== "page" && key !== "size"));
+
 // a file name stem with only letters, digits, hyphens and underscores (the story's rule)
 export const safeFileStem = (stem) =>
   String(stem ?? "")

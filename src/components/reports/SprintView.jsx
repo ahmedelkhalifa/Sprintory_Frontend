@@ -27,6 +27,8 @@ import LoadState from "../general/LoadState";
 import ToneChip from "../general/ToneChip";
 import UserAvatar from "../general/UserAvatar";
 import { getSprintReport } from "../../api/reportsApi";
+import ExportButton from "./ExportButton";
+import { exportSprintReport } from "../../api/exportsApi";
 import { listEndedSprintsPage, listSprints } from "../../api/sprintsApi";
 import { useAsync } from "../../hooks/useAsync";
 import { useKeptData } from "../../hooks/useKeptData";
@@ -444,6 +446,12 @@ const SprintView = ({ workspace, project, projectId }) => {
                         </MenuItem>
                     )}
                 </TextField>
+                {/* the sprint on screen; a planned sprint has no report, so nothing to export */}
+                <ExportButton
+                    onExport={(format) => exportSprintReport(project, { id: sprintId }, format)}
+                    disabled={!sprintId || !report}
+                    sx={{ ml: "auto" }}
+                />
             </Box>
 
             {renderReportBody()}

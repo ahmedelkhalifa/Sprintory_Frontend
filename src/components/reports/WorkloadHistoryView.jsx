@@ -23,6 +23,8 @@ import ToneChip from "../general/ToneChip";
 import UserAvatar from "../general/UserAvatar";
 import WorkloadLevelIcon from "../workload/WorkloadLevelIcon";
 import { getWorkloadHistoryReport } from "../../api/reportsApi";
+import ExportButton from "./ExportButton";
+import { exportProjectReport } from "../../api/exportsApi";
 import { useAsync } from "../../hooks/useAsync";
 import { useKeptData } from "../../hooks/useKeptData";
 import { allocationPeriod } from "../../utils/allocation";
@@ -255,6 +257,12 @@ const WorkloadHistoryView = ({ workspace, project, projectId }) => {
                         </>
                     )}
                 </Stack>
+                {/* a Developer's file has only their own row, like the screen (the backend decides) */}
+                <ExportButton
+                    onExport={(format) => exportProjectReport(project, "workload-history", format, queryParams)}
+                    disabled={Boolean(initialRangeError)}
+                    sx={{ ml: "auto", height: 40 }}
+                />
             </Stack>
 
             {/* Notice & link to upcoming Workload page (AC 30) */}

@@ -22,6 +22,9 @@ import SearchField from "../general/SearchField";
 import TimeReportEntry from "../timelog/TimeReportEntry";
 import { useOwnEntryActions } from "../timelog/useOwnEntryActions";
 import { getProjectTimeReport } from "../../api/timeEntriesApi";
+import ExportButton from "./ExportButton";
+import { exportProjectReport } from "../../api/exportsApi";
+import { withoutPaging } from "../../utils/reportExport";
 import { listMilestones } from "../../api/milestonesApi";
 import { listEndedSprints, listSprints } from "../../api/sprintsApi";
 import { useAuth } from "../../context/AuthContext";
@@ -423,6 +426,18 @@ const TimeView = ({ workspace, project }) => {
                 Everyone
               </Button>
           )}
+          {/* everything the screen is filtered by, without its paging: the file has every matching entry. Without
+              TIME_VIEW_ALL the backend sends only the caller's own entries, whatever is asked */}
+          <ExportButton
+              onExport={(format) =>
+                exportProjectReport(project, "time", format, {
+                  ...withoutPaging(timeReportParams({ ...base, userId: selected?.id })),
+                  groupBy: grouping,
+                })
+              }
+              disabled={Boolean(rangeError)}
+              sx={{ ml: "auto", height: 40 }}
+          />
         </Stack>
 
         {options.error && (
