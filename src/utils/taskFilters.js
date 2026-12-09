@@ -17,11 +17,13 @@ export const EMPTY_TASK_FILTERS = {
   statusId: null,
   label: null,
   milestoneId: null,
+  sprintId: null,
   // null, not false: the Filter window counts and checks "Any task" by null like its other groups
   blockedOnly: null,
+  overdueOnly: null,
 };
 
-const PICKED = ["assigneeId", "type", "priority", "statusId", "label"];
+const PICKED = ["assigneeId", "type", "priority", "statusId", "label", "sprintId"];
 
 // the query params for the backend: trimmed search, and only the filters that are set
 export const taskFilterParams = (filters) => {
@@ -47,6 +49,7 @@ export const taskFilterParams = (filters) => {
   }
   // only sent when on: null, false or missing means "no dependency filter"
   if (filters.blockedOnly) params.blockedOnly = true;
+  if (filters.overdueOnly) params.overdueOnly = true;
   return params;
 };
 

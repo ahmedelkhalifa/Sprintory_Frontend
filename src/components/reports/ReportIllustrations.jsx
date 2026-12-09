@@ -109,3 +109,97 @@ export const TimeIllustration = () => {
     </Frame>
   );
 };
+// Project progress: status bars (done in green, in progress in blue, remaining in gray) and a weekly completion curve
+export const ProgressIllustration = () => {
+    const { palette } = useTheme();
+    return (
+        <Frame>
+            <line vectorEffect="non-scaling-stroke" x1="0" y1={BASE} x2={VIEW.width} y2={BASE} stroke={palette.divider} strokeWidth="1" />
+            {/* stacked summary bar */}
+            <rect x="12" y="16" width="216" height="12" rx="3" fill={palette.action.hover} />
+            <rect x="12" y="16" width="96" height="12" rx="3" fill={palette.success.main} />
+            <rect x="110" y="16" width="54" height="12" rx="2" fill={palette.info.main} />
+            {/* breakdown rows */}
+            <rect x="12" y="42" width="120" height="7" rx="2" fill={palette.action.hover} />
+            <rect x="12" y="42" width="76" height="7" rx="2" fill={palette.success.main} />
+            <rect x="12" y="56" width="120" height="7" rx="2" fill={palette.action.hover} />
+            <rect x="12" y="56" width="44" height="7" rx="2" fill={palette.success.main} />
+            <rect x="12" y="70" width="120" height="7" rx="2" fill={palette.action.hover} />
+            <rect x="12" y="70" width="98" height="7" rx="2" fill={palette.success.main} />
+            {/* weekly trend sparkline on the right */}
+            <polyline
+                vectorEffect="non-scaling-stroke"
+                points="148,96 168,84 188,88 208,64 228,46"
+                fill="none"
+                stroke={palette.primary.main}
+                strokeWidth="2.5"
+                strokeLinejoin="round"
+            />
+        </Frame>
+    );
+};
+
+// Sprint outcome: committed, added, completed and carried-over bars for a single sprint
+const SPRINT_BARS = [
+    { label: "committed", height: 78, tone: "text.disabled" },
+    { label: "added", height: 26, tone: "info.main" },
+    { label: "completed", height: 64, tone: "success.main" },
+    { label: "carried", height: 22, tone: "warning.main" },
+];
+
+export const SprintIllustration = () => {
+    const { palette } = useTheme();
+    const colorOf = (path) => path.split(".").reduce((acc, key) => acc?.[key], palette);
+    const bar = 28;
+    const step = 50;
+    return (
+        <Frame>
+            <line vectorEffect="non-scaling-stroke" x1="0" y1={BASE} x2={VIEW.width} y2={BASE} stroke={palette.divider} strokeWidth="1" />
+            {SPRINT_BARS.map((item, i) => {
+                const x = 26 + i * step;
+                return (
+                    <rect
+                        key={item.label}
+                        x={x}
+                        y={BASE - item.height}
+                        width={bar}
+                        height={item.height}
+                        rx="2"
+                        fill={colorOf(item.tone)}
+                    />
+                );
+            })}
+        </Frame>
+    );
+};
+
+// Workload history: weekly allocation grid across team members (normal green, near-full amber, overallocated red)
+const WORKLOAD_CELLS = [
+    ["success.main", "success.main", "warning.main", "error.main", "warning.main", "success.main"],
+    ["success.main", "warning.main", "success.main", "success.main", "success.main", "action.hover"],
+    ["action.hover", "success.main", "error.main", "error.main", "warning.main", "success.main"],
+];
+
+export const WorkloadHistoryIllustration = () => {
+    const { palette } = useTheme();
+    const colorOf = (path) => path.split(".").reduce((acc, key) => acc?.[key], palette);
+    return (
+        <Frame>
+            <line vectorEffect="non-scaling-stroke" x1="0" y1={BASE} x2={VIEW.width} y2={BASE} stroke={palette.divider} strokeWidth="1" />
+            {WORKLOAD_CELLS.map((row, r) =>
+                row.map((tone, c) => (
+                    <rect
+                        key={`${r}-${c}`}
+                        x={16 + c * 35}
+                        y={20 + r * 28}
+                        width="29"
+                        height="18"
+                        rx="2"
+                        fill={colorOf(tone)}
+                        fillOpacity={tone === "action.hover" ? 1 : 0.85}
+                    />
+                )),
+            )}
+        </Frame>
+    );
+};
