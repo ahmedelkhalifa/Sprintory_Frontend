@@ -87,7 +87,7 @@ export const pickedLabel = (group, value) => {
   if (group.multiple) {
     return value.map((id) => group.options.find((option) => option.value === id)?.label ?? `#${id}`).join(", ");
   }
-  return group.options.find((option) => option.value === value)?.label ?? `#${value}`;
+  return group.options.find((option) => option.value === value)?.label ?? "";
 };
 
 export const filterGroupLabel = (group, filters) => {

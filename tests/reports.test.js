@@ -48,7 +48,7 @@ describe("progressReport helpers", () => {
             percentComplete: 30,
         });
         assert.equal(byTasks.headline, "3 / 10 tasks (30%)");
-        assert.equal(byTasks.subline, "0 points");
+        assert.equal(byTasks.subline, "0 / 0 points");
     });
 
     it("builds risk links for Scrum and Kanban with active filters", () => {
