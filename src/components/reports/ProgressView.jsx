@@ -20,7 +20,7 @@ import ToneChip from "../general/ToneChip";
 import ProgressTrendChart from "./ProgressTrendChart";
 import { getProgressReport } from "../../api/reportsApi";
 import { listMilestones } from "../../api/milestonesApi";
-import { listEndedSprints, listSprints } from "../../api/sprintsApi";
+import { listAllEndedSprints, listSprints } from "../../api/sprintsApi";
 import { useAsync } from "../../hooks/useAsync";
 import { useKeptData } from "../../hooks/useKeptData";
 import { formatDate } from "../../utils/format";
@@ -48,7 +48,7 @@ const loadFilterOptions = async (project, signal) => {
     const scrum = project.template === "SCRUM";
     const [current, ended, milestones] = await Promise.all([
         scrum ? listSprints(project.id, signal) : [],
-        scrum ? listEndedSprints(project.id, signal) : [],
+        scrum ? listAllEndedSprints(project.id, signal) : [],
         listMilestones(project.id, signal),
     ]);
     return {

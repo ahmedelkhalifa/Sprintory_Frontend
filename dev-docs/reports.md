@@ -50,7 +50,7 @@ focus (`useReloadOnFocus`).
   Board (Kanban) with `?overdueOnly=true` / `?blockedOnly=true` plus active sprint/milestone filters (resetting any
   prior filters via `EMPTY_TASK_FILTERS`), and to `…/timeline` for schedule conflicts.
 - **Sprint** ([SprintView.jsx](../src/components/reports/SprintView.jsx)): loads active sprints (`listSprints`) and
-  paginated ended sprints (`listEndedSprintsPage`, newest first, with a "Load older sprints" option), defaults to the
+  paginated ended sprints (`listEndedSprints`, newest first, with a "Load older sprints" option), defaults to the
   last ended sprint (else the active sprint), and keeps `?sprintId=` in the URL.
 - **Workload history** ([WorkloadHistoryView.jsx](../src/components/reports/WorkloadHistoryView.jsx)): defaults to the
   last 8 complete weeks with presets for 8 / 12 / 26 weeks, blocks dates beyond the current week's Sunday, shows the

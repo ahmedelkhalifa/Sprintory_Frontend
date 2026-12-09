@@ -9,7 +9,7 @@ import TimelineToolbar from "./TimelineToolbar";
 import UnscheduledPanel from "./UnscheduledPanel";
 import { getSchedule } from "../../api/scheduleApi";
 import { getBoard, listProjectMembers } from "../../api/projectsApi";
-import { listEndedSprints, listSprints } from "../../api/sprintsApi";
+import { listAllEndedSprints, listSprints } from "../../api/sprintsApi";
 import { useAsync } from "../../hooks/useAsync";
 import {
   DEFAULT_ZOOM,
@@ -54,7 +54,7 @@ const loadContext = async (project, signal) => {
     getBoard(project.id, signal),
     listProjectMembers(project.id, { size: MEMBERS_SIZE }, signal),
     scrum ? listSprints(project.id, signal) : [],
-    scrum ? listEndedSprints(project.id, signal) : [],
+    scrum ? listAllEndedSprints(project.id, signal) : [],
   ]);
   return { columns: board.columns, members: members.content, sprints: sprintFilterSprints(current, ended) };
 };

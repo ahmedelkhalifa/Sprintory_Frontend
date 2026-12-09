@@ -27,7 +27,7 @@ import LoadState from "../general/LoadState";
 import ToneChip from "../general/ToneChip";
 import UserAvatar from "../general/UserAvatar";
 import { getSprintReport } from "../../api/reportsApi";
-import { listEndedSprintsPage, listSprints } from "../../api/sprintsApi";
+import { listEndedSprints, listSprints } from "../../api/sprintsApi";
 import { useAsync } from "../../hooks/useAsync";
 import { useKeptData } from "../../hooks/useKeptData";
 import { errorMessage } from "../../utils/apiError";
@@ -159,7 +159,7 @@ const SprintView = ({ workspace, project, projectId }) => {
         async (signal) => {
             const [current, firstEndedPage] = await Promise.all([
                 listSprints(projectId, signal),
-                listEndedSprintsPage(projectId, { page: 0, size: HISTORY_PAGE_SIZE }, signal),
+                listEndedSprints(projectId, { page: 0, size: HISTORY_PAGE_SIZE }, signal),
             ]);
             return { current, firstEndedPage };
         },
@@ -177,7 +177,8 @@ const SprintView = ({ workspace, project, projectId }) => {
         ...extraPages.flatMap((page) => page.content),
     ];
     const lastLoadedPage = extraPages.at(-1) ?? firstPage;
-    const hasMoreHistory = Boolean(lastLoadedPage && !lastLoadedPage.last);
+    // the backend's PageResponse has no `last`, so compare with totalPages
+    const hasMoreHistory = Boolean(lastLoadedPage && lastLoadedPage.page + 1 < lastLoadedPage.totalPages);
 
     const linkedId = searchParams.get("sprintId");
     const defaultId = sprintsState.data ? defaultSprintReportId(sprintsState.data.current, endedSprints) : null;
@@ -219,7 +220,7 @@ const SprintView = ({ workspace, project, projectId }) => {
             error: "",
         }));
         try {
-            const next = await listEndedSprintsPage(projectId, {
+            const next = await listEndedSprints(projectId, {
                 page: lastLoadedPage.page + 1,
                 size: HISTORY_PAGE_SIZE,
             });

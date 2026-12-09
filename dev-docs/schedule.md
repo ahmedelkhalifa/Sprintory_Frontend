@@ -59,8 +59,9 @@ Optional filters (AND): `assigneeId`, `statusId`, `statusCategory`, `milestoneId
   else the blocker) and [UnscheduledPanel](../src/components/timeline/UnscheduledPanel.jsx) (the hint, Set dates / Open).
 - **Filters:** [TimelineFilters](../src/components/timeline/TimelineFilters.jsx) reuses the Board's Filter window:
   Assignee, Milestone, Type, Status, Sprint (Scrum), plus Hide done. The Sprint filter lists the active and planned
-  sprints (`GET /projects/{id}/sprints`) and the ended ones (`GET /projects/{id}/sprints/history`), since work finished
-  in a sprint keeps it (`sprintFilterSprints`).
+  sprints (`GET /projects/{id}/sprints`) and the ended ones, newest first (every page of
+  `GET /projects/{id}/sprints/history`, `listAllEndedSprints`), since work finished in a sprint keeps it
+  (`sprintFilterSprints`).
 - **The filters' choices** (members, columns, sprints) load apart from the schedule; if they fail, an alert with Try
   again sits above the chart, which still shows.
 

@@ -1,4 +1,5 @@
 import api from "./client";
+import { MAX_PAGE_SIZE, readAllPages } from "../utils/page";
 
 // Sprints of a Scrum project (backend sprints-docs.md, R14/R15; summary in dev-docs/sprints.md).
 // Reading needs VIEW_WORK, every change MANAGE_SPRINTS (the Scrum Master). A sprint is PLANNED, ACTIVE, COMPLETED or
@@ -8,40 +9,15 @@ import api from "./client";
 export const listSprints = (projectId, signal) =>
   api.get(`/projects/${projectId}/sprints`, { signal }).then((res) => res.data);
 
-// Read-only completed and cancelled sprint history (requires VIEW_WORK).
-const normalizeEndedSprintsPage = (data, page, size) => {
-    if (Array.isArray(data)) {
-        return {
-            content: data,
-            page: 0,
-            size: data.length,
-            totalElements: data.length,
-            totalPages: data.length > 0 ? 1 : 0,
-            last: true,
-        };
-    }
-    const content = data?.content ?? [];
-    const totalPages = data?.totalPages ?? 1;
-    const currentPage = data?.page ?? page;
-    return {
-        content,
-        page: currentPage,
-        size: data?.size ?? size,
-        totalElements: data?.totalElements ?? content.length,
-        totalPages,
-        last: data?.last ?? currentPage + 1 >= totalPages,
-    };
-};
+// Read-only completed and cancelled sprint history (VIEW_WORK) as a PageResponse, newest first (PMP-169: by
+// completedAt, then id; size at most 100)
+export const listEndedSprints = (projectId, { page = 0, size = 20 } = {}, signal) =>
+  api.get(`/projects/${projectId}/sprints/history`, { params: { page, size }, signal }).then((res) => res.data);
 
-// Read-only completed and cancelled sprint history, newest first (PMP-169, requires VIEW_WORK).
-export const listEndedSprintsPage = (projectId, { page = 0, size = 20 } = {}, signal) =>
-    api
-        .get(`/projects/${projectId}/sprints/history`, { params: { page, size }, signal })
-        .then((res) => normalizeEndedSprintsPage(res.data, page, size));
+// every ended sprint, newest first, for pickers and filters that must offer all of them
+export const listAllEndedSprints = (projectId, signal) =>
+  readAllPages((page) => listEndedSprints(projectId, { page, size: MAX_PAGE_SIZE }, signal));
 
-// Backwards-compatible array helper for callers that expect a plain list of ended sprints.
-export const listEndedSprints = (projectId, signal) =>
-    listEndedSprintsPage(projectId, { page: 0, size: 100 }, signal).then((page) => page.content);
 // any sprint, ended ones included
 export const getSprint = (sprintId, signal) => api.get(`/sprints/${sprintId}`, { signal }).then((res) => res.data);
 
