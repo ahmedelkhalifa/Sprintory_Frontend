@@ -1,7 +1,7 @@
 # Backend contract summaries (frontend view)
 
 Short summaries of the backend API contracts, for whoever works on the frontend (people and Claude).
-**Source of truth:** `sprintory_backend/docs/*.md`. Each summary matches its backend doc as of its own date (workspaces, teams and roles as of 24 Oct; tasks, comments, mentions, history, board, chat and notifications as of 6 Nov; attachments as of 7 Nov; sprints and the project charter as of 9 Nov; retrospectives and their notifications as of 25 Nov; task dependencies as of 24 Nov; the timeline, task dates and milestones in the schedule as of 27 Nov; milestones, time logging and velocity as of 28 Nov; burndown as of 1 Dec; time reporting as of 2 Dec; allocations as of 4 Dec (contract before the code); workload as of 5 Dec). When a backend doc changes, update the matching file here in the same PR.
+**Source of truth:** `sprintory_backend/docs/*.md`. Each summary matches its backend doc as of its own date (workspaces, teams and roles as of 24 Oct; tasks, comments, mentions, history, board, chat and notifications as of 6 Nov; attachments as of 7 Nov; sprints and the project charter as of 9 Nov; retrospectives and their notifications as of 25 Nov; task dependencies as of 24 Nov; the timeline, task dates and milestones in the schedule as of 27 Nov; milestones, time logging and velocity as of 28 Nov; burndown as of 1 Dec; time reporting as of 2 Dec; allocations as of 4 Dec (contract before the code); workload as of 5 Dec; report exports as of 9 Dec (proposed contract, before the code)). When a backend doc changes, update the matching file here in the same PR.
 
 | File | Covers | Backend doc |
 | --- | --- | --- |
@@ -19,6 +19,7 @@ Short summaries of the backend API contracts, for whoever works on the frontend 
 | [schedule.md](schedule.md) | the Timeline (Gantt) tab and task start / due dates: bars, arrows, milestones, conflicts, filters | `schedule-docs.md` |
 | [time-logging.md](time-logging.md) | logging work time on tasks and subtasks: own entries, totals, the daily 24h cap | `time-logging-docs.md` |
 | [time-reporting.md](time-reporting.md) | time reports: a task's "All entries" and the Reports → Time page (per person, by task / by day, filters, totals) for managers; "My time" for everyone else | `time-reporting-docs.md` |
+| [report-exports.md](report-exports.md) | PDF and CSV exports of the six reports: the Export button, what each report sends, file names, limits and errors (**backend not built yet**) | PMP-56 specification (proposed API) |
 | [allocations.md](allocations.md) | allocations: planned share of full time per project and task, the Team capacity card, the Allocations page, the dialog's total and warnings | `allocations-docs.md` |
 | [workload.md](workload.md) | workload: each person's total share per week or day across active projects, overallocation warnings, rebalancing links, the Team capacity card's workload part | `workload-docs.md` |
 | [jira-import.md](jira-import.md) | one-time Jira CSV migration, preview, mapping, permissions and rollout | `jira-import-docs.md` |
