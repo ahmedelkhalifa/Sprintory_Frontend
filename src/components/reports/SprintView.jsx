@@ -29,9 +29,10 @@ import UserAvatar from "../general/UserAvatar";
 import { getSprintReport } from "../../api/reportsApi";
 import ExportButton from "./ExportButton";
 import { exportSprintReport } from "../../api/exportsApi";
-import { listEndedSprintsPage, listSprints } from "../../api/sprintsApi";
+import { listEndedSprints, listSprints } from "../../api/sprintsApi";
 import { useAsync } from "../../hooks/useAsync";
 import { useKeptData } from "../../hooks/useKeptData";
+import { errorMessage } from "../../utils/apiError";
 import { formatDate } from "../../utils/format";
 import { projectTabPath } from "../../utils/project";
 import { formatEstimate, taskPath } from "../../utils/task";
@@ -153,14 +154,14 @@ const SprintTaskGroup = ({ title, items = [], workspace, project, defaultOpen = 
 // Selector lists active and ended sprints (newest first, never PLANNED), defaulting to the last ended sprint.
 const SprintView = ({ workspace, project, projectId }) => {
     const [searchParams, setSearchParams] = useSearchParams();
-    const [extraPages, setExtraPages] = useState([]);
+    const [extraHistory, setExtraHistory] = useState({ data: null, pages: [], error: "" });
     const [loadingMore, setLoadingMore] = useState(false);
 
     const sprintsState = useAsync(
         async (signal) => {
             const [current, firstEndedPage] = await Promise.all([
                 listSprints(projectId, signal),
-                listEndedSprintsPage(projectId, { page: 0, size: HISTORY_PAGE_SIZE }, signal),
+                listEndedSprints(projectId, { page: 0, size: HISTORY_PAGE_SIZE }, signal),
             ]);
             return { current, firstEndedPage };
         },
@@ -168,13 +169,18 @@ const SprintView = ({ workspace, project, projectId }) => {
         { fallback: "Couldn't load the sprints. Please try again." },
     );
 
+    const extraPages = extraHistory.data === sprintsState.data ? extraHistory.pages : [];
+    const loadMoreError = extraHistory.data === sprintsState.data ? extraHistory.error : "";
+    // Drop paginated extras whenever page 0 reloads (e.g. when returning to the tab)
+
     const firstPage = sprintsState.data?.firstEndedPage;
     const endedSprints = [
         ...(firstPage?.content ?? []),
         ...extraPages.flatMap((page) => page.content),
     ];
     const lastLoadedPage = extraPages.at(-1) ?? firstPage;
-    const hasMoreHistory = Boolean(lastLoadedPage && !lastLoadedPage.last);
+    // the backend's PageResponse has no `last`, so compare with totalPages
+    const hasMoreHistory = Boolean(lastLoadedPage && lastLoadedPage.page + 1 < lastLoadedPage.totalPages);
 
     const linkedId = searchParams.get("sprintId");
     const defaultId = sprintsState.data ? defaultSprintReportId(sprintsState.data.current, endedSprints) : null;
@@ -208,13 +214,29 @@ const SprintView = ({ workspace, project, projectId }) => {
 
     const handleLoadMoreHistory = async () => {
         if (!lastLoadedPage || loadingMore) return;
+        const currentData = sprintsState.data;
         setLoadingMore(true);
+        setExtraHistory((prev) => ({
+            data: currentData,
+            pages: prev.data === currentData ? prev.pages : [],
+            error: "",
+        }));
         try {
-            const next = await listEndedSprintsPage(projectId, {
+            const next = await listEndedSprints(projectId, {
                 page: lastLoadedPage.page + 1,
                 size: HISTORY_PAGE_SIZE,
             });
-            setExtraPages((prev) => [...prev, next]);
+            setExtraHistory((prev) => ({
+                data: currentData,
+                pages: [...(prev.data === currentData ? prev.pages : []), next],
+                error: "",
+            }));
+        } catch (err) {
+            setExtraHistory((prev) => ({
+                data: currentData,
+                pages: prev.data === currentData ? prev.pages : [],
+                error: errorMessage(err, "Couldn't load older sprints. Please try again."),
+            }));
         } finally {
             setLoadingMore(false);
         }
@@ -306,7 +328,7 @@ const SprintView = ({ workspace, project, projectId }) => {
 
                         {sprint.goal && (
                             <Box>
-                                <Typography variant="caption" color="text.secondary" sx={{ display: "block", fontWeight: 600 }}>
+                                <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>
                                     Sprint goal
                                 </Typography>
                                 <Typography variant="body2">{sprint.goal}</Typography>
@@ -352,7 +374,7 @@ const SprintView = ({ workspace, project, projectId }) => {
                                         key={row.key}
                                         sx={{
                                             "&:last-child > *": { borderBottom: 0 },
-                                            ...(row.key === "completionPercent" && { bgcolor: "background.default", "& td": { fontWeight: 600 } }),
+                                            ...(row.key === "completionPercent" && { bgcolor: "background.default" }),
                                         }}
                                     >
                                         <TableCell>{row.label}</TableCell>
@@ -440,7 +462,7 @@ const SprintView = ({ workspace, project, projectId }) => {
                                 e.stopPropagation();
                                 handleLoadMoreHistory();
                             }}
-                            sx={{ color: "navActive.text", fontWeight: 600, justifyContent: "center" }}
+                            sx={{ color: "navActive.text", justifyContent: "center" }}
                         >
                             {loadingMore ? "Loading older sprints..." : "Load older sprints"}
                         </MenuItem>
@@ -453,6 +475,19 @@ const SprintView = ({ workspace, project, projectId }) => {
                     sx={{ ml: "auto" }}
                 />
             </Box>
+
+            {loadMoreError && (
+                <Alert
+                    severity="error"
+                    action={
+                        <Button color="inherit" size="small" onClick={handleLoadMoreHistory} disabled={loadingMore}>
+                            Try again
+                        </Button>
+                    }
+                >
+                    {loadMoreError}
+                </Alert>
+            )}
 
             {renderReportBody()}
         </Stack>

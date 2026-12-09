@@ -17,7 +17,6 @@ import {
     Typography,
 } from "@mui/material";
 import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
-import OpenInNewIcon from "@mui/icons-material/OpenInNew";
 import LoadState from "../general/LoadState";
 import ToneChip from "../general/ToneChip";
 import UserAvatar from "../general/UserAvatar";
@@ -30,7 +29,6 @@ import { useKeptData } from "../../hooks/useKeptData";
 import { allocationPeriod } from "../../utils/allocation";
 import {
     isCurrentBucket,
-    isWorkloadAlert,
     peakDayText,
     workloadColumnLabel,
     workloadLevel,
@@ -89,7 +87,6 @@ const weekTooltipLines = (week) => {
 // One weekly cell: shows total % with level color + icon + tooltip with thisProject/otherProjects split & peakDates
 const HistoryWeekCell = ({ week, current }) => {
     const level = workloadLevel(week.level);
-    const alert = isWorkloadAlert(week.level);
     const lines = weekTooltipLines(week);
 
     return (
@@ -114,7 +111,6 @@ const HistoryWeekCell = ({ week, current }) => {
                         alignItems: "center",
                         justifyContent: "center",
                         gap: 0.25,
-                        fontWeight: alert ? 700 : 500,
                         color: level.tone,
                         cursor: "default",
                     }}
@@ -270,13 +266,7 @@ const WorkloadHistoryView = ({ workspace, project, projectId }) => {
                 severity="info"
                 icon={<InfoOutlinedIcon fontSize="inherit" />}
                 action={
-                    <Button
-                        component={RouterLink}
-                        to={workloadPath(workspace, project)}
-                        size="small"
-                        color="inherit"
-                        endIcon={<OpenInNewIcon fontSize="small" />}
-                    >
+                    <Button component={RouterLink} to={workloadPath(workspace, project)} size="small" color="inherit">
                         Upcoming workload
                     </Button>
                 }
@@ -290,7 +280,7 @@ const WorkloadHistoryView = ({ workspace, project, projectId }) => {
                 <Stack spacing={2} sx={{ opacity: reportState.loading ? 0.65 : 1 }}>
                     {/* Team line (managers only, AC 24 & AC 26) */}
                     {report.overallocatedPeople != null && (
-                        <Typography variant="body2" color={report.overallocatedPeople > 0 ? "error.main" : "text.secondary"} sx={{ fontWeight: 500 }}>
+                        <Typography variant="body2" color={report.overallocatedPeople > 0 ? "error.main" : "text.secondary"}>
                             {overallocatedTeamText(report.overallocatedPeople)}
                         </Typography>
                     )}
@@ -385,7 +375,7 @@ const WorkloadHistoryView = ({ workspace, project, projectId }) => {
                                                                 <Typography
                                                                     variant="body2"
                                                                     noWrap
-                                                                    sx={{ fontWeight: 600, color: former ? "text.secondary" : "text.primary" }}
+                                                                    sx={{ color: former ? "text.secondary" : "text.primary" }}
                                                                 >
                                                                     {person.name}
                                                                 </Typography>
@@ -401,7 +391,6 @@ const WorkloadHistoryView = ({ workspace, project, projectId }) => {
                                                         align="right"
                                                         sx={{
                                                             fontVariantNumeric: "tabular-nums",
-                                                            fontWeight: person.overallocatedWeeks > 0 ? 700 : 400,
                                                             color: person.overallocatedWeeks > 0 ? "error.main" : "text.primary",
                                                         }}
                                                     >

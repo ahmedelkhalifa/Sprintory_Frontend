@@ -42,7 +42,7 @@ Errors: `400 BAD_REQUEST` (bad `unit` / `days`), `401`, `403 ACCESS_DENIED`, `40
   the dashed ideal line, the actual line going down day to day, a weekend band, in the full chart's colors) and a line on
   what the report is for. It loads nothing.
 - **Sprints** ([useStartedSprints](../src/components/reports/useStartedSprints.js)): `listSprints` +
-  `listEndedSprints`. The default is the active sprint, else the one that ended last (`completedAt`).
+  `listAllEndedSprints` (every page of the history). The default is the active sprint, else the one that ended last (`completedAt`).
 - **Full report** ([BurndownView](../src/components/reports/BurndownView.jsx)): the sprint is `?sprint=` in the url
   (a `404` falls back to the default, a `409` shows "Sprint has not started."). Unit and days are kept in
   localStorage (`sprintory.burndownOptions`). `hasDailyData: false` shows "No daily data for this sprint".
