@@ -378,6 +378,10 @@ export const createAppTheme = (mode) => {
         // the paper grows out of the clicked button and goes back into it (ZoomFromTrigger); the fade and
         // backdrop stay quick
         defaultProps: { slots: { transition: ZoomFromTrigger }, transitionDuration: { enter: 220, exit: DIALOG_EXIT_MS } },
+        // 12px corners, like the Overview's cards; a full-screen dialog (phones) keeps square edges
+        styleOverrides: {
+          paper: ({ ownerState, theme }) => (ownerState.fullScreen ? {} : { borderRadius: theme.shape.borderRadius * 4 }),
+        },
       },
       MuiDialogTitle: {
         styleOverrides: {

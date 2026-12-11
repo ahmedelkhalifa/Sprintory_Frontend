@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Box, Button, Paper, Typography } from "@mui/material";
 import WarningAmberRoundedIcon from "@mui/icons-material/WarningAmberRounded";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
-import { hoverTransition } from "../../theme/motion";
+import { pressable } from "../../theme/motion";
 
 // how many show before "Show all"
 const FIRST = 4;
@@ -22,7 +22,7 @@ const ITEM_SX = {
   textAlign: "left",
   cursor: "pointer",
   font: "inherit",
-  transition: hoverTransition("background-color"),
+  ...pressable(0.98),
   "&:hover": { bgcolor: "action.hover" },
   "&:focus-visible": { outline: "2px solid", outlineColor: (theme) => theme.palette.primary.main, outlineOffset: -2 },
 };

@@ -6,14 +6,18 @@ const settleSx = FADE_IN_SX;
 
 // Shows the right state of a loaded section, in this order:
 // loading -> skeleton rows, error -> message + "Try again", empty -> message, otherwise -> children
-const LoadState = ({ loading, error, onRetry, isEmpty, emptyMessage = "Nothing here yet.", rows = 4, children }) => {
+// `px` overrides the side padding (the Overview's cards line it up with their text, CARD_PX); `avatar` false drops
+// the square in front of each skeleton row, for sections whose rows have no picture.
+const LoadState = ({ loading, error, onRetry, isEmpty, emptyMessage = "Nothing here yet.", rows = 4, px, avatar = true, children }) => {
+  const padSx = { p: { xs: 2, sm: 3 }, ...(px !== undefined && { px }) };
+
   if (loading) {
     return (
       // shows only if loading takes more than 200ms (a quick load never flashes it)
-      <Stack spacing={1.5} sx={{ p: { xs: 2, sm: 3 }, ...LOADING_DELAY_SX }} aria-busy="true">
+      <Stack spacing={1.5} sx={{ ...padSx, ...LOADING_DELAY_SX }} aria-busy="true">
         {Array.from({ length: rows }, (_, i) => (
           <Box key={i} sx={{ display: "flex", alignItems: "center", gap: 2 }}>
-            <Skeleton variant="rounded" width={40} height={40} />
+            {avatar && <Skeleton variant="rounded" width={40} height={40} />}
             <Box sx={{ flex: 1 }}>
               <Skeleton width="40%" />
               <Skeleton width="25%" />
@@ -26,7 +30,7 @@ const LoadState = ({ loading, error, onRetry, isEmpty, emptyMessage = "Nothing h
 
   if (error) {
     return (
-      <Box sx={{ p: { xs: 2, sm: 3 } }}>
+      <Box sx={padSx}>
         <Alert
           severity="error"
           action={
@@ -45,7 +49,7 @@ const LoadState = ({ loading, error, onRetry, isEmpty, emptyMessage = "Nothing h
 
   if (isEmpty) {
     return (
-      <Typography sx={{ p: { xs: 3, sm: 4 }, textAlign: "center", color: "text.secondary", ...settleSx }}>
+      <Typography sx={{ p: { xs: 3, sm: 4 }, ...(px !== undefined && { px }), textAlign: "center", color: "text.secondary", ...settleSx }}>
         {emptyMessage}
       </Typography>
     );

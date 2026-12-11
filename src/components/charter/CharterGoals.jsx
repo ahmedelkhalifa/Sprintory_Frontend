@@ -9,7 +9,7 @@ import {
 } from "@dnd-kit/core";
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { Box, Button, Divider, IconButton, ListItemIcon, Menu, MenuItem, Tooltip, Typography } from "@mui/material";
+import { Box, Divider, IconButton, ListItemIcon, Menu, MenuItem, Tooltip, Typography } from "@mui/material";
 import AddRoundedIcon from "@mui/icons-material/AddRounded";
 import DragIndicatorRoundedIcon from "@mui/icons-material/DragIndicatorRounded";
 import MoreVertRoundedIcon from "@mui/icons-material/MoreVertRounded";
@@ -18,7 +18,9 @@ import ArrowUpwardRoundedIcon from "@mui/icons-material/ArrowUpwardRounded";
 import ArrowDownwardRoundedIcon from "@mui/icons-material/ArrowDownwardRounded";
 import DeleteOutlineRoundedIcon from "@mui/icons-material/DeleteOutlineRounded";
 import FlagOutlinedIcon from "@mui/icons-material/FlagOutlined";
-import SectionCard from "../general/SectionCard";
+import OverviewSection, { CardAction } from "../projects/overview/OverviewSection";
+import { CARD_PX } from "../projects/overview/cardLayout";
+import OverviewEmpty from "../projects/overview/OverviewEmpty";
 import ConfirmDialog from "../general/ConfirmDialog";
 import ShowAllRow from "../general/ShowAllRow";
 import GoalDialog from "./GoalDialog";
@@ -100,7 +102,7 @@ const GoalRow = ({ goal, index, count, editable, busy, onEdit, onMove, onDelete 
         "& + li": { borderTop: 1, borderColor: "divider" },
       }}
     >
-      <Box sx={{ display: "flex", alignItems: "flex-start", gap: 1.5, px: { xs: 2, sm: 3 }, py: 1.5 }}>
+      <Box sx={{ display: "flex", alignItems: "flex-start", gap: 1.5, px: CARD_PX, py: 1.5 }}>
         {editable && (
           <Tooltip title="Drag to reorder">
             <IconButton
@@ -116,31 +118,28 @@ const GoalRow = ({ goal, index, count, editable, busy, onEdit, onMove, onDelete 
             </IconButton>
           </Tooltip>
         )}
-        <Box
+        {/* a plain, quiet numeral (01, 02...) on the title's line; the list itself is an <ol> for screen readers */}
+        <Typography
           aria-hidden
+          component="span"
           sx={{
             width: 24,
-            height: 24,
             flexShrink: 0,
-            borderRadius: "50%",
-            bgcolor: "navActive.background",
-            color: "navActive.text",
-            fontSize: 12,
-            fontWeight: 700,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
+            color: "text.disabled",
+            fontWeight: 600,
+            fontVariantNumeric: "tabular-nums",
           }}
         >
-          {index + 1}
-        </Box>
+          {String(index + 1).padStart(2, "0")}
+        </Typography>
         <Box sx={{ flexGrow: 1, minWidth: 0 }}>
           <Typography sx={{ fontWeight: 600, wordBreak: "break-word" }}>{goal.title}</Typography>
           {goal.successMeasure ? (
-            <Box sx={{ display: "flex", alignItems: "flex-start", gap: 0.75, mt: 0.5, color: "text.secondary" }}>
-              <FlagOutlinedIcon sx={{ fontSize: 16, mt: "2px" }} aria-hidden />
+            // the measure reads in the text color; only its label is muted
+            <Box sx={{ display: "flex", alignItems: "flex-start", gap: 0.75, mt: 0.5 }}>
+              <FlagOutlinedIcon sx={{ fontSize: 16, mt: "2px", color: "text.secondary" }} aria-hidden />
               <Typography variant="body2" sx={{ wordBreak: "break-word", whiteSpace: "pre-line" }}>
-                <Box component="span" sx={{ fontWeight: 600 }}>
+                <Box component="span" sx={{ color: "text.secondary", fontWeight: 500 }}>
                   Success measure:
                 </Box>{" "}
                 {goal.successMeasure}
@@ -201,31 +200,31 @@ const CharterGoals = ({ project, goals, editable, reordering, onReorder, onChang
   };
 
   return (
-    <SectionCard
+    <OverviewSection
       title="Goals"
       count={goals.length}
-      toolbar={
+      action={
         editable && (
-          <Button variant="contained" startIcon={<AddRoundedIcon />} onClick={() => setDialog({ type: "add" })}>
+          <CardAction startIcon={<AddRoundedIcon />} onClick={() => setDialog({ type: "add" })}>
             Add goal
-          </Button>
+          </CardAction>
         )
       }
     >
       {goals.length === 0 ? (
-        <Box sx={{ p: { xs: 3, sm: 4 }, textAlign: "center" }}>
-          <Typography color="text.secondary">No goals yet.</Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-            {editable
+        <OverviewEmpty
+          title="No goals yet."
+          hint={
+            editable
               ? "Write down what the project should achieve, each with a way to measure success."
-              : "The project's goals will appear here once they're written down."}
-          </Typography>
-        </Box>
+              : "The project's goals will appear here once they're written down."
+          }
+        />
       ) : (
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
           {/* only the shown goals can be dragged; they are the first ones, so their indexes are the list's own */}
           <SortableContext items={visible.map(dragId)} strategy={verticalListSortingStrategy}>
-            <Box component="ol" aria-label="Goals" aria-busy={reordering || undefined} sx={{ listStyle: "none", m: 0, p: 0 }}>
+            <Box component="ol" aria-label="Goals" aria-busy={reordering || undefined} sx={{ listStyle: "none", m: 0, p: 0, pb: 1 }}>
               {visible.map((goal, index) => (
                 <GoalRow
                   key={goal.id}
@@ -242,7 +241,7 @@ const CharterGoals = ({ project, goals, editable, reordering, onReorder, onChang
             </Box>
           </SortableContext>
           {goals.length > SHOWN_AT_FIRST && (
-            <ShowAllRow expanded={expanded} total={goals.length} noun="goals" onToggle={() => setExpanded((open) => !open)} />
+            <ShowAllRow px={CARD_PX} expanded={expanded} total={goals.length} noun="goals" onToggle={() => setExpanded((open) => !open)} />
           )}
         </DndContext>
       )}
@@ -270,7 +269,7 @@ const CharterGoals = ({ project, goals, editable, reordering, onReorder, onChang
           onClose={close}
         />
       )}
-    </SectionCard>
+    </OverviewSection>
   );
 };
 

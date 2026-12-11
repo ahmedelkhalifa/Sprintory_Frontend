@@ -13,10 +13,8 @@ export const CHARTER_LIMITS = {
 // interest and influence: one of these or null
 export const STAKEHOLDER_LEVELS = ["LOW", "MEDIUM", "HIGH"];
 
+// shown as neutral chips (a level is a value, not a state, so no red / amber)
 export const STAKEHOLDER_LEVEL_LABEL = { LOW: "Low", MEDIUM: "Medium", HIGH: "High" };
-
-// ToneChip colors, from quiet to strong
-export const STAKEHOLDER_LEVEL_TONE = { LOW: "text.secondary", MEDIUM: "warning.main", HIGH: "error.main" };
 
 // suggestions only: the role is free text
 export const STAKEHOLDER_ROLE_SUGGESTIONS = ["Sponsor", "Client", "End user", "Supplier", "Regulator", "Subject matter expert"];

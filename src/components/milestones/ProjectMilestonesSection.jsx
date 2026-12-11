@@ -8,17 +8,18 @@ import {
     LinearProgress,
     Menu,
     MenuItem,
-    Paper,
     Snackbar,
     Stack,
     Tooltip,
     Typography,
 } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
-import FlagOutlinedIcon from "@mui/icons-material/FlagOutlined";
 import MoreVertIcon from "@mui/icons-material/MoreVert";
-import ToneChip from "../general/ToneChip";
+import OverviewSection, { CardAction } from "../projects/overview/OverviewSection";
+import { CARD_PX } from "../projects/overview/cardLayout";
 import LoadState from "../general/LoadState";
+import QuietChip from "../general/QuietChip";
+import OverviewEmpty from "../projects/overview/OverviewEmpty";
 import ConfirmDialog from "../general/ConfirmDialog";
 import MilestoneDialog from "./MilestoneDialog";
 import { deleteMilestone, listMilestones, restoreMilestone } from "../../api/milestonesApi";
@@ -39,6 +40,9 @@ const isConflictOrArchived = (err) => {
     return status === 409 || code === "WORKSPACE_ARCHIVED";
 };
 
+// The whole row opens the milestone, like the Status rows: the name is the link and its ::after covers the row (a
+// "stretched link"), so the row stays one link for screen readers and the actions menu sits above it, clickable on
+// its own. The state is the shared quiet chip (color only on the dot: red for overdue, green for reached).
 const MilestoneRow = ({ workspace, project, milestone, canManage, onEdit, onDelete }) => {
     const [anchor, setAnchor] = useState(null);
     const st = MILESTONE_STATUS[milestone.status] ?? MILESTONE_STATUS.UPCOMING;
@@ -47,15 +51,15 @@ const MilestoneRow = ({ workspace, project, milestone, canManage, onEdit, onDele
     return (
         <Box
             sx={{
+                position: "relative",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "space-between",
                 gap: 2,
-                p: 2,
-                borderBottom: 1,
-                borderColor: "divider",
-                "&:last-child": { borderBottom: 0 },
+                px: CARD_PX,
+                py: 1.5,
                 "&:hover": { bgcolor: "action.hover" },
+                "&:has(a:focus-visible)": { bgcolor: "action.hover" },
             }}
         >
             <Box sx={{ minWidth: 0, flex: 1 }}>
@@ -64,11 +68,18 @@ const MilestoneRow = ({ workspace, project, milestone, canManage, onEdit, onDele
                         component={RouterLink}
                         to={milestonePath(workspace, project, milestone.id)}
                         variant="body1"
-                        sx={{ fontWeight: 600, color: "text.primary", textDecoration: "none", "&:hover": { textDecoration: "underline" } }}
+                        sx={{
+                            fontWeight: 600,
+                            color: "text.primary",
+                            textDecoration: "none",
+                            "&::after": { content: '""', position: "absolute", inset: 0 },
+                            "&:focus-visible": { outline: "none" },
+                            "&:focus-visible::after": { outline: 2, outlineColor: "primary.main", outlineOffset: -2 },
+                        }}
                     >
                         {milestone.name}
                     </Typography>
-                    <ToneChip label={st.label} tone={st.tone} tag />
+                    <QuietChip tone={st.tone}>{st.label}</QuietChip>
                     <Typography variant="body2" color="text.secondary">
                         {formatDate(milestone.targetDate)}
                     </Typography>
@@ -84,9 +95,20 @@ const MilestoneRow = ({ workspace, project, milestone, canManage, onEdit, onDele
                             variant="determinate"
                             value={milestone.progress?.percent ?? 0}
                             color={milestone.status === "REACHED" ? "success" : milestone.status === "OVERDUE" ? "error" : "primary"}
-                            sx={{ flex: 1, height: 6, borderRadius: 3 }}
+                            // a thin bar on a neutral track (not a tint of the bar's color)
+                            sx={{
+                                flex: 1,
+                                height: 4,
+                                borderRadius: 2,
+                                bgcolor: "action.selected",
+                                "& .MuiLinearProgress-bar": { borderRadius: 2 },
+                            }}
                         />
-                        <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 500, whiteSpace: "nowrap" }}>
+                        <Typography
+                            variant="caption"
+                            color="text.secondary"
+                            sx={{ fontWeight: 500, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}
+                        >
                             {progressLabel(milestone.progress)}
                         </Typography>
                     </Box>
@@ -95,7 +117,13 @@ const MilestoneRow = ({ workspace, project, milestone, canManage, onEdit, onDele
 
             {canManage && (
                 <>
-                    <IconButton size="small" aria-label={`Actions for ${milestone.name}`} onClick={(e) => setAnchor(e.currentTarget)}>
+                    {/* above the row's link */}
+                    <IconButton
+                        size="small"
+                        aria-label={`Actions for ${milestone.name}`}
+                        onClick={(e) => setAnchor(e.currentTarget)}
+                        sx={{ position: "relative", zIndex: 1 }}
+                    >
                         <MoreVertIcon fontSize="small" />
                     </IconButton>
                     <Menu
@@ -184,59 +212,37 @@ const ProjectMilestonesSection = ({ workspace, project, writable }) => {
     return (
         <>
             {/* the Project health card scrolls here for several overdue milestones; the margin keeps it below the top bar */}
-            <Paper
+            <OverviewSection
                 id={MILESTONES_SECTION_ID}
-                elevation={0}
-                sx={{ border: 1, borderColor: "divider", borderRadius: 2, overflow: "hidden", scrollMarginTop: HEADER_HEIGHT + 16 }}
-            >
-                <Box
-                    sx={{
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "space-between",
-                        gap: 2,
-                        px: 3,
-                        py: 2,
-                        borderBottom: 1,
-                        borderColor: "divider",
-                    }}
-                >
-                    <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-                        <FlagOutlinedIcon fontSize="small" sx={{ color: "text.secondary" }} />
-                        <Typography variant="h6">Milestones</Typography>
-                        <ToneChip label={milestones.length} />
-                    </Box>
-
-                    {canManage && (
+                sx={{ scrollMarginTop: HEADER_HEIGHT + 16 }}
+                title="Milestones"
+                count={data ? milestones.length : undefined}
+                action={
+                    canManage && (
                         <Tooltip title={limitReached ? `Maximum ${limit} milestones per project reached` : ""}>
-              <span>
-                <Button
-                    size="small"
-                    variant="contained"
-                    startIcon={<AddIcon />}
-                    disabled={limitReached}
-                    onClick={() => setDialog({ type: "create" })}
-                >
-                  Add milestone
-                </Button>
-              </span>
+                            <span>
+                                <CardAction
+                                    startIcon={<AddIcon />}
+                                    disabled={limitReached}
+                                    onClick={() => setDialog({ type: "create" })}
+                                >
+                                    Add
+                                </CardAction>
+                            </span>
                         </Tooltip>
-                    )}
-                </Box>
-
+                    )
+                }
+            >
                 {!data ? (
-                    <LoadState loading={!state.error} error={state.error} onRetry={state.reload} rows={3} />
+                    <LoadState loading={!state.error} error={state.error} onRetry={state.reload} rows={3} px={CARD_PX} avatar={false} />
                 ) : milestones.length === 0 ? (
-                    <Box sx={{ py: 4.5, px: 3, textAlign: "center" }}>
-                        <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 500 }}>
-                            No milestones yet.
-                        </Typography>
-                        <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-                            Define key dates and link tasks to track progress toward releases or demos.
-                        </Typography>
-                    </Box>
+                    <OverviewEmpty
+                        title="No milestones yet."
+                        hint="Define key dates and link tasks to track progress toward releases or demos."
+                    />
                 ) : (
-                    <Stack sx={revealChildren(1)}>
+                    // hairlines only between rows: the card's title has no line under it
+                    <Stack sx={{ pt: 0.5, pb: 1, "& > * + *": { borderTop: 1, borderColor: "divider" }, ...revealChildren(1) }}>
                         {milestones.map((m) => (
                             <MilestoneRow
                                 key={m.id}
@@ -250,7 +256,7 @@ const ProjectMilestonesSection = ({ workspace, project, writable }) => {
                         ))}
                     </Stack>
                 )}
-            </Paper>
+            </OverviewSection>
 
             {(shownDialog?.type === "create" || shownDialog?.type === "edit") && (
                 <MilestoneDialog

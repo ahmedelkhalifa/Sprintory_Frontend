@@ -1,13 +1,13 @@
 import { Link as RouterLink } from "react-router-dom";
 import { Box, List, ListItem, ListItemButton, ListItemIcon, ListItemText, Typography } from "@mui/material";
-import MonitorHeartOutlinedIcon from "@mui/icons-material/MonitorHeartOutlined";
 import FlagOutlinedIcon from "@mui/icons-material/FlagOutlined";
 import TrendingDownIcon from "@mui/icons-material/TrendingDown";
 import ScheduleOutlinedIcon from "@mui/icons-material/ScheduleOutlined";
 import EventBusyOutlinedIcon from "@mui/icons-material/EventBusyOutlined";
 import PeopleOutlinedIcon from "@mui/icons-material/PeopleOutlined";
-import CheckIcon from "@mui/icons-material/Check";
-import OverviewCard from "../projects/overview/OverviewCard";
+import OverviewSection from "../projects/overview/OverviewSection";
+import { CARD_PX } from "../projects/overview/cardLayout";
+import ProjectStats from "../projects/overview/ProjectStats";
 import LoadState from "../general/LoadState";
 import HealthLabel from "./HealthLabel";
 import HealthPill from "./HealthPill";
@@ -26,23 +26,23 @@ const ROW_ICONS = {
   overallocatedPeople: PeopleOutlinedIcon,
 };
 
-const rowSx = { px: { xs: 2, sm: 2.5 }, py: 1.25, gap: 1.5 };
+const rowSx = { px: CARD_PX, py: 1.25, gap: 1.5 };
 
 // several overdue milestones: the Overview's own Milestones section, further down the same page
 const scrollToSection = (id) =>
   document.getElementById(id)?.scrollIntoView({ block: "start", behavior: prefersReducedMotion() ? "auto" : "smooth" });
 
-// the right side of a row: the count as a pill in the signal's color, or "None" with a check
+// the right side of a row: the count as a quiet chip with a dot in the signal's color, or a plain muted "None" (no
+// green check: a healthy project would show a column of them, and the word already says it)
 const SignalValue = ({ row }) =>
   row.pill ? (
-    <HealthPill tone={row.tone}>{row.pill}</HealthPill>
+    <HealthPill tone={row.tone} quiet>
+      {row.pill}
+    </HealthPill>
   ) : (
-    <Box sx={{ display: "inline-flex", alignItems: "center", gap: 0.5, color: "text.secondary", flexShrink: 0 }}>
-      <CheckIcon sx={{ fontSize: 16, color: "success.main" }} />
-      <Typography variant="caption" sx={{ fontWeight: 600 }}>
-        None
-      </Typography>
-    </Box>
+    <Typography variant="body2" color="text.secondary" sx={{ flexShrink: 0 }}>
+      None
+    </Typography>
   );
 
 // one signal: icon, name and value. With a count the whole row is the link (to its page, or a scroll for several
@@ -76,43 +76,60 @@ const SignalRow = ({ row, last }) => {
   );
 };
 
-// The Overview's "Project health" card (R24, PMP-184, backend project-health-docs.md §7.1), at the top of the side
-// column: the backend's label as a pill (its reasons on hover), the most serious reason in one line under the title,
-// then a row per signal, most serious first: overdue milestones, a sprint that is behind (only then), overdue tasks,
-// schedule conflicts and overallocated people (PM / PO / SM only: null for everyone else, and then the row isn't
-// there at all). A row with a count links to its page; at none it shows "None". A completed or archived project only
-// shows its state. Project members only (the Overview checks): a workspace admin outside the project would get 404.
-// Not real-time: it loads when the Overview opens and again when the window regains focus, like the reports.
-const ProjectHealthCard = ({ workspace, project }) => {
+// the health part under the progress, members only: the signal rows, or the load state / "no longer tracked"
+const HealthSignals = ({ state, rows }) => {
+  if (!state.data) {
+    return <LoadState loading={!state.error} error={state.error} onRetry={state.reload} rows={2} px={CARD_PX} avatar={false} />;
+  }
+  if (rows.length === 0) {
+    // completed or archived: nothing is calculated (signals is null)
+    return (
+      <Typography variant="body2" color="text.secondary" sx={{ px: CARD_PX, py: 2, ...reveal(0) }}>
+        Risks are no longer tracked for this project.
+      </Typography>
+    );
+  }
+  return (
+    <List disablePadding aria-label="Risks" sx={{ pb: 1, ...reveal(0) }}>
+      {rows.map((row, index) => (
+        <SignalRow key={row.id} row={row} last={index === rows.length - 1} />
+      ))}
+    </List>
+  );
+};
+
+// The Overview's "Status" section, at the top of the side panel: the project's health (R24, PMP-184, backend
+// project-health-docs.md §7.1) and its task progress in one place. The backend's health label as a quiet chip on the
+// right (its reasons on hover), the most serious reason in one line under the title, then the task progress
+// (ProjectStats), then a row per signal, most serious first: overdue milestones, a sprint that is behind (only then),
+// overdue tasks, schedule conflicts and overallocated people (PM / PO / SM only: null for everyone else, and then the
+// row isn't there at all). A row with a count links to its page; at none it shows a muted "None". A completed or archived
+// project only shows its state. The health is for project members only (`member`; a workspace admin outside the
+// project would get 404 and only sees the progress). Not real-time: it loads when the Overview opens and again when
+// the window regains focus, like the reports.
+const ProjectHealthCard = ({ workspace, project, member, taskVersion }) => {
   const state = useAsync((signal) => getProjectHealth(project.id, signal), [project.id], {
+    enabled: member,
     fallback: "Couldn't load the project health.",
   });
   useReloadOnFocus(state.reload);
-  const health = state.data;
+  const health = member ? state.data : null;
   const rows = healthSignalRows(health, workspace, project);
 
   return (
-    <OverviewCard
-      Icon={MonitorHeartOutlinedIcon}
-      title="Project health"
-      subtitle={healthHeadline(health)}
-      action={<HealthLabel health={health} size="medium" />}
+    <OverviewSection
+      title="Status"
+      subtitle={member ? healthHeadline(health) : undefined}
+      action={member && <HealthLabel health={health} size="medium" quiet />}
     >
-      {!health ? (
-        <LoadState loading={!state.error} error={state.error} onRetry={state.reload} rows={2} />
-      ) : rows.length === 0 ? (
-        // completed or archived: nothing is calculated (signals is null)
-        <Typography variant="body2" color="text.secondary" sx={{ px: { xs: 2, sm: 2.5 }, py: 1.75, ...reveal(0) }}>
-          Risks are no longer tracked for this project.
-        </Typography>
-      ) : (
-        <List disablePadding sx={reveal(0)}>
-          {rows.map((row, index) => (
-            <SignalRow key={row.id} row={row} last={index === rows.length - 1} />
-          ))}
-        </List>
+      <ProjectStats project={project} taskVersion={taskVersion} />
+      {member && (
+        // the risks under the progress, behind a hairline
+        <Box sx={{ borderTop: 1, borderColor: "divider" }}>
+          <HealthSignals state={state} rows={rows} />
+        </Box>
       )}
-    </OverviewCard>
+    </OverviewSection>
   );
 };
 

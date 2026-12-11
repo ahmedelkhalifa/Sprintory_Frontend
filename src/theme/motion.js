@@ -24,11 +24,6 @@ const FALLBACK = "cubic-bezier(0.32, 0.72, 0, 1)";
 
 // no bounce: dialogs, drawers, anything the interface moves on its own (duration is how long it plays, ms)
 export const SPRING = { easing: supportsLinear ? springCurve({ response: 0.35, damping: 1, duration: 0.4 }) : FALLBACK, duration: 400 };
-// a little bounce, only where the user threw something (a drag drop)
-export const SPRING_BOUNCY = {
-  easing: supportsLinear ? springCurve({ response: 0.3, damping: 0.85, duration: 0.4 }) : FALLBACK,
-  duration: 400,
-};
 export const EASE_OUT = SHELL_EASE;
 // for something going back where it came from: eases in and out, so it neither lingers nor slams
 export const EASE_IN_OUT = "cubic-bezier(0.65, 0, 0.35, 1)";
@@ -45,23 +40,71 @@ export const SNACKBAR_EXIT_MS = 150;
 export const HOVER_MS = 150;
 export const hoverTransition = (...properties) => properties.map((p) => `${p} ${HOVER_MS}ms ease`).join(", ");
 
+// a press lets go quickly and without a bounce (the bouncy spring is for drops only)
+const PRESS_RELEASE = {
+  easing: supportsLinear ? springCurve({ response: 0.2, damping: 1, duration: 0.25 }) : EASE_OUT,
+  duration: 250,
+};
+const PRESS_IN = `transform 80ms ${EASE_OUT}`;
+const PRESS_OUT = `transform ${PRESS_RELEASE.duration}ms ${PRESS_RELEASE.easing}`;
+
 // Press feedback for anything clickable, Apple-style, as sx / style-override styles: the press shows at once
-// (80ms) and the release springs back with a hint of give. `colors` is the control's own color transition, kept
-// next to the transform (a `transition` in sx would otherwise drop the spring). Reduced motion: no scale.
-// The scale: 0.97 buttons, 0.92 icon buttons, 0.96 small controls, 0.98 rows and cards.
+// (80ms) and lets go on a short spring. It follows `data-pressed` (set by the pointer tracker below), not CSS
+// :active, which a quick tap or touch never shows and the keyboard's Space would. `colors` is the control's own
+// color transition, kept next to the transform (a `transition` in sx would otherwise drop it). Reduced motion: no
+// scale. The scale: 0.97 buttons, 0.92 icon buttons, 0.96 small controls, 0.98 rows and cards.
 export const pressable = (scale, colors = hoverTransition("background-color")) => ({
-  transition: `${colors}, transform ${SPRING_BOUNCY.duration}ms ${SPRING_BOUNCY.easing}`,
-  "&:active": { transform: `scale(${scale})`, transition: `${colors}, transform 80ms ${EASE_OUT}` },
-  "@media (prefers-reduced-motion: reduce)": { "&:active": { transform: "none" } },
+  transition: `${colors}, ${PRESS_OUT}`,
+  "&[data-pressed]": { transform: `scale(${scale})`, transition: `${colors}, ${PRESS_IN}` },
+  "@media (prefers-reduced-motion: reduce)": { "&[data-pressed]": { transform: "none" } },
 });
 
 // The same press for a card whose clickable part is inside it (`pressed`, a selector of a direct child), so the
 // whole card presses with it, but not when one of its other buttons (a "..." menu) is pressed.
 export const pressableCard = (pressed, scale = 0.98, colors = hoverTransition("border-color")) => ({
-  transition: `${colors}, transform ${SPRING_BOUNCY.duration}ms ${SPRING_BOUNCY.easing}`,
-  [`&:has(> ${pressed}:active)`]: { transform: `scale(${scale})`, transition: `${colors}, transform 80ms ${EASE_OUT}` },
-  "@media (prefers-reduced-motion: reduce)": { [`&:has(> ${pressed}:active)`]: { transform: "none" } },
+  transition: `${colors}, ${PRESS_OUT}`,
+  [`&:has(> ${pressed}[data-pressed])`]: { transform: `scale(${scale})`, transition: `${colors}, ${PRESS_IN}` },
+  "@media (prefers-reduced-motion: reduce)": { [`&:has(> ${pressed}[data-pressed])`]: { transform: "none" } },
 });
+
+// The pointer tracker behind `pressable`: a primary-button pointerdown marks the clickable it landed on with
+// `data-pressed`, and letting go clears it, but not before PRESS_MIN_MS, so even a trackpad tap (down and up
+// within one frame) shows a whole press. A touch that turns into a scroll (pointercancel) lets go at once.
+// Only elements styled with `pressable` react to the mark; React never sets it, so it never fights a render.
+const PRESS_SELECTOR = 'button, a[href], [role="button"], [role="tab"], [role="menuitem"], [role="option"]';
+const PRESS_MIN_MS = 100;
+let pressed = null; // { element, at }
+
+const letGo = (now = false) => {
+  if (!pressed) return;
+  const { element, at } = pressed;
+  pressed = null;
+  const clear = () => {
+    // pressed again meanwhile: that press clears it
+    if (pressed?.element !== element) element.removeAttribute("data-pressed");
+  };
+  const wait = now ? 0 : PRESS_MIN_MS - (performance.now() - at);
+  if (wait > 0) setTimeout(clear, wait);
+  else clear();
+};
+
+if (typeof document !== "undefined") {
+  document.addEventListener(
+    "pointerdown",
+    (event) => {
+      letGo(true);
+      if (event.button !== 0) return;
+      const element = event.target.closest?.(PRESS_SELECTOR);
+      if (!element || element.disabled || element.getAttribute("aria-disabled") === "true") return;
+      element.setAttribute("data-pressed", "");
+      pressed = { element, at: performance.now() };
+    },
+    true,
+  );
+  document.addEventListener("pointerup", () => letGo(), true);
+  document.addEventListener("pointercancel", () => letGo(true), true);
+  window.addEventListener("blur", () => letGo(true));
+}
 
 // New content arriving when it mounts (a project tab): it slides in `dx` px from the side it came from and fades
 // in, on the same spring as the tab underline, so it reads as one motion with it. The distance stays inside the
@@ -153,21 +196,31 @@ export const prefersReducedMotion = () =>
 
 // The last thing clicked with a mouse or a finger. A keyboard "click" (Enter / Space, detail 0) clears it, so a
 // dialog opened from the keyboard doesn't fly in from an old spot; so does age (a dialog that opens on its own).
+// A click inside a menu or dropdown also remembers the button that opened it (`opener`, the last click outside
+// one), because the menu item is gone by the time the dialog closes and goes back.
 const TRIGGER_SELECTOR = 'button, a, [role="button"], [role="menuitem"], [role="tab"], [role="option"]';
+const POPUP_SELECTOR = ".MuiPopover-root, .MuiPopper-root";
 const TRIGGER_MAX_AGE = 600;
 let lastClick = null;
+let lastOpener = null;
 
 if (typeof document !== "undefined") {
   document.addEventListener(
     "click",
     (event) => {
       const trigger = event.detail > 0 ? event.target.closest?.(TRIGGER_SELECTOR) : null;
-      lastClick = trigger ? { element: trigger, rect: trigger.getBoundingClientRect(), at: performance.now() } : null;
+      if (!trigger) {
+        lastClick = null;
+        return;
+      }
+      const inPopup = Boolean(trigger.closest(POPUP_SELECTOR));
+      if (!inPopup) lastOpener = trigger;
+      lastClick = { element: trigger, opener: inPopup ? lastOpener : trigger, at: performance.now() };
     },
     true,
   );
 }
 
-// the button that was just clicked ({ element, rect }), or null
+// the button that was just clicked ({ element, opener }), or null
 export const recentTrigger = () =>
   lastClick && performance.now() - lastClick.at < TRIGGER_MAX_AGE ? lastClick : null;

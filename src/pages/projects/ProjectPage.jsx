@@ -1,14 +1,8 @@
-import { useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { Navigate, Outlet, useLocation, useNavigate, useOutletContext } from "react-router-dom";
 import { Alert, Box, Button, Snackbar } from "@mui/material";
 import PageLayout from "../../components/layouts/PageLayout";
-import AddPeopleDialog from "../../components/projects/AddPeopleDialog";
-import AddTeamDialog from "../../components/projects/AddTeamDialog";
-import RemoveMemberDialog from "../../components/projects/RemoveMemberDialog";
-import ProjectRolesDialog from "../../components/projects/ProjectRolesDialog";
-import EditProjectDialog from "../../components/projects/EditProjectDialog";
-import ProjectStatusDialog from "../../components/projects/ProjectStatusDialog";
-import CreateTaskDialog from "../../components/tasks/CreateTaskDialog";
+import ProjectDialogs from "../../components/projects/ProjectDialogs";
 import ProjectOverviewHeader from "../../components/projects/overview/ProjectOverviewHeader";
 import QuickActionsMenu from "../../components/projects/overview/QuickActionsMenu";
 import ProjectSettingsMenu from "../../components/projects/overview/ProjectSettingsMenu";
@@ -22,7 +16,6 @@ const OVERVIEW_PAGES = ["milestones", "allocations", "workload"];
 import { canOpenProjectChat } from "../../utils/chat";
 import { listProjectMembers } from "../../api/projectsApi";
 import { useAsync } from "../../hooks/useAsync";
-import { useLatched } from "../../hooks/useLatched";
 import { slideIn } from "../../theme/motion";
 import { useProjectAccess, useWorkspaceAccess } from "../../hooks/useResourceAccess";
 import { useTasksChanged } from "../../hooks/useTasksChanged";
@@ -56,11 +49,9 @@ const ProjectPage = () => {
   const parent = useOutletContext();
   const { workspace } = useWorkspaceAccess();
   const { project, reloadProject } = useProjectAccess();
-  // which window is open: create-task / add-people / add-team / remove (+ member) / roles (+ member) / edit /
-  // archive / restore / delete
-  const [dialog, setDialog] = useState(null);
-  const shown = useLatched(dialog);
-  const isOpen = (type) => dialog?.type === type;
+  // the page's windows keep their own state (ProjectDialogs), so opening one doesn't render this page and its tab
+  const dialogs = useRef(null);
+  const openDialog = useCallback((dialog) => dialogs.current?.open(dialog), []);
   // bumped after every membership change, so member lists load again
   const [version, setVersion] = useState(0);
   // bumped after a task is created from Quick actions or restored, so the Backlog / Board tab loads again
@@ -98,20 +89,18 @@ const ProjectPage = () => {
     setTabMove({ tab, direction: from < 0 || to < 0 ? 0 : Math.sign(to - from) });
   }
 
-  const closeDialog = () => setDialog(null);
-  const afterChange = () => {
-    closeDialog();
+  // after a change made in one of the windows (which have closed themselves) or in a tab
+  const reloadAfterChange = () => {
     setVersion((v) => v + 1);
     reloadProject(); // roles, name or status may have changed (or the user removed themselves)
   };
+  const afterChange = () => {
+    dialogs.current?.close();
+    reloadAfterChange();
+  };
   const afterTaskCreated = (task) => {
-    closeDialog();
     setCreatedTask(task);
     setTaskVersion((v) => v + 1);
-  };
-  const afterStatusChange = () => {
-    if (dialog?.type === "delete") navigate(projectsPath(workspace), { replace: true });
-    else afterChange();
   };
 
   const settingsPath = (section) => projectSettingsPath(workspace, project, section);
@@ -132,7 +121,7 @@ const ProjectPage = () => {
     canManage,
     canEditRoles: can(project, PERMISSIONS.MANAGE_ROLES) && writable,
     canEdit: can(project, PERMISSIONS.EDIT_SETTINGS) && writable,
-    openDialog: setDialog,
+    openDialog,
     afterChange,
     goToTab: (id) => navigate(tabPath(id)),
     goToSettings: (section) => navigate(settingsPath(section)),
@@ -148,14 +137,14 @@ const ProjectPage = () => {
             <QuickActionsMenu
               template={project.template}
               canCreateTask={canCreateTask}
-              onCreateTask={() => setDialog({ type: "create-task" })}
+              onCreateTask={() => openDialog({ type: "create-task" })}
               canInvite={canManage}
-              onInvite={() => setDialog({ type: "add-people" })}
+              onInvite={() => openDialog({ type: "add-people" })}
             />
             {/* in an archived workspace only its links are left: nothing can be edited, archived or deleted */}
             <ProjectSettingsMenu
               actions={workspaceArchived ? [] : projectActionsFor(project)}
-              onAction={(type) => setDialog({ type })}
+              onAction={(type) => openDialog({ type })}
               peoplePath={settingsPath("people")}
               settingsPath={settingsPath("general")}
             />
@@ -179,46 +168,13 @@ const ProjectPage = () => {
         <Outlet context={{ ...parent, page }} />
       </Box>
 
-      {/* rendered from `shown` (kept a moment after closing, so the window can play its close), open from `dialog` */}
-      {shown?.type === "create-task" && (
-        <CreateTaskDialog open={isOpen("create-task")} project={project} onClose={closeDialog} onCreated={afterTaskCreated} />
-      )}
-      {shown?.type === "add-people" && (
-        <AddPeopleDialog open={isOpen("add-people")} project={project} onClose={closeDialog} onAdded={afterChange} />
-      )}
-      {shown?.type === "add-team" && (
-        <AddTeamDialog open={isOpen("add-team")} project={project} onClose={closeDialog} onAdded={afterChange} />
-      )}
-      {shown?.type === "remove" && (
-        <RemoveMemberDialog
-          open={isOpen("remove")}
-          project={project}
-          member={shown.member}
-          onClose={closeDialog}
-          onRemoved={afterChange}
-        />
-      )}
-      {shown?.type === "roles" && (
-        <ProjectRolesDialog
-          open={isOpen("roles")}
-          project={project}
-          member={shown.member}
-          onClose={closeDialog}
-          onSaved={afterChange}
-        />
-      )}
-      {shown?.type === "edit" && (
-        <EditProjectDialog open={isOpen("edit")} project={project} onClose={closeDialog} onSaved={afterChange} />
-      )}
-      {["archive", "restore", "delete"].includes(shown?.type) && (
-        <ProjectStatusDialog
-          open={isOpen(shown.type)}
-          action={shown.type}
-          project={project}
-          onClose={closeDialog}
-          onDone={afterStatusChange}
-        />
-      )}
+      <ProjectDialogs
+        ref={dialogs}
+        project={project}
+        onChanged={reloadAfterChange}
+        onTaskCreated={afterTaskCreated}
+        onDeleted={() => navigate(projectsPath(workspace), { replace: true })}
+      />
 
       <Snackbar
         open={Boolean(createdTask)}

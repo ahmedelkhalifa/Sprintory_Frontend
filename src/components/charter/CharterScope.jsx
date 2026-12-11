@@ -1,9 +1,8 @@
 import { useState } from "react";
 import { Alert, Box, Button, Typography } from "@mui/material";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
-import CheckCircleOutlineRoundedIcon from "@mui/icons-material/CheckCircleOutlineRounded";
-import DoNotDisturbOnOutlinedIcon from "@mui/icons-material/DoNotDisturbOnOutlined";
-import SectionCard from "../general/SectionCard";
+import OverviewSection, { CardAction } from "../projects/overview/OverviewSection";
+import { CARD_PX } from "../projects/overview/cardLayout";
 import ClampedContent from "../general/ClampedContent";
 import RichText from "../editor/RichText";
 import RichTextEditor from "../editor/RichTextEditor";
@@ -16,29 +15,41 @@ import { richTextValue } from "../../utils/richText";
 // 8 lines of the 14px body at line-height 1.6, the same fold as the descriptions
 const FOLD_HEIGHT = 180;
 
+// a quiet dot tells the two apart (green for what's delivered, neutral for what isn't): no icons, no red
 const PARTS = [
   {
     field: "inScope",
     label: "In scope",
-    Icon: CheckCircleOutlineRoundedIcon,
-    tone: "success.main",
+    dot: "success.main",
     empty: "Nothing recorded as in scope yet.",
     placeholder: "What the project will deliver…",
   },
   {
     field: "outOfScope",
     label: "Out of scope",
-    Icon: DoNotDisturbOnOutlinedIcon,
-    tone: "error.main",
+    dot: "text.disabled",
     empty: "Nothing recorded as out of scope yet.",
     placeholder: "What the project explicitly won't do…",
   },
 ];
 
-const PartTitle = ({ part, id }) => (
-  <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 1 }}>
-    <part.Icon sx={{ fontSize: 20, color: part.tone }} aria-hidden />
-    <Typography id={id} variant="subtitle1" component="h3" sx={{ fontWeight: 700 }}>
+// spec rows: the label in a narrow column, the text across the rest; on phones the label sits above its text
+const rowSx = {
+  display: "grid",
+  gridTemplateColumns: { xs: "minmax(0, 1fr)", sm: "128px minmax(0, 1fr)" },
+  columnGap: 3,
+  rowGap: 0.75,
+  alignItems: "start",
+  px: CARD_PX,
+  py: 2,
+  "& + &": { borderTop: 1, borderColor: "divider" },
+};
+
+// body2 like the text beside it, so the label lines up with the text's first line
+const PartLabel = ({ part, id }) => (
+  <Box sx={{ display: "flex", alignItems: "center", gap: 1, minHeight: "1.6em" }}>
+    <Box aria-hidden sx={{ width: 6, height: 6, borderRadius: "50%", bgcolor: part.dot, flexShrink: 0 }} />
+    <Typography id={id} variant="body2" component="h3" sx={{ fontWeight: 600, color: "text.secondary" }}>
       {part.label}
     </Typography>
   </Box>
@@ -70,58 +81,58 @@ const CharterScope = ({ project, charter, editable, onSaved, onNotice }) => {
   const editing = draft !== null && editable;
 
   return (
-    <SectionCard
+    <OverviewSection
       title="Scope"
-      toolbar={
+      action={
         editable &&
         !editing && (
-          <Button variant="contained" startIcon={<EditOutlinedIcon />} onClick={startEditing}>
+          <CardAction startIcon={<EditOutlinedIcon />} onClick={startEditing}>
             Edit scope
-          </Button>
+          </CardAction>
         )
       }
     >
-      <Box
-        sx={{
-          display: "grid",
-          gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "minmax(0, 1fr) minmax(0, 1fr)" },
-          gap: { xs: 2.5, md: 3 },
-          px: { xs: 2, sm: 3 },
-          py: 2.5,
-        }}
-      >
+      <Box sx={{ pt: 0.5, pb: editing ? 0 : 1 }}>
         {PARTS.map((part) => {
           const titleId = `charter-${part.field}-title`;
           return (
-            <Box key={part.field} component="section" aria-labelledby={titleId} sx={{ minWidth: 0 }}>
-              <PartTitle part={part} id={titleId} />
-              {editing ? (
-                <RichTextEditor
-                  value={charter[part.field]}
-                  onChange={(doc) => setDraft((prev) => ({ ...prev, [part.field]: richTextValue(doc) }))}
-                  placeholder={part.placeholder}
-                  ariaLabel={part.label}
-                  disabled={submit.submitting}
-                  minHeight={140}
-                  error={Boolean(submit.error)}
-                />
-              ) : isScopeEmpty(charter[part.field]) ? (
-                <Typography variant="body2" color="text.secondary">
-                  {part.empty}
-                </Typography>
-              ) : (
-                // keyed by the text, so a saved change starts folded again
-                <ClampedContent key={charter[part.field]} maxHeight={FOLD_HEIGHT} moreLabel="Show full text" lessLabel="Show less">
-                  <RichText value={charter[part.field]} />
-                </ClampedContent>
-              )}
+            <Box key={part.field} component="section" aria-labelledby={titleId} sx={rowSx}>
+              <PartLabel part={part} id={titleId} />
+              <Box sx={{ minWidth: 0 }}>
+                {editing ? (
+                  <RichTextEditor
+                    value={charter[part.field]}
+                    onChange={(doc) => setDraft((prev) => ({ ...prev, [part.field]: richTextValue(doc) }))}
+                    placeholder={part.placeholder}
+                    ariaLabel={part.label}
+                    disabled={submit.submitting}
+                    minHeight={140}
+                    error={Boolean(submit.error)}
+                  />
+                ) : isScopeEmpty(charter[part.field]) ? (
+                  <Typography variant="body2" color="text.secondary">
+                    {part.empty}
+                  </Typography>
+                ) : (
+                  // keyed by the text, so a saved change starts folded again
+                  <ClampedContent
+                    key={charter[part.field]}
+                    maxHeight={FOLD_HEIGHT}
+                    moreLabel="Show full text"
+                    lessLabel="Show less"
+                  >
+                    {/* no top margin on a leading list or heading, so the text starts level with its label */}
+                    <RichText value={charter[part.field]} sx={{ "& > :first-child": { mt: 0 } }} />
+                  </ClampedContent>
+                )}
+              </Box>
             </Box>
           );
         })}
       </Box>
 
       {editing && (
-        <Box sx={{ px: { xs: 2, sm: 3 }, pb: 2.5 }}>
+        <Box sx={{ px: CARD_PX, pb: 3 }}>
           {submit.error && (
             <Alert severity="error" sx={{ mb: 2 }}>
               {submit.error}
@@ -137,7 +148,7 @@ const CharterScope = ({ project, charter, editable, onSaved, onNotice }) => {
           </Box>
         </Box>
       )}
-    </SectionCard>
+    </OverviewSection>
   );
 };
 

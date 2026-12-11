@@ -13,7 +13,7 @@ import { carriedOverLabel } from "../../utils/sprint";
 import { formatEstimate, labelTone } from "../../utils/task";
 import { memberLabel } from "../../utils/people";
 import { rowId } from "../tasks/dnd";
-import { lifted } from "../../theme/motion";
+import { lifted, pressable } from "../../theme/motion";
 import MilestoneChip from "../milestones/MilestoneChip";
 
 // the visible row: used in the lists and as the picture that follows the pointer while dragging.
@@ -58,7 +58,7 @@ export const TaskRowContent = ({ task, handle, onOpen, actions, raised = false, 
       </Typography>
       <ButtonBase
         onClick={onOpen}
-        sx={{ flex: 1, minWidth: 0, justifyContent: "flex-start", textAlign: "left", py: 1.25, borderRadius: 1 }}
+        sx={{ flex: 1, minWidth: 0, justifyContent: "flex-start", textAlign: "left", py: 1.25, borderRadius: 1, ...pressable(0.98) }}
       >
         <Typography variant="body2" noWrap sx={{ fontWeight: 500 }}>
           {task.title}

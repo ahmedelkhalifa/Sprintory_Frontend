@@ -27,7 +27,7 @@ import { allocationsPath } from "../../utils/allocation";
 import { canOpenProjectChat } from "../../utils/chat";
 import { can } from "../../utils/project";
 import { FROM_WORKLOAD, canSeeWorkload, workloadRangeLabel } from "../../utils/workload";
-import { hoverTransition, reveal } from "../../theme/motion";
+import { hoverTransition, pressable, reveal } from "../../theme/motion";
 
 // the controls share one height, so the row lines up
 const CONTROL_HEIGHT = 34;
@@ -42,7 +42,8 @@ const GRANULARITY_SX = {
     fontWeight: 600,
     color: "navActive.text",
     borderColor: "primary.main",
-    transition: hoverTransition("background-color", "color"),
+    // its colors change on the hover timing, and it keeps the theme's press
+    ...pressable(0.96, hoverTransition("background-color", "color")),
     "&:hover": { bgcolor: "action.hover" },
   },
   "& .MuiToggleButton-root.Mui-selected": {
