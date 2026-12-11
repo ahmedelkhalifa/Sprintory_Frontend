@@ -8,6 +8,8 @@ import { TASK_STAGES } from "../../constants/tasks";
 import { projectPath, projectTabPath, projectsPath } from "../../utils/project";
 import { sprintDays, sprintDaysText } from "../../utils/myWork";
 import { useWorkspaceAccess } from "../../hooks/useResourceAccess";
+import { useProjectsHealth } from "../../hooks/useProjectsHealth";
+import HealthLabel from "../health/HealthLabel";
 import { hoverTransition, LOADING_DELAY_SX } from "../../theme/motion";
 
 // two wide cards per row, like Jira's recent projects; the full list is the Projects page
@@ -48,7 +50,8 @@ const statusLine = ({ board, sprint, sprintsEnabled, wipLimitsEnabled }) => {
   return wipLimitsEnabled ? { text: "Within WIP limits" } : null;
 };
 
-const ProjectCard = ({ summary, workspace }) => {
+// `health` is the project's health answer (PMP-184), or undefined for no label
+const ProjectCard = ({ summary, workspace, health }) => {
   const { project, backlogEnabled } = summary;
   const status = statusLine(summary);
 
@@ -67,11 +70,12 @@ const ProjectCard = ({ summary, workspace }) => {
           >
             {project.name}
           </Link>
-          <Box sx={{ display: "flex", alignItems: "center", gap: 1, mt: 0.25 }}>
+          <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1, mt: 0.25 }}>
             <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
               {project.key}
             </Typography>
             <TemplateChip template={project.template} />
+            <HealthLabel health={health} />
           </Box>
         </Box>
         <Box sx={{ display: "flex", gap: 2, flexShrink: 0 }}>
@@ -116,6 +120,9 @@ const emptyText = (workspaceTotal) =>
 // workspaceTotal: how many projects the workspace has, for the empty text
 const ProjectCards = ({ projects, loading, workspaceTotal, sx }) => {
   const { workspace } = useWorkspaceAccess();
+  const shown = projects?.slice(0, MAX_CARDS) ?? [];
+  // the cards' health labels, in one request once the cards are there (PMP-184)
+  const health = useProjectsHealth(workspace.id, shown.map((summary) => summary.project.id));
   // a failed load already shows its error and retry in Assigned to me, from the same request
   if (!loading && !projects) return null;
   const empty = !loading && projects.length === 0;
@@ -147,8 +154,13 @@ const ProjectCards = ({ projects, loading, workspaceTotal, sx }) => {
         >
           {loading
             ? [0, 1].map((i) => <Skeleton key={i} variant="rounded" height={118} sx={LOADING_DELAY_SX} />)
-            : projects.slice(0, MAX_CARDS).map((summary) => (
-                <ProjectCard key={summary.project.id} summary={summary} workspace={workspace} />
+            : shown.map((summary) => (
+                <ProjectCard
+                  key={summary.project.id}
+                  summary={summary}
+                  workspace={workspace}
+                  health={health[summary.project.id]}
+                />
               ))}
         </Box>
       )}

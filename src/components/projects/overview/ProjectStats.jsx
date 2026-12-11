@@ -26,7 +26,7 @@ const StageRow = ({ stage, count, percent }) => (
   </Box>
 );
 
-// The Overview's "Progress" card, at the top of the side column: the project's task total, one stacked bar and a
+// The Overview's "Progress" card, in the side column under Project health: the project's task total, one stacked bar and a
 // legend with to do / in progress / done by the board columns' categories. From the board's per-column counts, which
 // are project-wide (the Scrum backlog too) and top-level tasks only. `taskVersion` changes after a task is created
 // from Quick actions or restored, so the numbers load again.
