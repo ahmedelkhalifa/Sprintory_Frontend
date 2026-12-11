@@ -29,7 +29,7 @@ const StageItem = ({ stage, count }) => (
 // The task progress inside the Overview's Status section (ProjectHealthCard), with no section of its own: the
 // project's task total and share done, one stacked bar and a one-line legend (to do / in progress / done by the board
 // columns' categories). From the board's per-column counts, which are project-wide (the Scrum backlog too) and
-// top-level tasks only. `taskVersion` changes after a task is created from Quick actions or restored, so the numbers
+// top-level tasks only. `taskVersion` changes after a task is created from the header or restored, so the numbers
 // load again.
 const ProjectStats = ({ project, taskVersion }) => {
   const state = useAsync((signal) => getBoard(project.id, signal), [project.id, taskVersion], {

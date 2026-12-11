@@ -21,7 +21,7 @@ const STATUS_ROWS = {
 const buttonColor = (action, danger) => (danger ? "error" : action === "archive" ? "warning" : "inherit");
 
 // Settings → Archive or delete. `actions` from statusActionsFor; each opens the same confirmation dialog as the
-// "Project settings" menu, through `onAction(type)`.
+// project header's ⋯ menu, through `onAction(type)`.
 const ArchiveSection = ({ actions, onAction }) => (
   <SectionCard title="Archive or delete">
     {actions.map(({ action, label, Icon, danger }, index) => (

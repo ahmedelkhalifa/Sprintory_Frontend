@@ -54,6 +54,7 @@ const CommentForm = ({ projectId, initial = "", saveLabel, autoFocus, onSave, on
           setError("");
         }}
         onSubmit={save}
+        submitHint={saveLabel === "Comment" ? "to comment" : "to save"}
         projectId={projectId}
         placeholder="Add a comment... Type @ to mention someone"
         autoFocus={autoFocus}

@@ -3,9 +3,9 @@ import { Navigate, Outlet, useLocation, useNavigate, useOutletContext } from "re
 import { Alert, Box, Button, Snackbar } from "@mui/material";
 import PageLayout from "../../components/layouts/PageLayout";
 import ProjectDialogs from "../../components/projects/ProjectDialogs";
+import AddIcon from "@mui/icons-material/Add";
 import ProjectOverviewHeader from "../../components/projects/overview/ProjectOverviewHeader";
-import QuickActionsMenu from "../../components/projects/overview/QuickActionsMenu";
-import ProjectSettingsMenu from "../../components/projects/overview/ProjectSettingsMenu";
+import ProjectActionsMenu from "../../components/projects/overview/ProjectActionsMenu";
 import ProjectTabs from "../../components/projects/overview/ProjectTabs";
 import { projectActionsFor } from "../../components/projects/projectActions";
 import { tabsFor } from "../../components/projects/overview/tabList";
@@ -54,7 +54,7 @@ const ProjectPage = () => {
   const openDialog = useCallback((dialog) => dialogs.current?.open(dialog), []);
   // bumped after every membership change, so member lists load again
   const [version, setVersion] = useState(0);
-  // bumped after a task is created from Quick actions or restored, so the Backlog / Board tab loads again
+  // bumped after a task is created from the header or restored, so the Backlog / Board tab loads again
   const [taskVersion, setTaskVersion] = useState(0);
   const [createdTask, setCreatedTask] = useState(null);
   // the Board and Backlog's filter bar: kept here (this layout stays mounted while the tab changes),
@@ -104,6 +104,7 @@ const ProjectPage = () => {
   };
 
   const settingsPath = (section) => projectSettingsPath(workspace, project, section);
+  const openInvite = () => openDialog({ type: "add-people" });
 
   // the members used to be their own tab: old links land on Settings → People and access
   if (tab === "members") return <Navigate to={settingsPath("people")} replace />;
@@ -132,17 +133,21 @@ const ProjectPage = () => {
       <ProjectOverviewHeader
         project={project}
         preview={previewState.data}
+        peoplePath={settingsPath("people")}
+        canInvite={canManage}
+        onInvite={openInvite}
         actions={
           <>
-            <QuickActionsMenu
-              template={project.template}
-              canCreateTask={canCreateTask}
-              onCreateTask={() => openDialog({ type: "create-task" })}
-              canInvite={canManage}
-              onInvite={() => openDialog({ type: "add-people" })}
-            />
+            {canCreateTask && (
+              <Button variant="contained" startIcon={<AddIcon />} onClick={() => openDialog({ type: "create-task" })}>
+                Create task
+              </Button>
+            )}
             {/* in an archived workspace only its links are left: nothing can be edited, archived or deleted */}
-            <ProjectSettingsMenu
+            <ProjectActionsMenu
+              canInvite={canManage}
+              onInvite={openInvite}
+              backlogPath={scrum ? tabPath("backlog") : null}
               actions={workspaceArchived ? [] : projectActionsFor(project)}
               onAction={(type) => openDialog({ type })}
               peoplePath={settingsPath("people")}
@@ -152,15 +157,16 @@ const ProjectPage = () => {
         }
       />
 
+      <ProjectTabs value={OVERVIEW_PAGES.includes(tab) ? "overview" : tab} tabs={tabs} pathFor={tabPath} />
+
+      {/* under the tabs, so the header and its tabs stay one block */}
       {(workspaceArchived || projectArchived) && (
-        <Alert severity="info" sx={{ mb: 2 }}>
+        <Alert severity="info" sx={{ mt: -0.5, mb: 2.5 }}>
           {workspaceArchived
             ? "This workspace is archived. Projects are read-only."
-            : "This project is archived. Restore it from Project settings to make changes."}
+            : "This project is archived. Restore it from the ⋯ menu at the top to make changes."}
         </Alert>
       )}
-
-      <ProjectTabs value={OVERVIEW_PAGES.includes(tab) ? "overview" : tab} tabs={tabs} pathFor={tabPath} />
 
       {/* a new tab follows the underline: it comes in from the side the underline went to (keyed on the tab, so
           Settings sections and a sprint's page don't move) */}

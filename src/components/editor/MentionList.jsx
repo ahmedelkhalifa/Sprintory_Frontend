@@ -1,5 +1,5 @@
 import { forwardRef, useImperativeHandle, useState } from "react";
-import { Box, Chip, List, ListItemButton, ListItemText, Paper, Typography } from "@mui/material";
+import { Box, List, ListItemButton, ListItemText, Paper, Typography } from "@mui/material";
 
 // The @ suggestion list, rendered by TipTap's ReactRenderer (so inside the editor's React tree and theme).
 // `items` come from mentionSuggestion, `command(item)` inserts one. The parent forwards the arrow keys and Enter.
@@ -28,7 +28,8 @@ const MentionList = forwardRef(({ items, command }, ref) => {
   }));
 
   return (
-    <Paper elevation={6} sx={{ width: 280, maxWidth: "90vw", maxHeight: 260, overflowY: "auto", py: 0.5 }}>
+    // the app's menu look: an overlay shadow (elevation 8, like Menu) and the menu's 4px inset
+    <Paper elevation={8} sx={{ width: 280, maxWidth: "90vw", maxHeight: 260, overflowY: "auto", py: 0.5 }}>
       {items.length === 0 ? (
         <Typography variant="body2" color="text.secondary" sx={{ px: 2, py: 1 }}>
           No matching members or teams
@@ -47,11 +48,16 @@ const MentionList = forwardRef(({ items, command }, ref) => {
             >
               <ListItemText
                 primary={
-                  <Box component="span" sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-                    <Box component="span" sx={{ fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis" }}>
+                  <Box component="span" sx={{ display: "flex", alignItems: "baseline", gap: 1 }}>
+                    <Box component="span" sx={{ fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis" }}>
                       {item.label}
                     </Box>
-                    {item.kind === "team" && <Chip label="team" size="small" variant="outlined" sx={{ height: 18, fontSize: 11 }} />}
+                    {/* a quiet word, not a chip */}
+                    {item.kind === "team" && (
+                      <Box component="span" sx={{ color: "text.secondary", fontSize: 12, flexShrink: 0 }}>
+                        Team
+                      </Box>
+                    )}
                   </Box>
                 }
                 secondary={item.detail}

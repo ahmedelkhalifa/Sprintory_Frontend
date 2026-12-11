@@ -6,7 +6,7 @@ import { can, isProjectArchived } from "../../utils/project";
 import { PERMISSIONS } from "../../constants/projects";
 
 // The project actions this user may use, by permission and status. Shared by the ⋮ menu in the
-// projects list and the "Project settings" menu on the project page, so both always agree.
+// projects list and the ⋯ menu in the project header, so both always agree.
 // ASSUMED endpoints until story 8 / R30; delete has no permission of its own yet, so it uses ARCHIVE_PROJECT
 export const projectActionsFor = (project) => {
   const active = !isProjectArchived(project);

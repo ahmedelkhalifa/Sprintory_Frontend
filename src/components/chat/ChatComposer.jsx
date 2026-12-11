@@ -57,7 +57,7 @@ const ChatComposer = ({ projectId, editMessage, disabled, status, failure, own, 
     ? "You can read this chat but can't write in it."
     : offline
       ? "Waiting for the connection..."
-      : "Type @ to mention someone · Ctrl+Enter to send";
+      : "Type @ to mention someone"; // the box itself shows "Ctrl ↵ to send" while it has the focus
 
   return (
     <Box>
@@ -74,6 +74,7 @@ const ChatComposer = ({ projectId, editMessage, disabled, status, failure, own, 
           setError("");
         }}
         onSubmit={submit}
+        submitHint="to send"
         projectId={projectId}
         placeholder={disabled ? "" : "Write a message..."}
         disabled={disabled || Boolean(pending)}

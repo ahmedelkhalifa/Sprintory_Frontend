@@ -63,7 +63,7 @@ const TaskPage = () => {
         <Alert severity="info" sx={{ mb: 2 }}>
           {workspaceArchived
             ? "This workspace is archived. Projects are read-only."
-            : "This project is archived. Restore it from Project settings to make changes."}
+            : "This project is archived. Restore it from the ⋯ menu on the project page to make changes."}
         </Alert>
       )}
       {state.data?.parent ? (

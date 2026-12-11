@@ -14,14 +14,13 @@ import {
   EVERYWHERE, MIN_QUERY_LENGTH, SEARCH_TYPE_LABEL, groupResults, searchPagePath, searchQuery, searchResultPath,
 } from "../../utils/search";
 import { hoverTransition } from "../../theme/motion";
+import { IS_MAC } from "../../utils/platform";
 
 // typing waits this long before asking the backend
 const SEARCH_DELAY_MS = 300;
 // how many hits the dropdown shows; the rest are on the /search page
 const DROPDOWN_SIZE = 10;
 const MORE_GROUP = "more";
-
-const IS_MAC = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.userAgent);
 
 // "/" shouldn't steal the focus from a field the user is typing in
 const isTyping = (target) =>

@@ -1,92 +1,154 @@
+import { Fragment } from "react";
 import { Link as RouterLink } from "react-router-dom";
-import { AvatarGroup, Box, Divider, Link, Typography } from "@mui/material";
-import ArrowBackIcon from "@mui/icons-material/ArrowBack";
-import ProjectAvatar from "../ProjectAvatar";
-import TemplateChip from "../TemplateChip";
+import { AvatarGroup, Box, Breadcrumbs, IconButton, Link, Tooltip, Typography } from "@mui/material";
+import PersonAddAlt1OutlinedIcon from "@mui/icons-material/PersonAddAlt1Outlined";
 import StatusChip from "../StatusChip";
 import UserAvatar from "../../general/UserAvatar";
-import { formatDate } from "../../../utils/format";
+import { TEMPLATES } from "../../../constants/projects";
+import { formatDate, fromNow } from "../../../utils/format";
 import { isProjectArchived, projectsPath } from "../../../utils/project";
 import { workspacePath } from "../../../utils/workspace";
 import { useWorkspaceAccess } from "../../../hooks/useResourceAccess";
+import { hoverTransition, pressable } from "../../../theme/motion";
 
-// one "label: value" item of the meta row under the project name
-const Meta = ({ children }) => (
-  <Typography variant="body2" color="text.secondary" component="span" sx={{ whiteSpace: "nowrap" }}>
-    {children}
-  </Typography>
-);
+const CRUMB_SX = { color: "text.secondary", transition: hoverTransition("color"), "&:hover": { color: "text.primary" } };
 
-// Top of the project page: back link, project avatar, name, template / key / created / workspace, and on the right the
-// members' avatars and the action menus. The description is in the Overview tab.
-// `actions` are the Quick actions + Project settings buttons; `preview` is a PageResponse of the first members.
-const ProjectOverviewHeader = ({ project, preview, actions }) => {
+// Top of the project page: where it is (workspace / Projects), the project's name with its key, template and age as
+// one quiet line, and on the right the members' faces (a link to People and access), Invite, and the
+// `actions` (Create task + the ⋯ menu). The description is in the Overview tab.
+// `preview` is a PageResponse of the first members.
+const ProjectOverviewHeader = ({ project, preview, peoplePath, canInvite, onInvite, actions }) => {
   const { workspace } = useWorkspaceAccess();
   const meta = [
-    <TemplateChip key="template" template={project.template} />,
-    isProjectArchived(project) && <StatusChip key="status" status={project.status} />,
-    project.key && <Meta key="key">Project key: <Box component="strong" sx={{ color: "text.primary", fontWeight: 600 }}>{project.key}</Box></Meta>,
-    project.createdAt && <Meta key="created">Created {formatDate(project.createdAt)}</Meta>,
-    workspace && (
-      <Meta key="workspace">
-        Workspace:{" "}
-        <Link component={RouterLink} to={workspacePath(workspace)} underline="hover" sx={{ fontWeight: 600 }}>
-          {workspace.name}
-        </Link>
-      </Meta>
+    project.key && <span key="key">{project.key}</span>,
+    project.template && <span key="template">{TEMPLATES[project.template]?.label ?? project.template} project</span>,
+    project.createdAt && (
+      <span key="created">
+        Created{" "}
+        <Box component="time" dateTime={project.createdAt} title={formatDate(project.createdAt)}>
+          {fromNow(project.createdAt)}
+        </Box>
+      </span>
     ),
   ].filter(Boolean);
+  const members = preview?.totalElements ?? 0;
 
   return (
-    <Box sx={{ mb: 2 }}>
-      <Link
-        component={RouterLink}
-        to={projectsPath(workspace)}
-        underline="hover"
-        color="text.secondary"
-        sx={{ display: "inline-flex", alignItems: "center", gap: 0.75, fontSize: 14 }}
+    <Box sx={{ mb: 1.5 }}>
+      <Breadcrumbs
+        aria-label="Breadcrumb"
+        sx={{ fontSize: 13, "& .MuiBreadcrumbs-separator": { mx: 0.75, color: "text.disabled" } }}
       >
-        <ArrowBackIcon sx={{ fontSize: 18 }} />
-        Back to projects
-      </Link>
+        {workspace && (
+          <Link component={RouterLink} to={workspacePath(workspace)} underline="none" sx={CRUMB_SX}>
+            {workspace.name}
+          </Link>
+        )}
+        <Link component={RouterLink} to={projectsPath(workspace)} underline="none" sx={CRUMB_SX}>
+          Projects
+        </Link>
+      </Breadcrumbs>
 
       <Box
         sx={{
-          mt: 1.5,
+          mt: 0.5,
           display: "flex",
           flexDirection: { xs: "column", md: "row" },
           alignItems: { md: "center" },
           justifyContent: "space-between",
-          gap: 2,
+          gap: { xs: 1, md: 2 },
         }}
       >
-        <Box sx={{ display: "flex", alignItems: "center", gap: 2, minWidth: 0 }}>
-          <ProjectAvatar project={project} size={48} sx={{ borderRadius: 2, fontSize: 18, flexShrink: 0 }} />
-          <Box sx={{ minWidth: 0 }}>
-            <Typography variant="h4" component="h1" sx={{ overflowWrap: "anywhere" }}>
-              {project.name}
-            </Typography>
-            <Box sx={{ mt: 0.75, display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: 1.5, rowGap: 1 }}>
-              {meta.flatMap((item, i) =>
-                i === 0 ? [item] : [<Divider key={`divider-${i}`} orientation="vertical" flexItem />, item],
-              )}
+        {/* one compact row so the tab's content leads the page: the name (no tile, on the page edge with the
+            breadcrumb and the tabs), then key · template beside it on the same baseline */}
+        <Box
+          sx={{ minWidth: 0, display: "flex", alignItems: "baseline", flexWrap: "wrap", columnGap: 1.5, rowGap: 0.25 }}
+        >
+          <Typography
+            variant="h5"
+            component="h1"
+            // between the theme's h5 and h4: the one strong word in the compact row
+            sx={{ overflowWrap: "anywhere", fontSize: 22, fontWeight: 600, letterSpacing: "-0.02em", lineHeight: 1.25 }}
+          >
+            {project.name}
+          </Typography>
+          {isProjectArchived(project) && (
+            <Box sx={{ alignSelf: "center", display: "inline-flex" }}>
+              <StatusChip status={project.status} />
             </Box>
-          </Box>
+          )}
+          {/* bare values with quiet dots between them, no "label:" words */}
+          <Typography
+            variant="body2"
+            color="text.secondary"
+            sx={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", columnGap: 1 }}
+          >
+            {meta.map((item, i) => (
+              <Fragment key={item.key}>
+                {i > 0 && (
+                  <Box component="span" aria-hidden sx={{ color: "text.disabled" }}>
+                    ·
+                  </Box>
+                )}
+                {item}
+              </Fragment>
+            ))}
+          </Typography>
         </Box>
 
-        {/* the members' faces sit on the same row as the menus, so the header stays one line tall */}
         <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1.5, flexShrink: 0 }}>
-          {preview && preview.totalElements > 0 && (
-            <AvatarGroup
-              max={4}
-              total={preview.totalElements}
-              sx={{ mr: 0.5, "& .MuiAvatar-root": { width: 32, height: 32, fontSize: 12, borderColor: "background.paper" } }}
-            >
-              {preview.content.slice(0, 3).map((member) => (
-                <UserAvatar key={member.userId} user={member} size={32} />
-              ))}
-            </AvatarGroup>
-          )}
+          {/* the people, then a wider space (20px), then what can be done */}
+          <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, mr: 1, "&:empty": { display: "none" } }}>
+            {members > 0 && (
+              <Tooltip title="People and access">
+                <Box
+                  component={RouterLink}
+                  to={peoplePath}
+                  aria-label={`${members} ${members === 1 ? "member" : "members"}, open People and access`}
+                  sx={{
+                    display: "inline-flex",
+                    p: 0.5,
+                    borderRadius: 999,
+                    ...pressable(0.96),
+                    "&:hover": { bgcolor: "action.hover" },
+                    "&:focus-visible": { outline: 2, outlineColor: "primary.main", outlineOffset: 1 },
+                  }}
+                >
+                  <AvatarGroup
+                    max={4}
+                    total={members}
+                    sx={{ "& .MuiAvatar-root": { width: 30, height: 30, fontSize: 12, borderColor: "background.paper" } }}
+                  >
+                    {preview.content.slice(0, 3).map((member) => (
+                      <UserAvatar key={member.userId} user={member} size={30} />
+                    ))}
+                  </AvatarGroup>
+                </Box>
+              </Tooltip>
+            )}
+            {canInvite && (
+              <Tooltip title="Invite members">
+                <IconButton
+                  aria-label="Invite members"
+                  onClick={onInvite}
+                  sx={{
+                    // the usual "add a person" spot: a dashed ring the size of a face
+                    width: 30,
+                    height: 30,
+                    borderRadius: "50%",
+                    border: 1,
+                    borderStyle: "dashed",
+                    borderColor: "text.disabled",
+                    color: "text.secondary",
+                    ...pressable(0.92, hoverTransition("background-color", "border-color", "color")),
+                    "&:hover": { bgcolor: "action.hover", borderColor: "text.secondary", color: "text.primary" },
+                  }}
+                >
+                  <PersonAddAlt1OutlinedIcon sx={{ fontSize: 16 }} />
+                </IconButton>
+              </Tooltip>
+            )}
+          </Box>
           {actions}
         </Box>
       </Box>
