@@ -50,15 +50,22 @@ const parseAttempt = (raw) => {
   }
 };
 
-// the saved attempt when GitHub's `state` matches it (and it isn't stale), else null. It is used up either way, so
-// the same callback url can't be replayed
-export const takeConnectAttempt = (storage, state, now = Date.now()) => {
-  const raw = storage.getItem(GITHUB_CONNECT_KEY);
-  storage.removeItem(GITHUB_CONNECT_KEY);
-  const saved = parseAttempt(raw);
+// the saved attempt when GitHub's `state` matches it (and it isn't stale), else null. Only reads: pair it with
+// clearConnectAttempt, so the same callback url can't be replayed
+export const readConnectAttempt = (storage, state, now = Date.now()) => {
+  const saved = parseAttempt(storage.getItem(GITHUB_CONNECT_KEY));
   if (!saved || !state || saved.state !== state || !saved.projectId) return null;
   if (typeof saved.savedAt === "number" && now - saved.savedAt > CONNECT_TTL_MS) return null;
   return { projectId: saved.projectId, returnTo: saved.returnTo || "/" };
+};
+
+export const clearConnectAttempt = (storage) => storage.removeItem(GITHUB_CONNECT_KEY);
+
+// read and use up in one go
+export const takeConnectAttempt = (storage, state, now = Date.now()) => {
+  const attempt = readConnectAttempt(storage, state, now);
+  clearConnectAttempt(storage);
+  return attempt;
 };
 
 // active connections first by connectedAt (the backend's order), then the disconnected ones
