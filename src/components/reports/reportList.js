@@ -16,7 +16,8 @@ import { canSeeWorkload } from "../../utils/workload";
 
 // every report in the Reports tab, in card order. A new one is one entry here:
 // `id` is its url segment, `Illustration` the schematic picture on its card (no data), `description` the card's text,
-// and `View` the full report (it gets projectId, workspace and project). `scrumOnly` reports don't exist in Kanban
+// and `View` the full report (it gets projectId, workspace, project and title; with `ownTitle` it shows the title
+// itself, else the tab puts it above). `scrumOnly` reports don't exist in Kanban
 // projects; `canView` hides reports whose endpoint refuses the caller's role (e.g. Viewers on Workload history).
 export const REPORTS = [
   {
@@ -26,6 +27,7 @@ export const REPORTS = [
         "See overall completion by points or tasks, breakdowns by type, priority and assignee, milestones, risks, and weekly throughput.",
     Illustration: ProgressIllustration,
     View: ProgressView,
+    ownTitle: true,
   },
   {
     id: "sprint",

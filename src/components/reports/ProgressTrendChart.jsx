@@ -1,17 +1,17 @@
 import { Box, Paper, Typography } from "@mui/material";
 import { useTheme } from "@mui/material/styles";
-import {
-    Bar,
-    BarChart,
-    CartesianGrid,
-    Legend,
-    ResponsiveContainer,
-    Tooltip,
-    XAxis,
-    YAxis,
-} from "recharts";
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { formatDate } from "../../utils/format";
-import { workloadDay } from "../../utils/workload";
+import { shortDay } from "../../utils/progressReport";
+
+// the two series: created in neutral gray, completed in the done green (the same as the overall donut's Done)
+const SERIES = [
+    { key: "created", label: "Created", tone: "text.disabled" },
+    { key: "completed", label: "Completed", tone: "success.main" },
+];
+
+// Recharts needs the color itself, not the theme path
+const colorOf = (palette, tone) => tone.split(".").reduce((value, key) => value?.[key], palette);
 
 const TrendTooltip = ({ active, payload }) => {
     if (!active || !payload?.length) return null;
@@ -28,54 +28,84 @@ const TrendTooltip = ({ active, payload }) => {
                 {label}
             </Typography>
             {payload.map((entry) => (
-                <Typography key={entry.dataKey} variant="body2" sx={{ color: entry.color }}>
-                    {entry.name}: {entry.value}
-                </Typography>
+                <Box key={entry.dataKey} sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
+                    <Box component="span" sx={{ width: 8, height: 8, borderRadius: 0.5, bgcolor: entry.color }} />
+                    <Typography variant="body2">
+                        {entry.name}: {entry.value}
+                    </Typography>
+                </Box>
             ))}
         </Paper>
     );
 };
 
-// Weekly created vs completed top-level tasks within the selected trend range (reports-docs.md §4.5).
+const Legend = () => (
+    <Box component="ul" sx={{ display: "flex", gap: 2, m: 0, p: 0, listStyle: "none" }}>
+        {SERIES.map((series) => (
+            <Box component="li" key={series.key} sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
+                <Box component="span" sx={{ width: 10, height: 10, borderRadius: 0.5, bgcolor: series.tone }} />
+                <Typography variant="body2" color="text.secondary">
+                    {series.label}
+                </Typography>
+            </Box>
+        ))}
+    </Box>
+);
+
+// The Created vs completed card's content: title and legend, then the weekly bars of top-level tasks created and
+// completed within the selected range (reports-docs.md §4.5).
 const ProgressTrendChart = ({ trend = [] }) => {
     const { palette } = useTheme();
-    const data = trend.map((item) => ({
-        ...item,
-        label: workloadDay(item.start),
-    }));
-
-    if (data.length === 0) {
-        return (
-            <Typography variant="body2" color="text.secondary" sx={{ py: 3, textAlign: "center" }}>
-                No activity in this date range.
-            </Typography>
-        );
-    }
+    const data = trend.map((item) => ({ ...item, label: shortDay(item.start) }));
 
     return (
-        <Box sx={{ width: "100%", height: 280 }}>
-            <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={data} margin={{ top: 8, right: 16, left: -12, bottom: 4 }}>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={palette.divider} />
-                    <XAxis
-                        dataKey="label"
-                        tick={{ fill: palette.text.secondary, fontSize: 12 }}
-                        axisLine={{ stroke: palette.divider }}
-                        tickLine={false}
-                    />
-                    <YAxis
-                        allowDecimals={false}
-                        tick={{ fill: palette.text.secondary, fontSize: 12 }}
-                        axisLine={false}
-                        tickLine={false}
-                    />
-                    <Tooltip content={<TrendTooltip />} cursor={{ fill: palette.action.hover }} />
-                    <Legend wrapperStyle={{ fontSize: 12 }} />
-                    <Bar dataKey="created" name="Created" fill={palette.secondary.main} radius={[2, 2, 0, 0]} maxBarSize={28} />
-                    <Bar dataKey="completed" name="Completed" fill={palette.primary.main} radius={[2, 2, 0, 0]} maxBarSize={28} />
-                </BarChart>
-            </ResponsiveContainer>
-        </Box>
+        <>
+            <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 1, mb: 2 }}>
+                <Typography variant="subtitle1" component="h3">
+                    Created vs completed
+                </Typography>
+                {data.length > 0 && <Legend />}
+            </Box>
+            {data.length === 0 ? (
+                <Typography variant="body2" color="text.secondary" sx={{ py: 3, textAlign: "center" }}>
+                    No activity in this date range.
+                </Typography>
+            ) : (
+                <Box sx={{ width: "100%", height: { xs: 200, sm: 240 } }}>
+                    <ResponsiveContainer width="100%" height="100%">
+                        <BarChart data={data} margin={{ top: 4, right: 4, left: -24, bottom: 0 }} barGap={4}>
+                            <CartesianGrid vertical={false} stroke={palette.divider} />
+                            <XAxis
+                                dataKey="label"
+                                tick={{ fill: palette.text.secondary, fontSize: 11 }}
+                                axisLine={{ stroke: palette.divider }}
+                                tickLine={false}
+                                interval="preserveStartEnd"
+                                minTickGap={8}
+                            />
+                            <YAxis
+                                allowDecimals={false}
+                                tick={{ fill: palette.text.secondary, fontSize: 11 }}
+                                axisLine={false}
+                                tickLine={false}
+                                tickCount={3}
+                            />
+                            <Tooltip content={<TrendTooltip />} cursor={{ fill: palette.action.hover }} />
+                            {SERIES.map((series) => (
+                                <Bar
+                                    key={series.key}
+                                    dataKey={series.key}
+                                    name={series.label}
+                                    fill={colorOf(palette, series.tone)}
+                                    radius={[2, 2, 0, 0]}
+                                    maxBarSize={22}
+                                />
+                            ))}
+                        </BarChart>
+                    </ResponsiveContainer>
+                </Box>
+            )}
+        </>
     );
 };
 

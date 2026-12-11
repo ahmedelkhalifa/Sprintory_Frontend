@@ -109,7 +109,9 @@ export const TimeIllustration = () => {
     </Frame>
   );
 };
-// Project progress: status bars (done in green, in progress in blue, remaining in gray) and a weekly completion curve
+// Project progress: status bars (done in green, in progress in blue, remaining in gray) and the weekly created vs completed bars
+const TREND = [[48, 16], [34, 22], [62, 36], [30, 14]];
+
 export const ProgressIllustration = () => {
     const { palette } = useTheme();
     return (
@@ -126,15 +128,16 @@ export const ProgressIllustration = () => {
             <rect x="12" y="56" width="44" height="7" rx="2" fill={palette.success.main} />
             <rect x="12" y="70" width="120" height="7" rx="2" fill={palette.action.hover} />
             <rect x="12" y="70" width="98" height="7" rx="2" fill={palette.success.main} />
-            {/* weekly trend sparkline on the right */}
-            <polyline
-                vectorEffect="non-scaling-stroke"
-                points="148,96 168,84 188,88 208,64 228,46"
-                fill="none"
-                stroke={palette.primary.main}
-                strokeWidth="2.5"
-                strokeLinejoin="round"
-            />
+            {/* created (gray) vs completed (green) a week, on the right */}
+            {TREND.map(([created, completed], i) => {
+                const x = 148 + i * 22;
+                return (
+                    <g key={i}>
+                        <rect x={x} y={BASE - created} width="8" height={created} rx="2" fill={palette.text.disabled} />
+                        <rect x={x + 10} y={BASE - completed} width="8" height={completed} rx="2" fill={palette.success.main} />
+                    </g>
+                );
+            })}
         </Frame>
     );
 };

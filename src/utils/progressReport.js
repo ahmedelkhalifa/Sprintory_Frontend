@@ -25,11 +25,12 @@ export const PRIORITY_LABELS = {
     LOWEST: "Lowest",
 };
 
+// shown as colored words in the Milestones table, so Upcoming stays gray: blue words there would read as a link
 export const MILESTONE_STATUS_META = {
     REACHED: { label: "Reached", tone: "success.main" },
     OVERDUE: { label: "Overdue", tone: "error.main" },
-    UPCOMING: { label: "Upcoming", tone: "info.main" },
-    EMPTY: { label: "Empty", tone: "text.secondary" },
+    UPCOMING: { label: "Upcoming", tone: "text.secondary" },
+    EMPTY: { label: "No tasks yet", tone: "text.secondary" },
 };
 
 export const typeLabel = (type) => TYPE_LABELS[type] ?? type;
@@ -59,28 +60,71 @@ export const progressReportParams = ({ from, to, sprintId, milestoneId } = {}) =
 });
 
 export const unestimatedTasksText = (count) =>
-    `${count} ${count === 1 ? "task has" : "tasks have"} no estimate and count as 0 points.`;
+    count === 1
+        ? "1 task has no estimate and counts as 0 points."
+        : `${count} tasks have no estimate and count as 0 points.`;
 
-// Formats the headline & secondary line for the summary card (AC 7, AC 8)
-export const progressSummaryText = (summary) => {
-    if (!summary) return { headline: "—", subline: "", percent: 0 };
-    const percent = summary.percentComplete ?? 0;
-    const tasksText = `${summary.doneTasks} / ${summary.totalTasks} tasks`;
-    const pointsText = `${summary.donePoints} / ${summary.totalPoints} points`;
+// dates are calendar days, read in UTC so a time zone never moves them
+const asDate = (iso) => new Date(`${iso}T00:00:00Z`);
+const monthDay = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+const monthDayYear = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 
-    if (summary.percentBasis === "TASKS") {
-        return {
-            headline: summary.percentComplete == null ? tasksText : `${tasksText} (${percent}%)`,
-            subline: pointsText,
-            percent,
-        };
-    }
-    return {
-        headline: summary.percentComplete == null ? pointsText : `${pointsText} (${percent}%)`,
-        subline: tasksText,
-        percent,
-    };
+// "Nov 9": a week's label under the trend chart
+export const shortDay = (iso) => (iso ? monthDay.format(asDate(iso)) : "");
+
+// "Dec 20" in `currentYear`, "Jan 31, 2027" in any other (a milestone's target)
+export const calendarDay = (iso, currentYear) => {
+    if (!iso) return "";
+    return (iso.startsWith(String(currentYear)) ? monthDay : monthDayYear).format(asDate(iso));
 };
+
+// the date filter's text, "Nov 11 – Dec 11"; with the years when the range isn't all in `currentYear`
+export const trendRangeLabel = (from, to, currentYear) => {
+    if (!from || !to) return "Last 30 days";
+    const year = String(currentYear);
+    const format = from.startsWith(year) && to.startsWith(year) ? monthDay : monthDayYear;
+    return `${format.format(asDate(from))} – ${format.format(asDate(to))}`;
+};
+
+// the overall card's rows, keyed like TASK_STAGES so the card takes each stage's color from there
+export const progressStatusRows = (summary) => [
+    { key: "DONE", label: "Done", tasks: summary?.doneTasks ?? 0, points: summary?.donePoints ?? 0 },
+    { key: "IN_PROGRESS", label: "In progress", tasks: summary?.inProgressTasks ?? 0, points: summary?.inProgressPoints ?? 0 },
+    { key: "TODO", label: "To do", tasks: summary?.todoTasks ?? 0, points: summary?.todoPoints ?? 0 },
+];
+
+// the middle of the overall donut; the backend's percent, "–" when it has none
+export const completionText = (summary) => (summary?.percentComplete == null ? "–" : `${summary.percentComplete}%`);
+
+// what the percent counts (AC 7, AC 8): story points when any task has them, else tasks
+export const completionBasisText = (summary) =>
+    summary?.percentBasis === "TASKS" ? "By number of tasks" : "By story points";
+
+// the risks line under the overall table: only the risks there are, each a link to its list (reports-docs.md §9.1)
+export const progressRiskItems = (risks, links) => {
+    const items = [
+        { id: "overdue", count: risks?.overdueTasks ?? 0, text: (n) => `${n} overdue`, to: links.overdue },
+        { id: "blocked", count: risks?.blockedTasks ?? 0, text: (n) => `${n} blocked`, to: links.blocked },
+        {
+            id: "conflicts",
+            count: risks?.scheduleConflicts ?? 0,
+            text: (n) => `${n} schedule ${n === 1 ? "conflict" : "conflicts"}`,
+            to: links.conflicts,
+        },
+    ];
+    return items.filter((item) => item.count > 0).map(({ id, count, text, to }) => ({ id, text: text(count), to }));
+};
+
+// done as a whole percent of total, 0 when there's nothing
+export const donePercent = (done, total) => (total > 0 ? Math.round((done * 100) / total) : 0);
+
+// one person's numbers in By assignee: tasks done of their tasks, then the points they finished
+export const assigneeProgressText = (row) => `${row.doneTasks} / ${row.totalTasks} · ${row.donePoints ?? 0} pts`;
+
+// the same, in words, for the row's tooltip and screen readers
+export const assigneeProgressTitle = (row) =>
+    `${row.doneTasks} of ${row.totalTasks} ${row.totalTasks === 1 ? "task" : "tasks"} and ` +
+    `${row.donePoints ?? 0} of ${row.totalPoints ?? 0} points done`;
 
 // Builds URLs for the Risks section (reports-docs.md §4.4 & §9.1):
 // overdueOnly / blockedOnly open the project's task list (backlog in Scrum, board in Kanban) with the active filters;

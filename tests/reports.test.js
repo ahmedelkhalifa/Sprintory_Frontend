@@ -1,8 +1,18 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
+    assigneeProgressText,
+    assigneeProgressTitle,
+    calendarDay,
+    completionBasisText,
+    completionText,
+    donePercent,
+    progressRiskItems,
     progressRiskLinks,
-    progressSummaryText,
+    progressStatusRows,
+    shortDay,
+    trendRangeLabel,
+    unestimatedTasksText,
     validateProgressRange,
 } from "../src/utils/progressReport.js";
 import {
@@ -27,28 +37,66 @@ describe("progressReport helpers", () => {
         assert.equal(validateProgressRange({ from: "2026-11-08", to: "2026-12-07" }), "");
     });
 
-    it("formats summary in points or tasks basis (AC 7, AC 8)", () => {
-        const byPoints = progressSummaryText({
-            totalTasks: 20,
-            doneTasks: 8,
-            totalPoints: 50,
-            donePoints: 20,
-            percentBasis: "POINTS",
-            percentComplete: 40,
-        });
-        assert.equal(byPoints.headline, "20 / 50 points (40%)");
-        assert.equal(byPoints.subline, "8 / 20 tasks");
+    it("shows the backend's percent and what it counts (AC 7, AC 8)", () => {
+        assert.equal(completionText({ percentComplete: 37, percentBasis: "POINTS" }), "37%");
+        assert.equal(completionText({ percentComplete: null }), "–");
+        assert.equal(completionText(undefined), "–");
+        assert.equal(completionBasisText({ percentBasis: "POINTS" }), "By story points");
+        assert.equal(completionBasisText({ percentBasis: "TASKS" }), "By number of tasks");
+    });
 
-        const byTasks = progressSummaryText({
-            totalTasks: 10,
-            doneTasks: 3,
-            totalPoints: 0,
-            donePoints: 0,
-            percentBasis: "TASKS",
-            percentComplete: 30,
+    it("lists the status rows in board order, keyed like the stages", () => {
+        const rows = progressStatusRows({
+            doneTasks: 9,
+            donePoints: 23,
+            inProgressTasks: 6,
+            inProgressPoints: 21,
+            todoTasks: 9,
+            todoPoints: 18,
         });
-        assert.equal(byTasks.headline, "3 / 10 tasks (30%)");
-        assert.equal(byTasks.subline, "0 / 0 points");
+        assert.deepEqual(rows, [
+            { key: "DONE", label: "Done", tasks: 9, points: 23 },
+            { key: "IN_PROGRESS", label: "In progress", tasks: 6, points: 21 },
+            { key: "TODO", label: "To do", tasks: 9, points: 18 },
+        ]);
+        assert.deepEqual(progressStatusRows({}).map((row) => row.tasks), [0, 0, 0]);
+    });
+
+    it("keeps only the risks there are, each with its link", () => {
+        const links = { overdue: "/o", blocked: "/b", conflicts: "/c" };
+        assert.deepEqual(progressRiskItems({ overdueTasks: 1, blockedTasks: 1, scheduleConflicts: 1 }, links), [
+            { id: "overdue", text: "1 overdue", to: "/o" },
+            { id: "blocked", text: "1 blocked", to: "/b" },
+            { id: "conflicts", text: "1 schedule conflict", to: "/c" },
+        ]);
+        assert.deepEqual(progressRiskItems({ overdueTasks: 0, blockedTasks: 0, scheduleConflicts: 3 }, links), [
+            { id: "conflicts", text: "3 schedule conflicts", to: "/c" },
+        ]);
+        assert.deepEqual(progressRiskItems(null, links), []);
+    });
+
+    it("words the unestimated tasks, one or many", () => {
+        assert.equal(unestimatedTasksText(1), "1 task has no estimate and counts as 0 points.");
+        assert.equal(unestimatedTasksText(4), "4 tasks have no estimate and count as 0 points.");
+    });
+
+    it("formats days for the chart, the milestones and the date filter", () => {
+        assert.equal(shortDay("2026-11-09"), "Nov 9");
+        assert.equal(calendarDay("2026-12-20", 2026), "Dec 20");
+        assert.equal(calendarDay("2027-01-31", 2026), "Jan 31, 2027");
+        assert.equal(calendarDay(null, 2026), "");
+        assert.equal(trendRangeLabel("2026-11-11", "2026-12-11", 2026), "Nov 11 – Dec 11");
+        assert.equal(trendRangeLabel("2025-12-01", "2026-01-05", 2026), "Dec 1, 2025 – Jan 5, 2026");
+        assert.equal(trendRangeLabel("", "", 2026), "Last 30 days");
+    });
+
+    it("words a person's progress and its percent", () => {
+        const lina = { name: "Lina Haddad", doneTasks: 4, totalTasks: 8, donePoints: 11, totalPoints: 20 };
+        assert.equal(assigneeProgressText(lina), "4 / 8 · 11 pts");
+        assert.equal(assigneeProgressTitle(lina), "4 of 8 tasks and 11 of 20 points done");
+        assert.equal(assigneeProgressTitle({ doneTasks: 0, totalTasks: 1 }), "0 of 1 task and 0 of 0 points done");
+        assert.equal(donePercent(4, 8), 50);
+        assert.equal(donePercent(0, 0), 0);
     });
 
     it("builds risk links for Scrum and Kanban with active filters", () => {

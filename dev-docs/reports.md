@@ -45,10 +45,16 @@ focus (`useReloadOnFocus`).
 - **Report cards** ([reportList.js](../src/components/reports/reportList.js), [ReportsTab.jsx](../src/components/reports/ReportsTab.jsx)):
   `reportsFor(project.template, project)` filters out `scrumOnly` reports (`sprint`, `burndown`, `velocity`) in Kanban
   and hides `workload-history` when `canSeeWorkload(project)` is false.
-- **Progress** ([ProgressView.jsx](../src/components/reports/ProgressView.jsx), [ProgressTrendChart.jsx](../src/components/reports/ProgressTrendChart.jsx)):
-  keeps `from`, `to`, `sprintId` and `milestoneId` in the URL query string. Risk cards link to the Backlog (Scrum) or
-  Board (Kanban) with `?overdueOnly=true` / `?blockedOnly=true` plus active sprint/milestone filters (resetting any
-  prior filters via `EMPTY_TASK_FILTERS`), and to `…/timeline` for schedule conflicts.
+- **Progress** ([ProgressView.jsx](../src/components/reports/ProgressView.jsx), [ProgressTrendChart.jsx](../src/components/reports/ProgressTrendChart.jsx),
+  [DonutChart.jsx](../src/components/reports/DonutChart.jsx), [ProgressDateRange.jsx](../src/components/reports/ProgressDateRange.jsx)):
+  keeps `from`, `to`, `sprintId` and `milestoneId` in the URL query string; the date box sends a range only on Apply,
+  both dates or neither. The cards (redesigned 11 Dec 2026): the overall donut (`percentComplete` in the middle, its
+  `percentBasis` under it) with the status table; a "Risks:" line whose links go to the Backlog (Scrum) or Board
+  (Kanban) with `?overdueOnly=true` / `?blockedOnly=true` plus active sprint/milestone filters (resetting any prior
+  filters via `EMPTY_TASK_FILTERS`), and to `…/timeline` for schedule conflicts (a risk at 0 isn't listed); By type and
+  By priority donuts (done / total tasks); By assignee bars (done / total tasks · points done); Created vs completed;
+  the milestones table (done / total tasks, the points in a tooltip). Upcoming milestones are gray words, not blue,
+  so they don't look like links.
 - **Sprint** ([SprintView.jsx](../src/components/reports/SprintView.jsx)): loads active sprints (`listSprints`) and
   paginated ended sprints (`listEndedSprints`, newest first, with a "Load older sprints" option), defaults to the
   last ended sprint (else the active sprint), and keeps `?sprintId=` in the URL.
