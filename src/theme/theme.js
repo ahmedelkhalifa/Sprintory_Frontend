@@ -76,6 +76,12 @@ const PALETTES = {
     hero: {
       background: "#FFFFFF", // under the auth pages' picture (multiplied: white keeps it as is)
     },
+    // a linked pull request's state on board cards and the task page (PMP-58), in GitHub's own colors
+    pullRequest: {
+      open: "#1A7F37",
+      merged: "#8250DF",
+      closed: "#626F86",
+    },
     avatar: AVATAR,
   },
 
@@ -128,6 +134,11 @@ const PALETTES = {
     },
     hero: {
       background: "#1C2B41", // tints the auth pages' picture dark navy
+    },
+    pullRequest: {
+      open: "#3FB950",
+      merged: "#A371F7",
+      closed: "#9FADBC",
     },
     avatar: AVATAR,
   },
