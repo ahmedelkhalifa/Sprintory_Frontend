@@ -27,7 +27,8 @@ import { useLatched } from "../../hooks/useLatched";
 import { useSubmit } from "../../hooks/useSubmit";
 import { MILESTONE_ERROR_MESSAGES, MILESTONE_STATUS } from "../../constants/tasks";
 import { milestonePath } from "../../utils/project";
-import { deleteMilestoneText, progressLabel } from "../../utils/milestone";
+import { MILESTONES_SECTION_ID, deleteMilestoneText, progressLabel } from "../../utils/milestone";
+import { HEADER_HEIGHT } from "../../theme/layout";
 import { errorMessage } from "../../utils/apiError";
 import { formatDate } from "../../utils/format";
 import { revealChildren } from "../../theme/motion";
@@ -182,7 +183,12 @@ const ProjectMilestonesSection = ({ workspace, project, writable }) => {
 
     return (
         <>
-            <Paper elevation={0} sx={{ border: 1, borderColor: "divider", borderRadius: 2, overflow: "hidden" }}>
+            {/* the Project health card scrolls here for several overdue milestones; the margin keeps it below the top bar */}
+            <Paper
+                id={MILESTONES_SECTION_ID}
+                elevation={0}
+                sx={{ border: 1, borderColor: "divider", borderRadius: 2, overflow: "hidden", scrollMarginTop: HEADER_HEIGHT + 16 }}
+            >
                 <Box
                     sx={{
                         display: "flex",

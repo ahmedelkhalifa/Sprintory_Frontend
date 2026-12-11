@@ -30,6 +30,7 @@ import ProjectMilestonesSection from "../../components/milestones/ProjectMilesto
 import AllocationsPage from "../../components/allocations/AllocationsPage";
 import TeamCapacityCard from "../../components/allocations/TeamCapacityCard";
 import WorkloadPage from "../../components/workload/WorkloadPage";
+import ProjectHealthCard from "../../components/health/ProjectHealthCard";
 import { canSeeAllocations } from "../../utils/allocation";
 import { useEffect } from "react";
 import { EMPTY_TASK_FILTERS } from "../../utils/taskFilters";
@@ -37,8 +38,8 @@ import { EMPTY_TASK_FILTERS } from "../../utils/taskFilters";
 // The project page's tabs, one route each (see App.jsx), rendered inside ProjectPage's layout.
 // Only the tab's own content mounts and unmounts when the tab changes; what they share comes from useProjectPage().
 
-// .../projects/:projectId: the description and the charter (members only), with the task counts (Progress), the
-// milestones and members on the side. Template, key, created date and workspace are in the page header. The stakeholder register and the history get the full width (wide tables).
+// .../projects/:projectId: the description and the charter (members only), with the project health (members only),
+// the task counts (Progress), the milestones and members on the side. Template, key, created date and workspace are in the page header. The stakeholder register and the history get the full width (wide tables).
 export const ProjectOverviewPage = () => {
   const { workspace } = useWorkspaceAccess();
   const { project } = useProjectAccess();
@@ -108,7 +109,9 @@ export const ProjectOverviewPage = () => {
               )}
             </Stack>
             <Stack spacing={3} sx={revealChildren(2)}>
-              {/* the task counts lead the side column, so the page opens with the description */}
+              {/* the project's health at a glance leads the side column (PMP-184), then the task counts; members
+                  only, like the charter: a workspace admin outside the project would get 404 */}
+              {member && <ProjectHealthCard key={project.id} workspace={workspace} project={project} />}
               <ProjectStats project={project} taskVersion={page.taskVersion} />
               {/* planned shares (PMP-52); a workspace admin outside the project manages them too, a Viewer sees none */}
               {canSeeAllocations(project) && <TeamCapacityCard key={project.id} workspace={workspace} project={project} />}

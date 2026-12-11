@@ -17,6 +17,7 @@ import { listProjects } from "../../api/projectsApi";
 import { usePagedList } from "../../hooks/usePagedList";
 import { useLatched } from "../../hooks/useLatched";
 import { useMembersPreview, useProjectTabCounts } from "../../hooks/useProjectsOverview";
+import { useProjectsHealth } from "../../hooks/useProjectsHealth";
 import { useWorkspaceAccess } from "../../hooks/useResourceAccess";
 import { isWorkspaceArchived } from "../../utils/workspace";
 import { PROJECT_STATUS } from "../../constants/projects";
@@ -56,7 +57,10 @@ const ProjectsPage = () => {
     },
   );
   const counts = useProjectTabCounts(workspaceId, version);
-  const previews = useMembersPreview(list.items.map((project) => project.id));
+  const projectIds = list.items.map((project) => project.id);
+  const previews = useMembersPreview(projectIds);
+  // the health labels come after the rows, in one request per page or search (PMP-184)
+  const health = useProjectsHealth(workspaceId, projectIds);
 
   const changeTab = (next) => {
     setTab(next);
@@ -108,6 +112,7 @@ const ProjectsPage = () => {
             <ProjectsTable
               projects={list.items}
               previews={previews}
+              health={health}
               renderActions={
                 readOnly
                   ? undefined

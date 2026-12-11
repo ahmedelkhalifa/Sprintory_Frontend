@@ -16,14 +16,16 @@ import ProjectAvatar from "./ProjectAvatar";
 import TemplateChip from "./TemplateChip";
 import StatusChip from "./StatusChip";
 import UserAvatar from "../general/UserAvatar";
+import HealthLabel from "../health/HealthLabel";
 import { projectPath } from "../../utils/project";
 import { useWorkspaceAccess } from "../../hooks/useResourceAccess";
 
 const headCellSx = { color: "text.secondary", fontWeight: 500, borderColor: "divider" };
-// smaller screens drop the less important columns, so the table never scrolls sideways
-const keyCellSx = { display: { xs: "none", lg: "table-cell" }, width: 110 };
+// smaller screens drop the less important columns, so the table never scrolls sideways (health before members and key)
+const keyCellSx = { display: { xs: "none", xl: "table-cell" }, width: 110 };
 const templateCellSx = { display: { xs: "none", sm: "table-cell" }, width: 120 };
-const membersCellSx = { display: { xs: "none", md: "table-cell" }, width: 150 };
+const membersCellSx = { display: { xs: "none", lg: "table-cell" }, width: 150 };
+const healthCellSx = { display: { xs: "none", md: "table-cell" }, width: 170 };
 const statusCellSx = { width: { xs: 120, sm: 130 } };
 const actionsCellSx = { width: { xs: 52, sm: 84 }, pr: { xs: 1, sm: 3 }, textAlign: "right" };
 
@@ -50,10 +52,11 @@ const MembersPreview = ({ preview }) => {
   );
 };
 
-// Table of projects: name, key, template, members, status and actions. Clicking a row opens the project.
+// Table of projects: name, key, template, members, health, status and actions. Clicking a row opens the project.
 // `previews` is { [projectId]: { members, total } } from useMembersPreview;
+// `health` is { [projectId]: health } from useProjectsHealth (a project without one shows no label);
 // `renderActions(project)` fills the last column (the ⋮ menu), or leave it out for no actions column.
-const ProjectsTable = ({ projects, previews = {}, renderActions }) => {
+const ProjectsTable = ({ projects, previews = {}, health = {}, renderActions }) => {
   const navigate = useNavigate();
   const { workspace } = useWorkspaceAccess();
 
@@ -67,6 +70,7 @@ const ProjectsTable = ({ projects, previews = {}, renderActions }) => {
             <TableCell sx={{ ...headCellSx, ...keyCellSx }}>Key</TableCell>
             <TableCell sx={{ ...headCellSx, ...templateCellSx }}>Template</TableCell>
             <TableCell sx={{ ...headCellSx, ...membersCellSx }}>Members</TableCell>
+            <TableCell sx={{ ...headCellSx, ...healthCellSx }}>Health</TableCell>
             <TableCell sx={{ ...headCellSx, ...statusCellSx, ...(!renderActions && { pr: { xs: 2, sm: 3 } }) }}>
               Status
             </TableCell>
@@ -117,6 +121,10 @@ const ProjectsTable = ({ projects, previews = {}, renderActions }) => {
 
                 <TableCell sx={membersCellSx}>
                   <MembersPreview preview={previews[project.id]} />
+                </TableCell>
+
+                <TableCell sx={healthCellSx}>
+                  <HealthLabel health={health[project.id]} />
                 </TableCell>
 
                 <TableCell sx={{ ...statusCellSx, ...(!renderActions && { pr: { xs: 2, sm: 3 } }) }}>

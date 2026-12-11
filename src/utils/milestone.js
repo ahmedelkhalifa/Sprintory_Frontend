@@ -4,6 +4,9 @@ export const MILESTONE_NAME_MAX = 100;
 export const MILESTONE_DESCRIPTION_MAX = 500;
 export const MILESTONE_LIMIT = 50;
 
+// the Overview's Milestones section, so the Project health card can scroll to it
+export const MILESTONES_SECTION_ID = "project-milestones";
+
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 // "2 / 5 tasks" or "8 / 13 pts (2 / 5 tasks)" when any linked task has story points
