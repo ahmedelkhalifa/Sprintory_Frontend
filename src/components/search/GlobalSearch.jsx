@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { useTheme } from "@mui/material/styles";
+import { alpha, useTheme } from "@mui/material/styles";
 import {
   Autocomplete, Box, Chip, IconButton, InputAdornment, ListSubheader, Paper, TextField, Typography, useMediaQuery,
 } from "@mui/material";
@@ -14,7 +14,9 @@ import {
   EVERYWHERE, MIN_QUERY_LENGTH, SEARCH_TYPE_LABEL, groupResults, searchPagePath, searchQuery, searchResultPath,
 } from "../../utils/search";
 import { hoverTransition } from "../../theme/motion";
+import { TOP_BAR_BUTTON_SX } from "../../theme/layout";
 import { IS_MAC } from "../../utils/platform";
+import Key from "../general/Key";
 
 // typing waits this long before asking the backend
 const SEARCH_DELAY_MS = 300;
@@ -231,23 +233,23 @@ const GlobalSearch = () => {
           {...params}
           inputRef={inputRef}
           autoFocus={phone}
-          placeholder={phone ? "Search..." : "Search workspaces, projects, teams, tasks..."}
+          placeholder="Search"
           size="small"
           onKeyDown={(e) => {
             // phones: Esc with the dropdown already closed closes the field too
             if (e.key === "Escape" && phone && !open) collapse();
           }}
-          // a gray well in the white bar that turns white when focused
-          sx={{
+          // a white field with a hairline (darker on hover, from the theme) and the editor's soft ring on focus
+          sx={(theme) => ({
             "& .MuiOutlinedInput-root": {
-              bgcolor: "background.default",
-              transition: hoverTransition("background-color"),
-              "&.Mui-focused": { bgcolor: "background.paper" },
+              borderRadius: "6px",
+              transition: hoverTransition("box-shadow"),
+              "&.Mui-focused": { boxShadow: `0 0 0 3px ${alpha(theme.palette.primary.main, 0.16)}` },
             },
-            // about 36px tall, in the 56px bar
-            "& .MuiAutocomplete-inputRoot.MuiInputBase-sizeSmall": { py: "4px" },
+            // 34px tall, in the 56px bar
+            "& .MuiAutocomplete-inputRoot.MuiInputBase-sizeSmall": { py: "3px" },
             "& .MuiInputBase-input::placeholder": { color: "text.secondary", opacity: 1 },
-          }}
+          })}
           slotProps={{
             ...params.slotProps,
             htmlInput: { ...params.slotProps.htmlInput, "aria-label": "Search" },
@@ -275,24 +277,9 @@ const GlobalSearch = () => {
                       <CloseRounded fontSize="small" />
                     </IconButton>
                   ) : (
-                    <Box
-                      component="kbd"
-                      aria-hidden="true"
-                      sx={{
-                        display: { xs: "none", md: "block" },
-                        px: 0.75,
-                        borderRadius: 1,
-                        border: 1,
-                        borderColor: "divider",
-                        bgcolor: "background.paper",
-                        color: "text.secondary",
-                        fontFamily: "inherit",
-                        fontSize: 12,
-                        lineHeight: "20px",
-                        whiteSpace: "nowrap",
-                      }}
-                    >
-                      {IS_MAC ? "⌘K" : "Ctrl K"}
+                    <Box aria-hidden="true" sx={{ display: { xs: "none", md: "flex" }, gap: 0.25 }}>
+                      <Key>{IS_MAC ? "⌘" : "Ctrl"}</Key>
+                      <Key>K</Key>
                     </Box>
                   )}
                 </InputAdornment>
@@ -308,7 +295,7 @@ const GlobalSearch = () => {
 
   if (!expanded) {
     return (
-      <IconButton color="inherit" aria-label="Search" onClick={() => setExpanded(true)}>
+      <IconButton color="inherit" aria-label="Search" onClick={() => setExpanded(true)} sx={TOP_BAR_BUTTON_SX}>
         <SearchOutlined />
       </IconButton>
     );
@@ -317,7 +304,7 @@ const GlobalSearch = () => {
   // over the whole top bar (the Toolbar is position: relative), with a back button to close it
   return (
     <Box sx={{ position: "absolute", inset: 0, zIndex: 1, display: "flex", alignItems: "center", gap: 1, px: 1, bgcolor: "topBar.background" }}>
-      <IconButton color="inherit" aria-label="Close search" onClick={collapse}>
+      <IconButton color="inherit" aria-label="Close search" onClick={collapse} sx={TOP_BAR_BUTTON_SX}>
         <ArrowBack />
       </IconButton>
       {field}

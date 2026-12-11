@@ -28,6 +28,7 @@ import { richTextSx } from "./richTextSx";
 import { safeHref, toDoc } from "../../utils/richText";
 import { IS_MAC } from "../../utils/platform";
 import { hoverTransition, pressable } from "../../theme/motion";
+import Key from "../general/Key";
 
 // the toolbar in three groups: text, inline, blocks. "link" has no `run`: it opens the link window.
 const TOOL_GROUPS = [
@@ -61,27 +62,6 @@ const TOOL_SX = {
   "& .MuiSvgIcon-root": { fontSize: 18 },
 };
 
-// a key cap in the shortcut hint
-const Key = ({ children }) => (
-  <Box
-    component="kbd"
-    sx={{
-      px: 0.5,
-      minWidth: 18,
-      textAlign: "center",
-      borderRadius: "4px",
-      border: 1,
-      borderColor: "divider",
-      borderBottomWidth: 2,
-      bgcolor: "background.paper",
-      fontFamily: "inherit",
-      fontSize: 11,
-      lineHeight: "16px",
-    }}
-  >
-    {children}
-  </Box>
-);
 
 // "Insert link": http, https and mailto only (the backend refuses the rest); an empty address removes the link
 const LinkDialog = ({ open = true, initial, onApply, onClose }) => {
