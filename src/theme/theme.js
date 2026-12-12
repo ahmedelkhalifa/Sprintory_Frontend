@@ -83,6 +83,20 @@ const PALETTES = {
       // one color per person in a chart (Progress → By assignee), used in this order: neighbours stay apart for
       // color-blind readers on the white card; a few are light, so the names always sit beside them in a table
       people: ["#257DE0", "#F47230", "#00B894", "#F2A600", "#EE7FAC", "#008A17", "#6A4CE2", "#EC4647"],
+      // a sprint's outcome (Sprint report): what got done and what was carried over to the next sprint
+      done: "#1F845A",
+      carried: "#E9B45C",
+    },
+    // soft colored fills with a text color that reads on them: a sprint's state pill (Completed, Active, Cancelled),
+    // the goal outcome and the Sprint report's links (Burndown blue, Velocity purple); neutral is the points pill and
+    // a hovered row
+    tint: {
+      success: { background: "#DCFFF1", text: "#216E4E" },
+      info: { background: "#E9F2FF", text: "#0055CC", hover: "#CCE0FF" },
+      warning: { background: "#FFF7D6", text: "#A54800" },
+      danger: { background: "#FFECEB", text: "#AE2E24" },
+      discovery: { background: "#F3F0FF", text: "#5E4DB2", hover: "#DFD8FD" },
+      neutral: { background: "#F1F2F4", hover: "#F7F8F9" },
     },
     avatar: AVATAR,
   },
@@ -141,6 +155,16 @@ const PALETTES = {
       todo: "#F5CD47",
       // the same eight hues stepped for the dark card, same order
       people: ["#338CED", "#E76624", "#00A888", "#D28E05", "#E24D8B", "#0AAC23", "#9887EF", "#EB6263"],
+      done: "#2ABB7F",
+      carried: "#E9B45C",
+    },
+    tint: {
+      success: { background: "#164B35", text: "#7EE2B8" },
+      info: { background: "#1C2B41", text: "#85B8FF", hover: "#09326C" },
+      warning: { background: "#533F04", text: "#F5B84A" },
+      danger: { background: "#5D1F1A", text: "#FD9891" },
+      discovery: { background: "#2B273F", text: "#B8ACF6", hover: "#352C63" },
+      neutral: { background: "#2C333A", hover: "#22272B" },
     },
     avatar: AVATAR,
   },

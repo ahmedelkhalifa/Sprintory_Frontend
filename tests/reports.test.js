@@ -18,9 +18,18 @@ import {
     validateProgressRange,
 } from "../src/utils/progressReport.js";
 import {
+    adjacentSprintIds,
     buildSprintSelectorOptions,
+    daysBetween,
     defaultSprintReportId,
-    sprintMetricRows,
+    goalAchievedMeta,
+    sprintCompletion,
+    sprintDateRange,
+    sprintEndText,
+    sprintOutcomeParts,
+    sprintScopeText,
+    sprintTaskTabs,
+    sprintTaskTotals,
 } from "../src/utils/sprintReport.js";
 import {
     formatHighestWeek,
@@ -166,32 +175,108 @@ describe("sprintReport helpers", () => {
             options.map((o) => o.value),
             ["9", "8", "7"],
         );
+        // the arrows: older is further down the newest-first list
+        assert.deepEqual(adjacentSprintIds(options, "8"), { older: "7", newer: "9" });
+        assert.deepEqual(adjacentSprintIds(options, "9"), { older: "8", newer: null });
+        assert.deepEqual(adjacentSprintIds(options, "7"), { older: null, newer: "8" });
+        assert.deepEqual(adjacentSprintIds(options, "1"), { older: null, newer: null });
     });
 
-    it("formats metric rows for ended and active sprints including null Jira values", () => {
-        const endedRows = sprintMetricRows({
-            live: false,
-            committed: { tasks: 10, points: 26 },
-            added: { tasks: 1, points: 3 },
-            removed: { tasks: 1, points: 2 },
-            completed: { tasks: 8, points: 20 },
-            carriedOver: { tasks: 2, points: 7 },
-            completionPercent: { tasks: 80, points: 77 },
-        });
-        assert.equal(endedRows.find((r) => r.key === "carriedOver")?.points, "7 pts");
-        assert.equal(endedRows.find((r) => r.key === "completionPercent")?.points, "77%");
+    it("words the sprint's dates and when it ended against its plan", () => {
+        assert.equal(sprintDateRange("2026-12-11", "2026-12-24"), "Dec 11 – 24, 2026");
+        assert.equal(sprintDateRange("2026-11-28", "2026-12-11"), "Nov 28 – Dec 11, 2026");
+        assert.equal(sprintDateRange("2026-12-28", "2027-01-10"), "Dec 28, 2026 – Jan 10, 2027");
+        assert.equal(sprintDateRange(null, "2026-12-24"), "");
+        assert.equal(daysBetween("2026-12-11", "2026-12-24"), 13);
 
-        const jiraRows = sprintMetricRows({
+        const ended = { status: "COMPLETED", endDate: "2026-12-24", endedOn: "2026-12-11" };
+        assert.equal(sprintEndText(ended), "Ended Dec 11, 13 days early");
+        assert.equal(sprintEndText({ ...ended, endedOn: "2026-12-25" }), "Ended Dec 25, 1 day late");
+        assert.equal(sprintEndText({ ...ended, endedOn: "2026-12-24" }), "Ended Dec 24, on time");
+        assert.equal(sprintEndText({ ...ended, endDate: "2027-01-02", endedOn: "2026-12-30" }), "Ended Dec 30, 2026, 3 days early");
+        assert.equal(sprintEndText({ ...ended, status: "CANCELLED" }), "Cancelled Dec 11, 13 days early");
+        const active = { status: "ACTIVE", endDate: "2026-12-24", endedOn: null };
+        assert.equal(sprintEndText(active, "2026-12-19"), "5 days left");
+        assert.equal(sprintEndText(active, "2026-12-24"), "Last day today");
+        assert.equal(sprintEndText(active, "2026-12-26"), "2 days past the end date");
+        assert.equal(sprintEndText(null), "");
+    });
+
+    it("sums up an ended sprint like the design: 20%, the bar parts and the scope line", () => {
+        const report = {
             live: false,
-            committed: null,
+            committed: { tasks: 2, points: 25 },
             added: { tasks: 0, points: 0 },
             removed: { tasks: 0, points: 0 },
-            completed: null,
-            carriedOver: null,
-            completionPercent: null,
+            completed: { tasks: 1, points: 5 },
+            carriedOver: { tasks: 1, points: 20 },
+            completionPercent: { tasks: 50, points: 20 },
+        };
+        assert.deepEqual(sprintCompletion(report), {
+            percent: "20%",
+            text: "of the planned work got done",
+            detail: "5 of 25 points · 1 of 2 tasks",
         });
-        assert.equal(jiraRows.find((r) => r.key === "committed")?.points, "–");
-        assert.equal(jiraRows.find((r) => r.key === "completionPercent")?.points, "–");
+        assert.deepEqual(
+            sprintOutcomeParts(report).map(({ key, value, detail }) => ({ key, value, detail })),
+            [
+                { key: "done", value: 5, detail: "5 pts · 1 task" },
+                { key: "carriedOver", value: 20, detail: "20 pts · 1 task didn't make it" },
+            ],
+        );
+        assert.equal(sprintScopeText(report), "The plan held: nothing was added or removed during the sprint.");
+        assert.equal(
+            sprintScopeText({ added: { tasks: 1, points: 3 }, removed: { tasks: 2, points: 1 } }),
+            "The plan changed: 1 task (3 pts) added and 2 tasks (1 pt) removed after the start.",
+        );
+        assert.equal(goalAchievedMeta("PARTIALLY").label, "Partly met");
+    });
+
+    it("counts tasks when there are no points, says so while live, and shows – without saved numbers", () => {
+        const live = {
+            live: true,
+            committed: { tasks: 4, points: 0 },
+            completed: { tasks: 1, points: 0 },
+            notDone: { tasks: 3, points: 0 },
+            completionPercent: { tasks: 25, points: null },
+        };
+        assert.equal(sprintCompletion(live).percent, "25%");
+        assert.equal(sprintCompletion(live).text, "of the planned work is done so far");
+        const parts = sprintOutcomeParts(live);
+        assert.deepEqual(parts.map((part) => [part.key, part.value]), [["done", 1], ["notDone", 3]]);
+        assert.equal(parts[1].detail, "0 pts · 3 tasks still open");
+
+        const jira = { live: false, committed: null, completed: null, carriedOver: null, completionPercent: null };
+        assert.deepEqual(sprintCompletion(jira), { percent: "–", text: "of the planned work got done", detail: "" });
+        assert.deepEqual(sprintOutcomeParts(jira), []);
+        assert.equal(sprintScopeText({}), "");
+    });
+
+    it("builds the task tabs: every task once in All with its outcome, added ones marked", () => {
+        const item = (taskId, points = 1) => ({ taskId, key: `T-${taskId}`, title: `Task ${taskId}`, points, deleted: false });
+        const tabs = sprintTaskTabs({
+            live: false,
+            tasks: {
+                completed: [item(5, 5), item(9, 3)],
+                carriedOver: [item(4, 20)],
+                removed: [item(7, 2)],
+                addedAfterStart: [item(9, 3)],
+                notDone: null,
+            },
+        });
+        assert.deepEqual(tabs.map((tab) => [tab.id, tab.items.length]), [
+            ["all", 4], ["completed", 2], ["carriedOver", 1], ["removed", 1], ["added", 1],
+        ]);
+        assert.deepEqual(tabs[0].items.map((row) => [row.taskId, row.outcome, row.added]), [
+            [4, "carriedOver", false], [5, "completed", false], [7, "removed", false], [9, "completed", true],
+        ]);
+        assert.equal(tabs[4].items[0].outcome, "completed");
+        assert.deepEqual(sprintTaskTotals(tabs[0].items), { count: "4 tasks", points: "30 pts" });
+        assert.deepEqual(sprintTaskTotals([{ points: null }]), { count: "1 task", points: "0 pts" });
+
+        const liveTabs = sprintTaskTabs({ live: true, tasks: { completed: [], notDone: [item(1)], removed: [], addedAfterStart: [] } });
+        assert.deepEqual(liveTabs.map((tab) => tab.label), ["All", "Done", "Not done yet", "Removed", "Added after start"]);
+        assert.equal(liveTabs[0].items[0].outcome, "notDone");
     });
 });
 

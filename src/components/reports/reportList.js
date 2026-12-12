@@ -37,6 +37,8 @@ export const REPORTS = [
     Illustration: SprintIllustration,
     View: SprintView,
     scrumOnly: true,
+    // the sprint's own name is the page's title, under the sprint picker
+    ownTitle: true,
   },
   {
     id: "burndown",
