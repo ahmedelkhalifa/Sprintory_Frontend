@@ -355,9 +355,8 @@ const OutcomeBlock = ({ report }) => {
 // the pieces of one task row, shared by the table and the phone list
 const TaskKey = ({ row, workspace, project }) =>
     row.deleted ? (
-        <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.75, color: "text.secondary", verticalAlign: "middle", ...NUMBER_SX }}>
+        <Box component="span" sx={{ color: "text.secondary", ...NUMBER_SX }}>
             {row.key}
-            <ToneChip tag label="Deleted" />
         </Box>
     ) : (
         <Link component={RouterLink} to={taskPath(workspace, project, row.taskId)} underline="hover" sx={NUMBER_SX}>
@@ -369,9 +368,15 @@ const TaskKey = ({ row, workspace, project }) =>
 const TaskTitle = ({ row, workspace, project }) => (
     <Box component="span" sx={{ overflowWrap: "anywhere" }}>
         {row.deleted ? (
-            <Box component="span" sx={{ color: "text.secondary" }}>
-                {row.title}
-            </Box>
+            <>
+                <Box component="span" sx={{ color: "text.secondary" }}>
+                    {row.title}
+                </Box>
+                {/* beside the title, where there's room; the key column is too narrow for it */}
+                <Box component="span" sx={{ ml: 1, display: "inline-flex", verticalAlign: "middle" }}>
+                    <ToneChip tag label="Deleted" />
+                </Box>
+            </>
         ) : (
             <Link
                 component={RouterLink}
@@ -410,7 +415,7 @@ const TaskAssignee = ({ assignee }) =>
             sx={{ display: "inline-flex", alignItems: "center", gap: 1, minWidth: 0, maxWidth: "100%", color: "text.secondary", verticalAlign: "middle" }}
         >
             <UserAvatar user={avatarUser(assignee)} size={20} />
-            <Box component="span" sx={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+            <Box component="span" title={assignee.name} sx={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                 {assignee.name}
             </Box>
         </Box>

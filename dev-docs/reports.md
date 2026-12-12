@@ -60,7 +60,15 @@ focus (`useReloadOnFocus`).
   look like links.
 - **Sprint** ([SprintView.jsx](../src/components/reports/SprintView.jsx)): loads active sprints (`listSprints`) and
   paginated ended sprints (`listEndedSprints`, newest first, with a "Load older sprints" option), defaults to the
-  last ended sprint (else the active sprint), and keeps `?sprintId=` in the URL.
+  last ended sprint (else the active sprint), and keeps `?sprintId=` in the URL. Redesigned 12 Dec 2026, flat on the
+  page with no cards: a picker (‹ sprint and dates ›, the arrows go to the older / newer sprint) with Burndown and
+  Velocity links; the sprint's name as the page title (`ownTitle`), its state, dates and how it ended ("Ended Dec 11,
+  13 days early", or the days left); then the goal with its outcome (Met / Partly met / Not met) or the cancel reason
+  beside the completion (big percent, done / carried-over bar and legend, one line on scope changes); then the tasks
+  as tabs (All, Done, Carried over or Not done yet, Removed, Added after start) over a table, three short lines per
+  task on phones. The table shows **Assignee** where the design has "Status at end", and no type square: the report's
+  `Item` carries neither a task's final status nor its type. Wording in [sprintReport.js](../src/utils/sprintReport.js)
+  (`sprintEndText`, `sprintCompletion`, `sprintOutcomeParts`, `sprintScopeText`, `sprintTaskTabs`).
 - **Workload history** ([WorkloadHistoryView.jsx](../src/components/reports/WorkloadHistoryView.jsx)): defaults to the
   last 8 complete weeks with presets for 8 / 12 / 26 weeks, blocks dates beyond the current week's Sunday, shows the
   "Based on allocations as they are now." notice with a link to `…/workload`, and dims `(former member)` rows.
