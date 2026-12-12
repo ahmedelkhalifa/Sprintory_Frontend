@@ -1,5 +1,5 @@
 import { PERMISSIONS } from "../constants/projects.js";
-import { can, isProjectArchived } from "./project.js";
+import { can, isProjectReadOnly } from "./project.js";
 import { isWorkspaceArchived, workspacePath } from "./workspace.js";
 
 // Project chat helpers (backend project-chat-docs.md). Messages come oldest first; REST pages and live events
@@ -23,9 +23,9 @@ export const applyChatEvent = (messages, event) =>
 export const canOpenProjectChat = (project) =>
   Array.isArray(project?.roles) ? project.roles.length > 0 : can(project, PERMISSIONS.VIEW_WORK);
 
-// sending, editing and deleting own messages: COMMENT (not Viewers), nothing archived
+// sending, editing and deleting own messages: COMMENT (not Viewers), nothing read-only (a completed or archived project or workspace)
 export const canWriteChat = (project, workspace) =>
-  can(project, PERMISSIONS.COMMENT) && !isProjectArchived(project) && !isWorkspaceArchived(workspace);
+  can(project, PERMISSIONS.COMMENT) && !isProjectReadOnly(project) && !isWorkspaceArchived(workspace);
 
 // the author edits; nobody else, not even the Project Manager
 export const canEditChatMessage = (message, project, workspace, userId) =>

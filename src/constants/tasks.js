@@ -46,11 +46,10 @@ export const TASK_ERROR_MESSAGES = {
   ACCESS_DENIED: "You don't have permission to do this.",
   RESOURCE_NOT_FOUND: "This task or sprint no longer exists, or you no longer have access to it.",
   WORKSPACE_ARCHIVED: "This workspace is archived. Restore it to make changes.",
-  PROJECT_ARCHIVED: "This project is archived. Restore it to make changes.",
   SPRINT_ALREADY_ACTIVE: "Another sprint is already active. Complete it before starting this one.",
   // every place that moves a task asks to confirm instead (OpenSubtasksDialog); this is only a fallback
   OPEN_SUBTASKS_CONFIRMATION_REQUIRED: "This task still has open subtasks.",
-  // not a taken name here: the backend says why ("Tasks from an ended sprint cannot be moved.", a read-only project)
+  // not a taken name here: the backend says why ("Tasks from an ended sprint cannot be moved.", "Project is read-only.")
   CONFLICT: null,
 };
 

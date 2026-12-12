@@ -1,11 +1,16 @@
 import ToneChip from "../general/ToneChip";
-import { PROJECT_STATUS } from "../../constants/projects";
+import { PROJECT_STATUS, PROJECT_STATUS_LABEL } from "../../constants/projects";
 
-// "Active" / "Archived" label with a dot (project status is ASSUMED until R30)
-const StatusChip = ({ status }) => {
-  const archived = status === PROJECT_STATUS.ARCHIVED;
-  // archived is a resting state, not a failure: neutral, not red
-  return <ToneChip tag label={archived ? "Archived" : "Active"} tone={archived ? "text.secondary" : "success.main"} />;
+// the project's state as a tag: Active (green), Completed (blue: it was delivered), Archived (neutral: a resting state,
+// not a failure). A project without a status counts as active
+const TONES = {
+  [PROJECT_STATUS.ACTIVE]: "success.main",
+  [PROJECT_STATUS.COMPLETED]: "primary.main",
+  [PROJECT_STATUS.ARCHIVED]: "text.secondary",
 };
+
+const StatusChip = ({ status = PROJECT_STATUS.ACTIVE }) => (
+  <ToneChip tag label={PROJECT_STATUS_LABEL[status] ?? status} tone={TONES[status] ?? "text.secondary"} />
+);
 
 export default StatusChip;

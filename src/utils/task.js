@@ -368,6 +368,12 @@ export const historyLine = (entry, { subtask = false } = {}) => {
   }
 
   if (field === "DESCRIPTION") return { text: "changed the description" };
+  // a project completed with "Close as Won't do" sets the resolution; reopening clears it (backend PMP-186)
+  if (field === "RESOLUTION") {
+    return newValue != null
+      ? { text: "closed it as Won't do" }
+      : { text: "cleared the Won't do resolution" };
+  }
   if (field === "ASSIGNEE") {
     if (oldValue == null && newValue != null) return { text: `assigned it to ${newValue}` };
     if (newValue == null && oldValue != null) return { text: `unassigned ${oldValue}` };

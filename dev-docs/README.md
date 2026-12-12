@@ -7,7 +7,7 @@ Short summaries of the backend API contracts, for whoever works on the frontend 
 | --- | --- | --- |
 | [workspaces.md](workspaces.md) | workspaces, members, invitations, archive/delete | `workspaces-docs.md` |
 | [teams.md](teams.md) | teams and team members | `teams-docs.md` |
-| [projects.md](projects.md) | projects (key, description, settings), project members, adding a team | `projects-docs.md` |
+| [projects.md](projects.md) | projects (key, description, settings), project members, adding a team (its old "assumed archive" part is replaced by project-lifecycle.md) | `projects-docs.md` |
 | [roles.md](roles.md) | workspace and project roles, permissions, role endpoints | `roles-docs.md` |
 | [tasks.md](tasks.md) | tasks, subtasks, descriptions with @mentions, comments, history and the board | `tasks-docs.md`, `board-docs.md`, `mentions-docs.md`, `comments-docs.md`, `task-history-docs.md` |
 | [sprints.md](sprints.md) | sprints: planning, capacity suggestion and availability, start, close, scope changes; the Backlog, Board and Sprints tabs | `sprints-docs.md` |
@@ -23,6 +23,7 @@ Short summaries of the backend API contracts, for whoever works on the frontend 
 | [allocations.md](allocations.md) | allocations: planned share of full time per project and task, the Team capacity card, the Allocations page, the dialog's total and warnings | `allocations-docs.md` |
 | [workload.md](workload.md) | workload: each person's total share per week or day across active projects, overallocation warnings, rebalancing links, the Team capacity card's workload part | `workload-docs.md` |
 | [project-health.md](project-health.md) | project health: the Overview's Project health card (label, four signals, reasons) and the labels on the project lists | `project-health-docs.md` |
+| [project-lifecycle.md](project-lifecycle.md) | completing, archiving, restoring and reopening a project, read-only states, Won't do, the frozen closure summary, the handover export | `PMP186_Project_Lifecycle_Docs.md` (PMP-63 / PMP-186) |
 | [jira-import.md](jira-import.md) | one-time Jira CSV migration, preview, mapping, permissions and rollout | `jira-import-docs.md` |
 | [attachments.md](attachments.md) | files on tasks and subtasks: upload, preview, download, delete (**backend not built yet**) | `attachments-docs.md` |
 | [charter.md](charter.md) | the project charter: goals, scope, stakeholders, history (Charter tab) | `project-charter-docs.md` |
@@ -94,11 +95,9 @@ Where the frontend is behind these contracts. Fix them, then update this table.
 | The audit log has no label or filter for `SPRINT_COMPLETED` / `SPRINT_CANCELLED` (they show with a name made from the code) | [audit-log.md](audit-log.md) | [constants/audit.js](../src/constants/audit.js) |
 | A description's mentions show the label stored in the text, which can be out of date after a rename: the task response has no `mentions` list (comments and chat messages have one). Backend: please add it | [tasks.md](tasks.md#descriptions-and-mentions-real-backend-pmp-136-docsmentions-docsmd) | [TaskDescription](../src/components/tasks/TaskDescription.jsx) |
 | Deleted tasks can only be restored right after the delete (the Undo snackbar): the backend has no list of deleted tasks | [tasks.md](tasks.md#tasks-real--the-parts-the-frontend-uses) | [UndoDeleteProvider](../src/context/UndoDeleteProvider.jsx) |
-| Archive / restore / delete a project, project `status` / `createdAt`, and the Archived tab are built against **assumed** endpoints the backend doesn't have yet (R30) | [projects.md](projects.md#assumed-by-the-frontend-not-in-the-backend-yet) | the `ASSUMED` block in [projectsApi.js](../src/api/projectsApi.js) |
 | Notifications: no full notifications page (the bell has "Load more" only) and no workspace filter; a subtask's page has no Watch toggle. | [notifications.md](notifications.md) | [NotificationBell](../src/components/layouts/NotificationBell.jsx) |
-| The task page can't tell a completed project (no project status yet, PMP-63): its date fields stay open and the backend's `409` explains the refusal | [schedule.md](schedule.md) | [TaskDateFields](../src/components/tasks/TaskDateFields.jsx) |
-| Time logging: the backlog row's Log time can't tell a completed project (no project status yet, PMP-63), so its window shows the backend's `409` | [time-logging.md](time-logging.md) | [src/components/timelog/](../src/components/timelog/) |
 | Time reports (PMP-50): the "under 2 seconds with 5,000 entries" criterion still has to be measured on the integrated page | [time-reporting.md](time-reporting.md) | [TimeView](../src/components/reports/TimeView.jsx), [TaskAllEntries](../src/components/timelog/TaskAllEntries.jsx) |
 | Workload (PMP-53): the page timings (30 members, 8 weeks under 2 s, 62 days under 3 s) still have to be measured with the real backend | [workload.md](workload.md) | [src/components/workload/](../src/components/workload/) |
 | Project health (PMP-184) is built from the contract, but the backend (PMP-183) isn't: until it is, the Overview's Project health card shows a load error and the project lists show no labels. The "1,000 tasks under 1 s" check waits for it | [project-health.md](project-health.md) | [src/components/health/](../src/components/health/) |
+| Project lifecycle (PMP-63 / PMP-186) is built from the contract; nothing is checked in a browser against the real backend yet, nor the handover on S3. The backend has no GitHub webhook / iCal yet (nothing to do here). A project can no longer be deleted: the old assumed Delete is gone | [project-lifecycle.md](project-lifecycle.md) | [src/components/projects/](../src/components/projects/), [src/components/closure/](../src/components/closure/) |
 | No UI for removing a workspace member or leaving a workspace (changing the workspace role is done: the Members page) | [roles.md](roles.md#endpoints) | `workspacesApi.js`, [WorkspaceMembersPage](../src/pages/workspace/WorkspaceMembersPage.jsx) |

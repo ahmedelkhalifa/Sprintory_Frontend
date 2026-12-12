@@ -5,11 +5,12 @@ import SettingsOutlinedIcon from "@mui/icons-material/SettingsOutlined";
 import KeyboardArrowDownIcon from "@mui/icons-material/KeyboardArrowDown";
 import GroupOutlinedIcon from "@mui/icons-material/GroupOutlined";
 import TuneOutlinedIcon from "@mui/icons-material/TuneOutlined";
+import FactCheckOutlinedIcon from "@mui/icons-material/FactCheckOutlined";
 
-// "Project settings" dropdown: the caller's actions (Edit / Archive or Restore / Delete, from projectActionsFor,
-// the same rules as the ⋮ menu in the projects list), then links to Settings → People and access and to all of
+// "Project settings" dropdown: the caller's actions (Edit / Complete / Reopen / Archive / Restore, from projectActionsFor,
+// the same rules as the ⋮ menu in the projects list), then the Closure summary (a completed or archived-after-completion project, `closurePath`) and links to Settings → People and access and to all of
 // Settings, which everyone who can open the project may read.
-const ProjectSettingsMenu = ({ actions, onAction, peoplePath, settingsPath }) => {
+const ProjectSettingsMenu = ({ actions, onAction, peoplePath, settingsPath, closurePath }) => {
   const [anchor, setAnchor] = useState(null);
   const close = () => setAnchor(null);
 
@@ -49,6 +50,14 @@ const ProjectSettingsMenu = ({ actions, onAction, peoplePath, settingsPath }) =>
           </MenuItem>
         ))}
         {actions.length > 0 && <Divider />}
+        {closurePath && (
+          <MenuItem component={RouterLink} to={closurePath} onClick={close}>
+            <ListItemIcon>
+              <FactCheckOutlinedIcon fontSize="small" />
+            </ListItemIcon>
+            <ListItemText>Closure summary</ListItemText>
+          </MenuItem>
+        )}
         <MenuItem component={RouterLink} to={peoplePath} onClick={close}>
           <ListItemIcon>
             <GroupOutlinedIcon fontSize="small" />

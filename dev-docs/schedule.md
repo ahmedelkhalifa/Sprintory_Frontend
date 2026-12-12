@@ -67,5 +67,5 @@ Optional filters (AND): `assigneeId`, `statusId`, `statusCategory`, `milestoneId
 
 ## Not done yet
 
-- The task page can't tell that a project is completed (the project response has no status yet, PMP-63), so it shows
-  the date fields and the backend's `409` message explains the refusal.
+- Nothing known. In a completed or archived project (PMP-63) the whole task is read-only, dates included: the task page
+  follows `readOnly`, so the date fields are disabled.

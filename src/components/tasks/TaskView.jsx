@@ -15,6 +15,7 @@ import TaskDates from "./TaskDates";
 import TaskDeleteAction from "./TaskDeleteAction";
 import TaskDescription from "./TaskDescription";
 import TaskStatusSelect from "./TaskStatusSelect";
+import WontDoMark from "./WontDoMark";
 import TaskTitleField from "./TaskTitleField";
 import TaskValueSelect from "./TaskValueSelect";
 import TaskWatchToggle from "./TaskWatchToggle";
@@ -29,7 +30,6 @@ import { getTask, updateTask } from "../../api/tasksApi";
 import { useFieldSave } from "../../hooks/useFieldSave";
 import { useLatched } from "../../hooks/useLatched";
 import { TASK_PRIORITIES, TASK_TYPES } from "../../constants/tasks";
-import { isProjectCompleted } from "../../utils/project";
 import { wipWarningText } from "../../utils/board";
 import { findAssignee, formatEstimate, taskChanges, taskValues } from "../../utils/task";
 import { validateTask } from "../../utils/validation";
@@ -91,8 +91,8 @@ const TaskView = ({
   });
   // one save at a time: each change is computed from the task the last save returned
   const locked = !canEdit || fields.submitting;
-  // a completed project keeps other task edits, but not the dates (backend schedule-docs §1)
-  const datesEditable = canEdit && !isProjectCompleted(project);
+  // a completed or archived project is read-only as a whole, dates included: `canEdit` already knows
+  const datesEditable = canEdit;
 
   const askToConfirm = (saved) => {
     // allowed, but only once the user confirms (backend tasks-docs §10.3, dependencies-docs §5)
@@ -245,6 +245,7 @@ const TaskView = ({
         disabled={locked}
         onChange={(statusId) => saveFields({ statusId })}
       />
+      <WontDoMark task={task} />
       <Box sx={{ flexGrow: 1 }} />
       {/* a personal setting, so also for viewers and archived projects */}
       <TaskWatchToggle projectId={project.id} taskId={task.id} />
@@ -325,7 +326,7 @@ const TaskView = ({
           project={project}
           task={task}
           withFlag
-          writable={canEdit} // !workspaceArchived && !projectArchived
+          writable={canEdit} // not read-only: workspace and project both open for changes
           onUpdated={(updated) => {
             setTask(updated);
             setHistoryChanges((c) => c + 1);
@@ -342,7 +343,6 @@ const TaskView = ({
         errors={errors}
         onEdit={fields.clearFieldError}
         onSave={(dates) => saveFields(dates)}
-        readOnlyNote={canEdit && !datesEditable ? "Dates can't change in a completed project." : null}
       />
     </DetailsCard>
   );

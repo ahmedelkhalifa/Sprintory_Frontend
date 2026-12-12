@@ -8,6 +8,7 @@ import PersonOutlineIcon from "@mui/icons-material/PersonOutlineOutlined";
 import ToneChip from "../general/ToneChip";
 import UserAvatar from "../general/UserAvatar";
 import BlockedMark from "../tasks/dependencies/BlockedMark";
+import WontDoMark from "../tasks/WontDoMark";
 import { TASK_PRIORITIES, TASK_STAGES, TASK_TYPES } from "../../constants/tasks";
 import { carriedOverLabel } from "../../utils/sprint";
 import { formatEstimate, labelTone } from "../../utils/task";
@@ -65,6 +66,8 @@ export const TaskRowContent = ({ task, handle, onOpen, actions, raised = false, 
         </Typography>
       </ButtonBase>
 
+      {/* a task closed as Won't do when the project was completed */}
+      <WontDoMark task={task} />
       {/* an open blocker (PMP-45): the tooltip lists them */}
         <BlockedMark task={task} />
         {task.milestone && (
