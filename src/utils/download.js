@@ -1,4 +1,4 @@
-// the browser saves a Blob through a temporary link (a download needs the authenticated client, never a plain link)
+// the browser saves a Blob through a temporary link
 export const saveBlob = (blob, fileName) => {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
