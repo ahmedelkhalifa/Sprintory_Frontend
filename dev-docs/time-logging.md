@@ -75,5 +75,5 @@ note itself. A subtask's entries go into the subtask's own history.
 
 ## Not done yet
 
-- The backlog menu can't tell a completed project (no project status in the frontend yet, PMP-63): its window shows
-  the backend's `409` message instead. The task page's panel follows `canLog`, so it already hides Log time there.
+- Nothing known. A completed or archived project is read-only (PMP-63): the backlog menu hides Log time by `writable`, the
+  task page's panel by `canLog`, and the Time report's own-entry edit / delete by `isProjectReadOnly`.

@@ -21,6 +21,7 @@ In the frontend: `listAuditLog`, `listAuditActors` in [auditApi.js](../src/api/a
 
 ```jsonc
 // entry
+// PROJECT_LIFECYCLE_CHANGED (PMP-63): changes hold the new `status` and, for an archive, the reason
 { "id": 412, "occurredAt": "2026-11-02T14:05:31.218Z", "action": "PROJECT_ROLES_CHANGED", "area": "PROJECT",
   "actor": { "id": 17, "name": "Ada Lovelace", "email": "ada@example.com" },   // null = the system (repeated failed logins)
   "target": { "type": "USER", "id": 23, "name": "Linus Torvalds" },            // id is null only for INVITATION
