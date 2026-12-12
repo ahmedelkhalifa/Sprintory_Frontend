@@ -1,11 +1,13 @@
 import { Box, Tab, Tabs } from "@mui/material";
 import { PROJECT_STATUS } from "../../constants/projects";
 
+// "All" is what the backend lists without a filter: active and completed projects (archived ones are hidden)
 export const ALL_PROJECTS = "ALL";
 
 const TABS = [
   { value: ALL_PROJECTS, label: "All", countKey: "all" },
   { value: PROJECT_STATUS.ACTIVE, label: "Active", countKey: "active" },
+  { value: PROJECT_STATUS.COMPLETED, label: "Completed", countKey: "completed" },
   { value: PROJECT_STATUS.ARCHIVED, label: "Archived", countKey: "archived" },
 ];
 
@@ -29,7 +31,7 @@ const TabCount = ({ value, selected }) => (
   </Box>
 );
 
-// All / Active / Archived tabs with how many projects each has
+// All / Active / Completed / Archived tabs with how many projects each has
 const ProjectStatusTabs = ({ value, onChange, counts }) => {
   return (
     <Tabs

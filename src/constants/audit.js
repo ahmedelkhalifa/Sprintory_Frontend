@@ -24,6 +24,7 @@ export const AUDIT_ACTIONS = {
   TEAM_MEMBER_REMOVED: { area: "TEAM", label: "Team member removed" },
   PROJECT_CREATED: { area: "PROJECT", label: "Project created" },
   PROJECT_SETTINGS_CHANGED: { area: "PROJECT", label: "Project settings changed" },
+  PROJECT_LIFECYCLE_CHANGED: { area: "PROJECT", label: "Project status changed" },
   PROJECT_MEMBER_ADDED: { area: "PROJECT", label: "Project member added" },
   PROJECT_MEMBER_REMOVED: { area: "PROJECT", label: "Project member removed" },
   PROJECT_ROLES_CHANGED: { area: "PROJECT", label: "Project roles changed" },
@@ -66,6 +67,10 @@ export const AUDIT_FIELD_LABELS = {
   startDate: "Start date",
   endDate: "End date",
   note: "Note",
+  // project lifecycle (PMP-63): the new state and the archive reason
+  status: "Status",
+  reason: "Reason",
+  archiveReason: "Reason",
   task: "Task",
 };
 

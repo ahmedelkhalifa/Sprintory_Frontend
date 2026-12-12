@@ -32,7 +32,7 @@ import { PERMISSIONS } from "../../constants/projects";
 import { TIME_ERROR_MESSAGES } from "../../constants/timeLog";
 import { formatDate, formatMinutes } from "../../utils/format";
 import { initials } from "../../utils/people";
-import { can, isProjectArchived, isProjectCompleted } from "../../utils/project";
+import { can, isProjectReadOnly } from "../../utils/project";
 import { sprintFilterSprints } from "../../utils/schedule";
 import { taskPath } from "../../utils/task";
 import {
@@ -170,8 +170,7 @@ const TimeView = ({ workspace, project }) => {
   const canChange =
       can(project, PERMISSIONS.LOG_TIME) &&
       !isWorkspaceArchived(workspace) &&
-      !isProjectArchived(project) &&
-      !isProjectCompleted(project);
+      !isProjectReadOnly(project);
 
   const [range, setRange] = useState(() => defaultTimeRange());
   const [taskText, setTaskText] = useState("");
