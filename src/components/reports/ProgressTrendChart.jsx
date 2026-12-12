@@ -62,7 +62,7 @@ const ProgressTrendChart = ({ trend = [] }) => {
         <>
             <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 1, mb: 2 }}>
                 <Typography variant="subtitle1" component="h3">
-                    Created vs completed
+                    Created vs completed per week
                 </Typography>
                 {data.length > 0 && <Legend />}
             </Box>
@@ -71,7 +71,7 @@ const ProgressTrendChart = ({ trend = [] }) => {
                     No activity in this date range.
                 </Typography>
             ) : (
-                <Box sx={{ width: "100%", height: { xs: 200, sm: 240 } }}>
+                <Box sx={{ width: "100%", height: { xs: 200, sm: 220 } }}>
                     <ResponsiveContainer width="100%" height="100%">
                         <BarChart data={data} margin={{ top: 4, right: 4, left: -24, bottom: 0 }} barGap={4}>
                             <CartesianGrid vertical={false} stroke={palette.divider} />

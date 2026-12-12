@@ -76,6 +76,14 @@ const PALETTES = {
     hero: {
       background: "#FFFFFF", // under the auth pages' picture (multiplied: white keeps it as is)
     },
+    // chart parts that need a hue of their own: To do beside Done (green) and In progress (blue) in the Progress
+    // report, where gray didn't show; checked to stay apart from both for color-blind readers too
+    chart: {
+      todo: "#B38600",
+      // one color per person in a chart (Progress → By assignee), used in this order: neighbours stay apart for
+      // color-blind readers on the white card; a few are light, so the names always sit beside them in a table
+      people: ["#257DE0", "#F47230", "#00B894", "#F2A600", "#EE7FAC", "#008A17", "#6A4CE2", "#EC4647"],
+    },
     avatar: AVATAR,
   },
 
@@ -128,6 +136,11 @@ const PALETTES = {
     },
     hero: {
       background: "#1C2B41", // tints the auth pages' picture dark navy
+    },
+    chart: {
+      todo: "#F5CD47",
+      // the same eight hues stepped for the dark card, same order
+      people: ["#338CED", "#E76624", "#00A888", "#D28E05", "#E24D8B", "#0AAC23", "#9887EF", "#EB6263"],
     },
     avatar: AVATAR,
   },

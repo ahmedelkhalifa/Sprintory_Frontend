@@ -118,13 +118,46 @@ export const progressRiskItems = (risks, links) => {
 // done as a whole percent of total, 0 when there's nothing
 export const donePercent = (done, total) => (total > 0 ? Math.round((done * 100) / total) : 0);
 
-// one person's numbers in By assignee: tasks done of their tasks, then the points they finished
-export const assigneeProgressText = (row) => `${row.doneTasks} / ${row.totalTasks} · ${row.donePoints ?? 0} pts`;
+// one person's numbers in By assignee: done / total tasks, then done / total points
+export const assigneeProgressText = (row) =>
+    `${row.doneTasks} / ${row.totalTasks} · ${row.donePoints ?? 0} / ${row.totalPoints ?? 0} pts`;
 
 // the same, in words, for the row's tooltip and screen readers
 export const assigneeProgressTitle = (row) =>
     `${row.doneTasks} of ${row.totalTasks} ${row.totalTasks === 1 ? "task" : "tasks"} and ` +
     `${row.donePoints ?? 0} of ${row.totalPoints ?? 0} points done`;
+
+// By assignee's donut: how many people get a color of their own (the theme's chart.people); the rest share one
+export const ASSIGNEE_COLORS = 8;
+export const UNASSIGNED_TONE = "text.disabled";
+export const OTHER_PEOPLE_TONE = "text.secondary";
+
+// By assignee's rows, each with its key, label and color: the people, in the backend's order, take chart.people's
+// colors in turn (that order keeps neighbouring parts apart for color-blind readers), Unassigned stays gray and is
+// muted, and anyone past the palette shares one neutral (`other`)
+export const assigneeChartRows = (rows = []) => {
+    const people = rows.filter((row) => row.userId != null);
+    return rows.map((row) => {
+        if (row.userId == null) return { ...row, key: "unassigned", label: row.name, tone: UNASSIGNED_TONE, muted: true };
+        const slot = people.indexOf(row);
+        const other = slot >= ASSIGNEE_COLORS;
+        return { ...row, key: String(row.userId), label: row.name, tone: other ? OTHER_PEOPLE_TONE : `chart.people.${slot}`, other };
+    });
+};
+
+// the donut's parts from those rows (tasks each): the colored people, then everyone past the palette as one
+// "Others" part, then Unassigned
+export const assigneeSegments = (chartRows = []) => {
+    const part = (row) => ({ key: row.key, label: row.label, value: row.totalTasks, tone: row.tone });
+    const others = chartRows.filter((row) => row.other);
+    return [
+        ...chartRows.filter((row) => row.userId != null && !row.other).map(part),
+        ...(others.length
+            ? [{ key: "others", label: "Others", value: others.reduce((sum, row) => sum + row.totalTasks, 0), tone: OTHER_PEOPLE_TONE }]
+            : []),
+        ...chartRows.filter((row) => row.userId == null).map(part),
+    ];
+};
 
 // Builds URLs for the Risks section (reports-docs.md §4.4 & §9.1):
 // overdueOnly / blockedOnly open the project's task list (backlog in Scrum, board in Kanban) with the active filters;

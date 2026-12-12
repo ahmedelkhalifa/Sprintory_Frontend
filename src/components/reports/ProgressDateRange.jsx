@@ -38,13 +38,22 @@ const ProgressDateRange = ({ from, to, label, custom, onApply, onReset, sx }) =>
                 aria-haspopup="dialog"
                 aria-expanded={Boolean(anchor)}
                 aria-label={`Trend dates: ${label}`}
-                endIcon={<ArrowDropDownIcon sx={{ color: "action.active" }} />}
+                endIcon={<ArrowDropDownIcon />}
                 sx={{
-                    height: 40,
+                    height: 32,
                     justifyContent: "space-between",
-                    fontWeight: "fontWeightRegular",
+                    typography: "body2",
+                    fontWeight: "fontWeightMedium",
                     pl: 1.75,
                     pr: 1,
+                    // soft blue like a selected filter, as the selects beside it (no border); the theme makes outlined
+                    // buttons neutral with this same three-class selector, so the color has to use it too
+                    "&.MuiButton-outlined.MuiButton-colorInherit": {
+                        color: "navActive.text",
+                        borderColor: "transparent",
+                        bgcolor: "navActive.background",
+                        "&:hover": { bgcolor: "navActive.hover", borderColor: "transparent" },
+                    },
                     ...sx,
                 }}
             >

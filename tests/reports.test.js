@@ -1,8 +1,10 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
+    assigneeChartRows,
     assigneeProgressText,
     assigneeProgressTitle,
+    assigneeSegments,
     calendarDay,
     completionBasisText,
     completionText,
@@ -92,11 +94,41 @@ describe("progressReport helpers", () => {
 
     it("words a person's progress and its percent", () => {
         const lina = { name: "Lina Haddad", doneTasks: 4, totalTasks: 8, donePoints: 11, totalPoints: 20 };
-        assert.equal(assigneeProgressText(lina), "4 / 8 · 11 pts");
+        assert.equal(assigneeProgressText(lina), "4 / 8 · 11 / 20 pts");
         assert.equal(assigneeProgressTitle(lina), "4 of 8 tasks and 11 of 20 points done");
         assert.equal(assigneeProgressTitle({ doneTasks: 0, totalTasks: 1 }), "0 of 1 task and 0 of 0 points done");
         assert.equal(donePercent(4, 8), 50);
         assert.equal(donePercent(0, 0), 0);
+    });
+
+    it("gives each person in By assignee a color, Unassigned gray, and folds people past the palette", () => {
+        const person = (id, totalTasks = 1) => ({ userId: id, name: `P${id}`, doneTasks: 0, totalTasks });
+        const unassigned = { userId: null, name: "Unassigned", doneTasks: 1, totalTasks: 4 };
+
+        const rows = assigneeChartRows([person(7, 3), unassigned, person(9, 2)]);
+        assert.deepEqual(
+            rows.map(({ key, label, tone, muted }) => ({ key, label, tone, muted })),
+            [
+                { key: "7", label: "P7", tone: "chart.people.0", muted: undefined },
+                { key: "unassigned", label: "Unassigned", tone: "text.disabled", muted: true },
+                { key: "9", label: "P9", tone: "chart.people.1", muted: undefined },
+            ],
+        );
+        // people first, Unassigned last
+        assert.deepEqual(
+            assigneeSegments(rows).map(({ key, value }) => [key, value]),
+            [["7", 3], ["9", 2], ["unassigned", 4]],
+        );
+
+        const many = assigneeChartRows([...Array.from({ length: 10 }, (_, i) => person(i + 1, i + 1)), unassigned]);
+        assert.equal(many[7].tone, "chart.people.7");
+        assert.equal(many[8].tone, "text.secondary");
+        assert.equal(many[8].other, true);
+        const segments = assigneeSegments(many);
+        assert.equal(segments.length, 10);
+        assert.deepEqual(segments[8], { key: "others", label: "Others", value: 9 + 10, tone: "text.secondary" });
+        assert.equal(segments[9].key, "unassigned");
+        assert.deepEqual(assigneeSegments(assigneeChartRows([])), []);
     });
 
     it("builds risk links for Scrum and Kanban with active filters", () => {
