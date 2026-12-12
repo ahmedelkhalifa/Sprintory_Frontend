@@ -22,6 +22,7 @@ import TaskWatchToggle from "./TaskWatchToggle";
 import SubtaskList from "./subtasks/SubtaskList";
 import TaskDependencies from "./dependencies/TaskDependencies";
 import TaskAllocations from "../allocations/TaskAllocations";
+import TaskGitHubLinks from "../integrations/TaskGitHubLinks";
 import { canSeeAllocations } from "../../utils/allocation";
 import TaskAttachments from "./attachments/TaskAttachments";
 import TaskMilestoneField from "../milestones/TaskMilestoneField";
@@ -234,6 +235,9 @@ const TaskView = ({
     <TaskAllocations workspace={workspace} project={project} task={task} />
   );
 
+  // branches, commits and pull requests that mention the task's key (PMP-58); hidden while there are none
+  const github = <TaskGitHubLinks project={project} taskId={task.id} />;
+
   const activity = <TaskActivity project={project} task={task} members={people} historyVersion={historyChanges} />;
 
   const statusRow = (
@@ -375,6 +379,7 @@ const TaskView = ({
         {subtasks}
         {dependencies}
         {allocations}
+        {github}
         {dates}
         {confirmWindow}
       </Box>
@@ -397,6 +402,7 @@ const TaskView = ({
         {subtasks}
         {dependencies}
         {allocations}
+        {github}
         {activity}
         {dates}
       </Box>
@@ -411,6 +417,7 @@ const TaskView = ({
           {subtasks}
           {dependencies}
           {allocations}
+          {github}
           {activity}
         </Box>
         <Box sx={column}>
@@ -465,6 +472,7 @@ const TaskView = ({
             {subtasks}
             {dependencies}
             {allocations}
+            {github}
             {activity}
             {dates}
           </Box>
@@ -497,6 +505,7 @@ const TaskView = ({
           {subtasks}
           {dependencies}
           {allocations}
+          {github}
           {activity}
         </Box>
 

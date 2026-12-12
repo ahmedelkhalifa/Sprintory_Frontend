@@ -9,6 +9,7 @@ import DetailsCard from "../details/DetailsCard";
 import DetailSubhead from "../details/DetailSubhead";
 import TaskActivity from "../TaskActivity";
 import TaskAttachments from "../attachments/TaskAttachments";
+import TaskGitHubLinks from "../../integrations/TaskGitHubLinks";
 import TaskBreadcrumbs from "../TaskBreadcrumbs";
 import TaskDates from "../TaskDates";
 import TaskDeleteAction from "../TaskDeleteAction";
@@ -141,6 +142,9 @@ const SubtaskView = ({
     />
   );
 
+  // subtasks can be linked too (PMP-58), but are never moved by a merge
+  const github = <TaskGitHubLinks project={project} taskId={task.id} />;
+
   const activity = <TaskActivity project={project} task={task} members={people} historyVersion={attachmentChanges} />;
 
   const statusRow = (
@@ -222,6 +226,7 @@ const SubtaskView = ({
         <Box sx={{ mt: 3 }}>{details}</Box>
         {time}
         {/* no attachments or activity in the side panel: those are on the full page and in the center window */}
+        {github}
         {dates}
       </Box>
     );
@@ -247,6 +252,7 @@ const SubtaskView = ({
             {title}
             {description}
             {attachments}
+            {github}
             {activity}
           </Box>
           <Box sx={column}>
@@ -301,6 +307,7 @@ const SubtaskView = ({
           {title}
           {description}
           {attachments}
+          {github}
           {activity}
         </Box>
 
