@@ -67,7 +67,7 @@ const DependencyGroup = ({ workspace, project, direction, links, canManage, onAd
       )}
     </Box>
     {links.length > 0 ? (
-      <Paper elevation={0} sx={{ border: 1, borderColor: "divider", borderRadius: 2, overflow: "hidden" }}>
+      <Paper elevation={0} sx={{ border: 1, borderColor: "divider", overflow: "hidden" }}>
         {links.map((link, index) => (
           <Box key={link.id} sx={{ borderTop: index > 0 ? 1 : 0, borderColor: "divider" }}>
             <DependencyRow workspace={workspace} project={project} link={link} canManage={canManage} onRemove={onRemove} />
@@ -154,7 +154,7 @@ const TaskDependencies = ({ workspace, project, task, onChanged }) => {
       </Box>
 
       {!dependencies ? (
-        <Paper elevation={0} sx={{ mt: 1, border: 1, borderColor: "divider", borderRadius: 2 }}>
+        <Paper elevation={0} sx={{ mt: 1, border: 1, borderColor: "divider" }}>
           <LoadState loading={!state.error} error={state.error} onRetry={state.reload} rows={2} />
         </Paper>
       ) : (

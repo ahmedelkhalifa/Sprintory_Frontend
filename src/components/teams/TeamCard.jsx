@@ -23,7 +23,6 @@ const TeamCard = ({ team, selected, canManage, onSelect, onEdit, onDelete }) => 
         borderColor: selected ? "primary.main" : "divider",
         bgcolor: "background.paper",
         boxShadow: "none",
-        borderRadius: 2,
         // the whole card presses with its main button (not with its "..." menu)
         ...pressableCard(".MuiButtonBase-root:first-child"),
       }}

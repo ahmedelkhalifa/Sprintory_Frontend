@@ -42,7 +42,7 @@ import { listMilestones } from "../../api/milestonesApi";
 // Scrum without an active sprint: nothing to work on yet, the sprint is started from the backlog.
 // `onOpenSettings` (people who configure the board) links to the columns in Settings, which work without a sprint
 const NoActiveSprint = ({ onOpenBacklog, onOpenSettings }) => (
-  <Paper elevation={0} sx={{ p: { xs: 4, sm: 6 }, textAlign: "center", border: 1, borderColor: "divider", borderRadius: 2 }}>
+  <Paper elevation={0} sx={{ p: { xs: 4, sm: 6 }, textAlign: "center", border: 1, borderColor: "divider" }}>
     <ViewColumnOutlinedIcon sx={{ fontSize: 40, color: "text.secondary", mb: 1 }} />
     <Typography variant="h6" sx={{ fontWeight: 700 }}>
       No active sprint
@@ -166,7 +166,7 @@ const BoardTab = ({
 
   if (!data) {
     return (
-      <Paper elevation={0} sx={{ border: 1, borderColor: "divider", borderRadius: 2, ...LOADING_DELAY_SX }}>
+      <Paper elevation={0} sx={{ border: 1, borderColor: "divider", ...LOADING_DELAY_SX }}>
         <LoadState loading={!boardState.error} error={boardState.error} onRetry={boardState.reload} rows={6} />
       </Paper>
     );
@@ -357,7 +357,7 @@ const BoardTab = ({
         />
 
         {!scrum && canMove && (
-          <Paper elevation={0} sx={{ mb: 2.5, border: 1, borderColor: "divider", borderRadius: 2, boxShadow: 1 }}>
+          <Paper elevation={0} sx={{ mb: 2.5, border: 1, borderColor: "divider", boxShadow: 1 }}>
             <QuickAddTask projectId={project.id} onCreated={reload} />
           </Paper>
         )}

@@ -61,7 +61,7 @@ const loadFilterOptions = async (project, signal) => {
 
 // One breakdown card (by type, by priority, or by assignee): done versus total tasks (and points when estimated)
 const BreakdownCard = ({ title, rows, labelOf, emptyText = "No tasks" }) => (
-    <Paper variant="outlined" elevation={0} sx={{ p: 2, borderRadius: 2, minWidth: 0 }}>
+    <Paper variant="outlined" elevation={0} sx={{ p: 2, minWidth: 0 }}>
         <Typography variant="subtitle1" component="h3" sx={{ mb: 1.5 }}>
             {title}
         </Typography>
@@ -109,7 +109,6 @@ const RiskCard = ({ label, count, to, Icon, tone }) => {
             elevation={0}
             sx={{
                 p: 2,
-                borderRadius: 2,
                 display: "flex",
                 alignItems: "center",
                 gap: 1.5,
@@ -326,7 +325,7 @@ const ProgressView = ({ workspace, project }) => {
             ) : (
                 <Stack spacing={2.5} sx={{ opacity: reportState.loading ? 0.65 : 1 }}>
                     {/* Summary */}
-                    <Paper variant="outlined" elevation={0} sx={{ p: { xs: 2, sm: 2.5 }, borderRadius: 2, ...reveal(0) }}>
+                    <Paper variant="outlined" elevation={0} sx={{ p: { xs: 2, sm: 2.5 }, ...reveal(0) }}>
                         {(() => {
                             const summary = report.summary;
                             const text = progressSummaryText(summary);
@@ -466,7 +465,7 @@ const ProgressView = ({ workspace, project }) => {
                     </Box>
 
                     {/* Milestones */}
-                    <Paper variant="outlined" elevation={0} sx={{ borderRadius: 2, overflow: "hidden", ...reveal(3) }}>
+                    <Paper variant="outlined" elevation={0} sx={{ overflow: "hidden", ...reveal(3) }}>
                         <Box sx={{ px: 2, py: 1.5, borderBottom: 1, borderColor: "divider" }}>
                             <Typography variant="subtitle1" component="h3">
                                 Milestones
@@ -518,7 +517,7 @@ const ProgressView = ({ workspace, project }) => {
                     </Paper>
 
                     {/* Trend */}
-                    <Paper variant="outlined" elevation={0} sx={{ p: { xs: 2, sm: 2.5 }, borderRadius: 2, ...reveal(4) }}>
+                    <Paper variant="outlined" elevation={0} sx={{ p: { xs: 2, sm: 2.5 }, ...reveal(4) }}>
                         <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", justifyContent: "space-between", gap: 1, mb: 1.5 }}>
                             <Typography variant="subtitle1" component="h3">
                                 Weekly trend

@@ -8,7 +8,7 @@ const NotFound = ({ title, backTo, backLabel }) => (
   <Paper
     elevation={0}
     sx={{ maxWidth: 520, mx: "auto", mt: { xs: 2, sm: 6 }, p: { xs: 3, sm: 5 }, textAlign: "center",
-      border: "1px solid", borderColor: "divider", borderRadius: 2 }}
+      border: "1px solid", borderColor: "divider" }}
   >
     <Typography variant="h5" component="h1" sx={{ fontWeight: 700 }}>
       {title}

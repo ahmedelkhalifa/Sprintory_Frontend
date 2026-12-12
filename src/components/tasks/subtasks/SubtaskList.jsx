@@ -50,11 +50,11 @@ const SubtaskList = ({ workspace, project, parent, columns, members, canEdit, on
       )}
 
       {!state.data ? (
-        <Paper elevation={0} sx={{ border: 1, borderColor: "divider", borderRadius: 2 }}>
+        <Paper elevation={0} sx={{ border: 1, borderColor: "divider" }}>
           <LoadState loading={!state.error} error={state.error} onRetry={state.reload} rows={2} />
         </Paper>
       ) : subtasks.length > 0 ? (
-        <Paper elevation={0} sx={{ border: 1, borderColor: "divider", borderRadius: 2, overflow: "hidden" }}>
+        <Paper elevation={0} sx={{ border: 1, borderColor: "divider", overflow: "hidden" }}>
           {subtasks.map((subtask, index) => (
             <Box key={subtask.id} sx={{ borderTop: index > 0 ? 1 : 0, borderColor: "divider" }}>
               <SubtaskRow

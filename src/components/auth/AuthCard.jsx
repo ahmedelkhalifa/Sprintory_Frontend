@@ -14,7 +14,6 @@ const AuthCard = ({ title, subtitle, children }) => {
         bgcolor: "background.paper",
         border: "1px solid",
         borderColor: "divider",
-        borderRadius: 2, // 2 x theme.shape.borderRadius = 16px
         [SHORT_SCREEN]: { py: 2.5 },
       }}
     >

@@ -29,7 +29,7 @@ import { can } from "../../utils/project";
 import { timeEntryLabel, timeTotals } from "../../utils/timeLog";
 import { LOADING_DELAY_SX, reveal } from "../../theme/motion";
 
-const PANEL_SX = { mt: 2, border: 1, borderColor: "divider", borderRadius: 2 };
+const PANEL_SX = { mt: 2, border: 1, borderColor: "divider" };
 
 // the target design's Log time: a white button with a hairline border, the clock and the text in the link blue. The
 // theme paints outlined buttons neutral with this same selector, so it's repeated here to win

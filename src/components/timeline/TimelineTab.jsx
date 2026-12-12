@@ -61,7 +61,7 @@ const loadContext = async (project, signal) => {
 
 // a centered message in place of the chart
 const Message = ({ title, text, children }) => (
-  <Paper elevation={0} sx={{ border: 1, borderColor: "divider", borderRadius: 2, p: { xs: 4, sm: 6 }, textAlign: "center", ...FADE_IN_SX }}>
+  <Paper elevation={0} sx={{ border: 1, borderColor: "divider", p: { xs: 4, sm: 6 }, textAlign: "center", ...FADE_IN_SX }}>
     <ViewTimelineOutlinedIcon sx={{ fontSize: 40, color: "text.disabled" }} />
     <Typography variant="h6" sx={{ mt: 1 }}>
       {title}
@@ -154,7 +154,7 @@ const TimelineTab = ({ workspace, project, taskVersion }) => {
   let content;
   if (!schedule) {
     content = (
-      <Paper elevation={0} sx={{ border: 1, borderColor: "divider", borderRadius: 2 }}>
+      <Paper elevation={0} sx={{ border: 1, borderColor: "divider" }}>
         <LoadState loading={!state.error} error={state.error} onRetry={state.reload} rows={6} />
       </Paper>
     );

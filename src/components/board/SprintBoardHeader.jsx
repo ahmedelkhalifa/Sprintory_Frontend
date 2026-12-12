@@ -23,17 +23,10 @@ import ToneChip from "../general/ToneChip";
 import { filterButtonSx } from "../tasks/filters/filterStyles";
 import { SPRINT_STATUS } from "../../constants/tasks";
 import { formatDate } from "../../utils/format";
-import { daysLeft, sprintProgress } from "../../utils/board";
+import { daysLeft, daysLeftText, sprintProgress } from "../../utils/board";
 import { formatEstimate } from "../../utils/task";
 
 const plural = (count, noun) => `${count} ${noun}${count === 1 ? "" : "s"}`;
-
-// "5 days left" or "Last day" (the end date counts as a day of the sprint); "" once it's past
-const timeLeft = (endDate) => {
-  const days = daysLeft(endDate);
-  if (!days) return "";
-  return days === 1 ? "Last day" : `${days} days left`;
-};
 
 // The sprint's details, opened from its name on the toolbar: name, status, dates, goal and how much is done
 const SprintDetails = ({ sprint, pastEnd, left, percent, amount }) => (
@@ -97,7 +90,7 @@ const SprintBoardHeader = ({
   const percent = total > 0 ? Math.round((done / total) * 100) : 0;
   const amount = byEstimate ? `${formatEstimate(done)} of ${formatEstimate(total)} points` : `${done} of ${plural(total, "task")}`;
   const pastEnd = overdue ?? daysLeft(sprint.endDate) === 0;
-  const left = pastEnd ? "" : timeLeft(sprint.endDate);
+  const left = pastEnd ? "" : daysLeftText(sprint.endDate);
 
   const cancel = () => {
     setMenuAnchor(null);

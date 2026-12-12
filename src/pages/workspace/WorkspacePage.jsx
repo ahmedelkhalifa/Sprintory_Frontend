@@ -171,7 +171,7 @@ const WorkspacePage = () => {
 
       {!ready ? (
         // a slow load shows a skeleton after 200ms
-        <Paper elevation={0} sx={{ border: 1, borderColor: "divider", borderRadius: 2, ...LOADING_DELAY_SX }}>
+        <Paper elevation={0} sx={{ border: 1, borderColor: "divider", ...LOADING_DELAY_SX }}>
           <LoadState loading rows={5} />
         </Paper>
       ) : (

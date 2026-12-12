@@ -10,7 +10,7 @@ import { can } from "../../utils/project";
 import { LOADING_DELAY_SX } from "../../theme/motion";
 
 const NotFound = () => (
-  <Paper elevation={0} sx={{ p: { xs: 3, sm: 4 }, border: 1, borderColor: "divider", borderRadius: 2 }}>
+  <Paper elevation={0} sx={{ p: { xs: 3, sm: 4 }, border: 1, borderColor: "divider" }}>
     <Typography variant="h6" component="h2">
       Retrospective not found
     </Typography>
@@ -38,7 +38,7 @@ const RetroPage = ({ workspace, project, retroId, onBack }) => {
     content = missing ? (
       <NotFound />
     ) : (
-      <Paper elevation={0} sx={{ border: 1, borderColor: "divider", borderRadius: 2, ...LOADING_DELAY_SX }}>
+      <Paper elevation={0} sx={{ border: 1, borderColor: "divider", ...LOADING_DELAY_SX }}>
         <LoadState loading={!state.error} error={state.error} onRetry={state.reload} rows={4} />
       </Paper>
     );

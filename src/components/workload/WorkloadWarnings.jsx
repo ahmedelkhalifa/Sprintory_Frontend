@@ -15,7 +15,7 @@ const WorkloadWarnings = ({ data, rebalancePath, linkState }) => {
   const count = warnings.length;
 
   return (
-    <Paper elevation={0} component="section" aria-labelledby="workload-warnings" sx={{ border: 1, borderColor: "divider", borderRadius: 2 }}>
+    <Paper elevation={0} component="section" aria-labelledby="workload-warnings" sx={{ border: 1, borderColor: "divider" }}>
       <Box sx={{ display: "flex", alignItems: "center", gap: 1, px: { xs: 1.5, sm: 2.5 }, py: 1.5, borderBottom: 1, borderColor: "divider" }}>
         <Box sx={{ display: "flex", color: "error.main" }}>
           <WorkloadLevelIcon level="OVERALLOCATED" size={18} />

@@ -272,7 +272,7 @@ const TimelineChart = ({ ref, workspace, project, schedule, zoom, members, highl
   }, [layout, listWidth, headerHeight]);
 
   return (
-    <Paper elevation={0} sx={{ border: 1, borderColor: "divider", borderRadius: 2, overflow: "hidden" }}>
+    <Paper elevation={0} sx={{ border: 1, borderColor: "divider", overflow: "hidden" }}>
       <Box
         ref={scrollRef}
         onScroll={rememberCenter}

@@ -9,7 +9,6 @@ const SectionCard = ({ title, count, header, toolbar, sx, children }) => {
       sx={{
         border: "1px solid",
         borderColor: "divider",
-        borderRadius: 2, // 2 x theme.shape.borderRadius = 6px
         overflow: "hidden",
         ...sx,
       }}

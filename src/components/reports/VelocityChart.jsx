@@ -19,7 +19,7 @@ const SprintTooltip = ({ active, payload }) => {
   const closed = closedText(row.completedAt);
 
   return (
-    <Paper variant="outlined" sx={{ px: 1.5, py: 1 }}>
+    <Paper variant="outlined" sx={{ px: 1.5, py: 1, borderRadius: 2 }}>
       <Typography variant="subtitle2">{row.name}</Typography>
       {closed && (
         <Typography variant="caption" color="text.secondary" component="p">

@@ -143,7 +143,7 @@ const PersonAllocationCard = ({ workspace, project, person, today, canManage, ex
   const regionId = `allocations-of-${user.id}`;
 
   return (
-    <Paper elevation={0} component="li" sx={{ listStyle: "none", border: 1, borderColor: "divider", borderRadius: 2, overflow: "hidden" }}>
+    <Paper elevation={0} component="li" sx={{ listStyle: "none", border: 1, borderColor: "divider", overflow: "hidden" }}>
       <Box sx={{ display: "flex", alignItems: "center", flexWrap: { xs: "wrap", sm: "nowrap" }, gap: { xs: 1.5, sm: 2.5 }, px: { xs: 2, sm: 3 }, py: 2 }}>
         <UserAvatar user={avatarUser(user)} size={40} />
         <Box sx={{ flex: 1, minWidth: 0 }}>

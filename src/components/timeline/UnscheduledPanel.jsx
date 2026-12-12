@@ -32,7 +32,7 @@ const UnscheduledPanel = ({ workspace, project, tasks, canEditDates }) => {
   const shown = all ? tasks : tasks.slice(0, FIRST);
 
   return (
-    <Paper elevation={0} component="section" aria-label="Unscheduled tasks" sx={{ border: 1, borderColor: "divider", borderRadius: 2, overflow: "hidden" }}>
+    <Paper elevation={0} component="section" aria-label="Unscheduled tasks" sx={{ border: 1, borderColor: "divider", overflow: "hidden" }}>
       <Box sx={{ display: "flex", alignItems: "center", gap: 1, px: 1.5, py: 1.25 }}>
         <EventBusyOutlinedIcon fontSize="small" sx={{ color: "text.secondary" }} />
         <Typography variant="h6">Unscheduled</Typography>

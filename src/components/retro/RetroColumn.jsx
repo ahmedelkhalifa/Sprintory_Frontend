@@ -30,7 +30,6 @@ const RetroColumn = ({ value, label, items, retro, onAdd, ...cardCallbacks }) =>
       sx={(theme) => ({
         border: 1,
         borderColor: "divider",
-        borderRadius: 2,
         overflow: "hidden",
         // the same faint slate as the board's columns, so the cards stand out
         bgcolor: alpha(theme.palette.text.primary, 0.03),

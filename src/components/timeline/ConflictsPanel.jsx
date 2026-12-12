@@ -36,7 +36,7 @@ const ConflictsPanel = ({ conflicts, onSelect }) => {
   const shown = all ? conflicts : conflicts.slice(0, FIRST);
 
   return (
-    <Paper elevation={0} sx={{ border: 1, borderColor: "divider", borderRadius: 2, overflow: "hidden" }}>
+    <Paper elevation={0} sx={{ border: 1, borderColor: "divider", overflow: "hidden" }}>
       <Box sx={{ display: "flex", alignItems: "center", gap: 1, px: 1.5, py: 1 }}>
         <WarningAmberRoundedIcon fontSize="small" sx={{ color: "error.main" }} />
         <Typography variant="h6" sx={{ flexGrow: 1 }}>

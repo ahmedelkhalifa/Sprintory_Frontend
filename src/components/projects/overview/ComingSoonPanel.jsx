@@ -5,7 +5,7 @@ import ConstructionOutlinedIcon from "@mui/icons-material/ConstructionOutlined";
 const ComingSoonPanel = ({ title }) => (
   <Paper
     elevation={0}
-    sx={{ p: { xs: 4, sm: 6 }, textAlign: "center", border: "1px solid", borderColor: "divider", borderRadius: 2 }}
+    sx={{ p: { xs: 4, sm: 6 }, textAlign: "center", border: "1px solid", borderColor: "divider" }}
   >
     <Box
       sx={{

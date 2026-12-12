@@ -27,7 +27,7 @@ const DayTooltip = ({ active, payload, dates, unit }) => {
   const change = scopeChangeText(row.scopeChange, unit);
 
   return (
-    <Paper variant="outlined" sx={{ px: 1.5, py: 1 }}>
+    <Paper variant="outlined" sx={{ px: 1.5, py: 1, borderRadius: 2 }}>
       <Typography variant="subtitle2">{dayLabel(dates, row.index)}</Typography>
       {row.actual != null && <Typography variant="body2">Actual: {formatAmount(row.actual)}</Typography>}
       {row.ideal != null && <Typography variant="body2">Ideal: {formatAmount(row.ideal)}</Typography>}

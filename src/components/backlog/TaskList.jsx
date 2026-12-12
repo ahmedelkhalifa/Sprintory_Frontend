@@ -7,7 +7,7 @@ import { GUTTER, containerSx, fromFullSx, gridSx, wideGridOnlySx } from "./rowLa
 import { hoverTransition } from "../../theme/motion";
 
 const ColumnName = ({ children, sx }) => (
-  <Typography variant="caption" color="text.secondary" noWrap sx={{ fontWeight: 500, ...sx }}>
+  <Typography variant="caption" noWrap sx={{ color: "text.secondary", fontWeight: 500, ...sx }}>
     {children}
   </Typography>
 );
@@ -49,7 +49,6 @@ const TaskList = ({ sprintId, tasks, header, toolbar, highlight, emptyText, empt
         ...containerSx,
         border: 1,
         borderColor: "divider",
-        borderRadius: 2,
         // the rows' hover fill follows the card's corners
         overflow: "hidden",
         outline: "2px solid",
@@ -66,8 +65,8 @@ const TaskList = ({ sprintId, tasks, header, toolbar, highlight, emptyText, empt
             <Box sx={{ borderTop: 1, borderColor: "divider" }}>
               {toolbar}
               <SortableContext items={tasks.map((task) => rowId(task.id))} strategy={verticalListSortingStrategy}>
-                {/* the card's own border closes the last row */}
-                <Box ref={setNodeRef} sx={{ minHeight: 40, "& > :last-child > .backlog-row": { borderBottom: 0 } }}>
+                {/* the last row has no line of its own, and some room above the card's round corners */}
+                <Box ref={setNodeRef} sx={{ minHeight: 40, pb: tasks.length > 0 ? 1 : 0, "& > :last-child > .backlog-row": { borderBottom: 0 } }}>
                   {tasks.length === 0 ? (
                     <Box sx={{ p: 1.5 }}>
                       <Box

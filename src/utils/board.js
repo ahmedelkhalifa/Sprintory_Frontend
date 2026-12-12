@@ -49,6 +49,13 @@ export const daysLeft = (endDate, today = new Date()) => {
   return Math.max(0, Math.round((end - now) / 86400000) + 1);
 };
 
+// "5 days left" or "Last day" (the end date counts as a day of the sprint); "" once it's past, or without a date
+export const daysLeftText = (endDate, today = new Date()) => {
+  const days = daysLeft(endDate, today);
+  if (!days) return "";
+  return days === 1 ? "Last day" : `${days} days left`;
+};
+
 // a column over its work-in-progress limit (Kanban); no limit is never over
 export const overWip = (column, count) => column.wipLimit != null && count > column.wipLimit;
 

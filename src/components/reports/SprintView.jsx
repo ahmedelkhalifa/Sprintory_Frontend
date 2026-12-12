@@ -57,7 +57,7 @@ const SprintTaskGroup = ({ title, items = [], workspace, project, defaultOpen = 
     const [open, setOpen] = useState(defaultOpen);
 
     return (
-        <Paper variant="outlined" elevation={0} sx={{ borderRadius: 2, overflow: "hidden" }}>
+        <Paper variant="outlined" elevation={0} sx={{ overflow: "hidden" }}>
             <Box
                 onClick={() => setOpen((prev) => !prev)}
                 sx={{
@@ -256,7 +256,7 @@ const SprintView = ({ workspace, project, projectId }) => {
 
     if (!sprintId) {
         return (
-            <Paper variant="outlined" elevation={0} sx={{ p: 4, textAlign: "center", borderRadius: 2 }}>
+            <Paper variant="outlined" elevation={0} sx={{ p: 4, textAlign: "center" }}>
                 <Typography color="text.secondary">No sprint has started yet.</Typography>
             </Paper>
         );
@@ -289,7 +289,7 @@ const SprintView = ({ workspace, project, projectId }) => {
                 )}
 
                 {/* Header: name, dates, status, goal outcome / cancellation reason, links to Burndown & Velocity */}
-                <Paper variant="outlined" elevation={0} sx={{ p: { xs: 2, sm: 2.5 }, borderRadius: 2, ...reveal(0) }}>
+                <Paper variant="outlined" elevation={0} sx={{ p: { xs: 2, sm: 2.5 }, ...reveal(0) }}>
                     <Stack spacing={1.5}>
                         <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1.25 }}>
                             <Typography variant="h6" component="h3">
@@ -358,7 +358,7 @@ const SprintView = ({ workspace, project, projectId }) => {
                 </Paper>
 
                 {/* Numbers table: Points and Tasks */}
-                <Paper variant="outlined" elevation={0} sx={{ borderRadius: 2, overflow: "hidden", ...reveal(1) }}>
+                <Paper variant="outlined" elevation={0} sx={{ overflow: "hidden", ...reveal(1) }}>
                     <TableContainer>
                         <Table size="small" aria-label="Sprint metrics">
                             <TableHead>

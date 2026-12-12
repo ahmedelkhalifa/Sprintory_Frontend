@@ -1,6 +1,7 @@
 import { Box, Button, Tooltip } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
 import { MAX_COLUMNS } from "../../utils/board";
+import { CARD_RADIUS } from "../../theme/layout";
 
 // The dashed "Add column" box after the board's last column, for people who configure the board.
 // Off (with the reason on hover) once the board has the most columns it can.
@@ -21,7 +22,7 @@ const AddColumnButton = ({ full, onClick }) => (
           px: 2,
           borderStyle: "dashed",
           borderColor: "divider",
-          borderRadius: 2,
+          borderRadius: CARD_RADIUS, // like the columns beside it
           color: "text.secondary",
           "&:hover": { borderStyle: "dashed", borderColor: "primary.main", color: "primary.main" },
         }}

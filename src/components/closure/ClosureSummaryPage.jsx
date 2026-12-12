@@ -275,7 +275,7 @@ const ClosureSummaryPage = ({ workspace, project, onBack }) => {
         {canUseHandover(project) && !ids.loading && <HandoverPanel project={project} summaryId={list[0] ?? null} />}
 
         {empty ? (
-          <Paper elevation={0} sx={{ border: 1, borderColor: "divider", borderRadius: 2 }}>
+          <Paper elevation={0} sx={{ border: 1, borderColor: "divider" }}>
             <Alert severity="info" sx={{ border: 0 }}>
               This project has no closure summary. One is saved when a project is completed; archiving an active project
               doesn't create one.

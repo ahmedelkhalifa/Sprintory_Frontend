@@ -1,6 +1,6 @@
 import { createTheme, keyframes } from "@mui/material/styles";
 import Fade from "@mui/material/Fade";
-import { SHELL_EASE } from "./layout";
+import { CARD_RADIUS, SHELL_EASE } from "./layout";
 import ZoomFromTrigger from "./ZoomFromTrigger";
 import RiseIn from "./RiseIn";
 import { DIALOG_EXIT_MS, EASE_IN_OUT, SHEET_EXIT_MS, SNACKBAR_EXIT_MS, SPRING, hoverTransition, pressable } from "./motion";
@@ -253,7 +253,14 @@ export const createAppTheme = (mode) => {
         },
         // the app's cards are flat Papers (elevation 0) with a hairline border: they get the soft card shadow too.
         // The shell's own surfaces (top bar, docked sidebar) and alerts opt out below.
-        variants: [{ props: { elevation: 0 }, style: { boxShadow: depth.soft } }],
+        variants: [
+          { props: { elevation: 0 }, style: { boxShadow: depth.soft } },
+          // one corner size for every card, so pages don't set their own; `square` is the shell's bar and sidebar
+          {
+            props: ({ elevation, variant, square }) => !square && (elevation === 0 || variant === "outlined"),
+            style: { borderRadius: CARD_RADIUS },
+          },
+        ],
       },
       MuiAppBar: {
         styleOverrides: { root: { "&&": { boxShadow: "none" } } },
@@ -275,7 +282,7 @@ export const createAppTheme = (mode) => {
       MuiCard: {
         defaultProps: { elevation: 1 },
         styleOverrides: {
-          root: ({ theme }) => ({ border: `1px solid ${theme.palette.divider}` }),
+          root: ({ theme }) => ({ border: `1px solid ${theme.palette.divider}`, borderRadius: CARD_RADIUS }),
         },
       },
       MuiPopover: {
@@ -367,7 +374,10 @@ export const createAppTheme = (mode) => {
       MuiAlert: {
         styleOverrides: {
           // an alert is a Paper too, but a message inside a page, not a card
-          root: { alignItems: "center", "&&": { boxShadow: "none" } },
+          root: ({ theme }) => ({
+            alignItems: "center",
+            "&&": { boxShadow: "none", borderRadius: theme.shape.borderRadius },
+          }),
         },
       },
       MuiSnackbar: {
@@ -378,9 +388,9 @@ export const createAppTheme = (mode) => {
         // the paper grows out of the clicked button and goes back into it (ZoomFromTrigger); the fade and
         // backdrop stay quick
         defaultProps: { slots: { transition: ZoomFromTrigger }, transitionDuration: { enter: 220, exit: DIALOG_EXIT_MS } },
-        // 12px corners, like the Overview's cards; a full-screen dialog (phones) keeps square edges
+        // the cards' corners; a full-screen dialog (phones) keeps square edges
         styleOverrides: {
-          paper: ({ ownerState, theme }) => (ownerState.fullScreen ? {} : { borderRadius: theme.shape.borderRadius * 4 }),
+          paper: ({ ownerState }) => (ownerState.fullScreen ? {} : { borderRadius: CARD_RADIUS }),
         },
       },
       MuiDialogTitle: {

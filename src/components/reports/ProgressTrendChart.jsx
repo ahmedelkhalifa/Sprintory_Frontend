@@ -23,7 +23,7 @@ const TrendTooltip = ({ active, payload }) => {
             : `${formatDate(bucket.start)} – ${formatDate(bucket.end)}`;
 
     return (
-        <Paper variant="outlined" sx={{ px: 1.5, py: 1 }}>
+        <Paper variant="outlined" sx={{ px: 1.5, py: 1, borderRadius: 2 }}>
             <Typography variant="subtitle2" sx={{ mb: 0.5 }}>
                 {label}
             </Typography>

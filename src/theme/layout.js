@@ -7,6 +7,10 @@ export const SIDEBAR_RAIL_WIDTH = 64;
 // widest a page's content gets; below it, content fills the space (and grows when the sidebar collapses)
 export const PAGE_MAX_WIDTH = 1600;
 
+// every card's corners (the theme gives them to flat and outlined Papers and to Cards); anything inside a card, and
+// anything floating (menus, chart tooltips), keeps smaller ones (3 to 6px)
+export const CARD_RADIUS = "12px";
+
 // the top bar's icon buttons (menu, search on phones, the bell, the account): 34px rounded squares with 20px icons
 // and the same gray hover pill as the sidebar rows (the theme's IconButton already presses)
 export const TOP_BAR_BUTTON_SX = {

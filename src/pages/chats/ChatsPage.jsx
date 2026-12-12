@@ -113,7 +113,7 @@ const WorkspaceChats = ({ workspace }) => {
       <Typography variant="h5" sx={{ fontWeight: 700 }}>
         Chats
       </Typography>
-      <Paper variant="outlined" sx={{ display: "flex", flex: 1, minHeight: 0, borderRadius: 2, overflow: "hidden" }}>
+      <Paper variant="outlined" sx={{ display: "flex", flex: 1, minHeight: 0, overflow: "hidden" }}>
         <Box
           sx={{
             width: { xs: "100%", md: 300 },

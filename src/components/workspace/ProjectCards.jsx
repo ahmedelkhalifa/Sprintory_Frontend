@@ -24,7 +24,6 @@ const cardSx = {
   py: 2,
   border: 1,
   borderColor: "divider",
-  borderRadius: 2,
   transition: hoverTransition("border-color"),
   "@media (hover: hover)": { "&:hover": { borderColor: "text.disabled" } },
 };
@@ -143,7 +142,7 @@ const ProjectCards = ({ projects, loading, workspaceTotal, sx }) => {
         </Link>
       </Box>
       {empty ? (
-        <Paper elevation={0} sx={{ px: { xs: 2, sm: 2.5 }, py: 3, border: 1, borderColor: "divider", borderRadius: 2 }}>
+        <Paper elevation={0} sx={{ px: { xs: 2, sm: 2.5 }, py: 3, border: 1, borderColor: "divider" }}>
           <Typography variant="body2" color="text.secondary">
             {emptyText(workspaceTotal)}
           </Typography>

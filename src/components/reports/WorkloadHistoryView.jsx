@@ -286,11 +286,11 @@ const WorkloadHistoryView = ({ workspace, project, projectId }) => {
                     )}
 
                     {people.length === 0 ? (
-                        <Paper variant="outlined" elevation={0} sx={{ p: 4, textAlign: "center", borderRadius: 2 }}>
+                        <Paper variant="outlined" elevation={0} sx={{ p: 4, textAlign: "center" }}>
                             <Typography color="text.secondary">No allocation history in this period.</Typography>
                         </Paper>
                     ) : (
-                        <Paper variant="outlined" elevation={0} sx={{ borderRadius: 2, overflow: "hidden", ...reveal(0) }}>
+                        <Paper variant="outlined" elevation={0} sx={{ overflow: "hidden", ...reveal(0) }}>
                             <TableContainer sx={{ overflowX: "auto" }}>
                                 <Table
                                     size="small"

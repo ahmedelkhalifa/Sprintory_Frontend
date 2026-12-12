@@ -131,7 +131,7 @@ const SprintsTab = ({ workspace, project, writable, onOpenBacklog }) => {
 
   if (!state.data) {
     return (
-      <Paper elevation={0} sx={{ border: 1, borderColor: "divider", borderRadius: 2, ...LOADING_DELAY_SX }}>
+      <Paper elevation={0} sx={{ border: 1, borderColor: "divider", ...LOADING_DELAY_SX }}>
         <LoadState loading={!state.error} error={state.error} onRetry={state.reload} rows={4} />
       </Paper>
     );

@@ -156,7 +156,7 @@ const AllocationsPage = ({ workspace, project, onBack }) => {
           ))}
         </Stack>
       ) : (
-        <Paper elevation={0} sx={{ border: 1, borderColor: "divider", borderRadius: 2, overflow: "hidden" }}>
+        <Paper elevation={0} sx={{ border: 1, borderColor: "divider", overflow: "hidden" }}>
           {!data ? (
             <LoadState loading={!state.error} error={state.error} onRetry={state.reload} rows={5} />
           ) : (

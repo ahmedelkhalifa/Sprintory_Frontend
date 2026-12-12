@@ -54,7 +54,7 @@ import { formatMinutes } from "../../utils/format";
 const backlogMeta = (tasks) => {
   const points = sumEstimates(tasks);
   const count = `${tasks.length} task${tasks.length === 1 ? "" : "s"}`;
-  return points > 0 ? `${count} · ${formatEstimate(points)} pts` : count;
+  return points > 0 ? [count, `${formatEstimate(points)} pts`] : [count];
 };
 
 // why a drop was refused, by the permission it needed
@@ -181,7 +181,7 @@ const BacklogTab = ({ project, writable, taskVersion = 0, filters, onFiltersChan
 
   if (!state) {
     return (
-      <Paper elevation={0} sx={{ border: 1, borderColor: "divider", borderRadius: 2, ...LOADING_DELAY_SX }}>
+      <Paper elevation={0} sx={{ border: 1, borderColor: "divider", ...LOADING_DELAY_SX }}>
         <LoadState loading={!backlogState.error} error={backlogState.error} onRetry={backlogState.reload} rows={6} />
       </Paper>
     );
@@ -362,7 +362,7 @@ const BacklogTab = ({ project, writable, taskVersion = 0, filters, onFiltersChan
                   </Button>
                 )
               }
-              header={() => <ListHeader title="Sprint planning" meta="No sprint yet" />}
+              header={() => <ListHeader title="Sprint planning" meta={["No sprint yet"]} />}
             />
           )}
 

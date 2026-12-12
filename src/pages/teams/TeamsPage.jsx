@@ -19,7 +19,7 @@ import TeamCard from "../../components/teams/TeamCard";
 import TeamDetails from "../../components/teams/TeamDetails";
 import TeamFormDrawer from "../../components/teams/TeamFormDrawer";
 import TeamMemberDrawer from "../../components/teams/TeamMemberDrawer";
-import { PAGE_MAX_WIDTH } from "../../theme/layout";
+import { CARD_RADIUS, PAGE_MAX_WIDTH } from "../../theme/layout";
 import { useLatched } from "../../hooks/useLatched";
 import { revealChildren } from "../../theme/motion";
 
@@ -382,7 +382,7 @@ const TeamsPage = () => {
               />
             ))}
             {!loadingTeams && !teams.length && (
-              <Paper sx={{ p: 4, textAlign: "center", border: 1, borderColor: "divider", borderRadius: 2 }}>
+              <Paper sx={{ p: 4, textAlign: "center", border: 1, borderColor: "divider", borderRadius: CARD_RADIUS }}>
                 <Typography sx={{ fontWeight: 700 }}>No teams found</Typography>
                 <Typography variant="body2" color="text.secondary">
                   {admin ? "Create the first team, or try a different search." : "You are not a member of any matching team."}

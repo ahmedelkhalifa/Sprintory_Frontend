@@ -34,7 +34,6 @@ const BoardColumn = ({ column, total, highlight, emptyText, showWip = false, men
         border: "1px solid",
         borderColor: highlight ? "primary.main" : "divider",
         boxShadow: highlight ? `0 0 0 3px ${alpha(theme.palette.primary.main, 0.15)}` : 1,
-        borderRadius: 2,
         overflow: "hidden",
         // the cards sit on the same faint slate as the backlog's headers, so white cards stand out
         bgcolor: alpha(theme.palette.text.primary, 0.03),

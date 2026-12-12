@@ -231,7 +231,7 @@ const TaskAttachments = ({ project, taskId, canEdit, onChanged }) => {
         )}
 
         {!state.data ? (
-          <Paper elevation={0} sx={{ border: 1, borderColor: "divider", borderRadius: 2 }}>
+          <Paper elevation={0} sx={{ border: 1, borderColor: "divider" }}>
             <LoadState loading={!state.error} error={state.error} onRetry={state.reload} rows={2} />
           </Paper>
         ) : attachments.length === 0 ? (

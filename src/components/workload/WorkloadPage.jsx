@@ -171,7 +171,7 @@ const WorkloadView = ({ workspace, project, onBack }) => {
 
   return (
     <Stack spacing={2.5}>
-      <Paper elevation={0} sx={{ border: 1, borderColor: "divider", borderRadius: 2, p: { xs: 2, sm: 3 } }}>
+      <Paper elevation={0} sx={{ border: 1, borderColor: "divider", p: { xs: 2, sm: 3 } }}>
         <Button size="small" startIcon={<ArrowBackIcon />} onClick={onBack} sx={{ ml: -1, mb: 1.5 }}>
           Back to overview
         </Button>
@@ -211,7 +211,7 @@ const WorkloadView = ({ workspace, project, onBack }) => {
         </Box>
       )}
 
-      <Paper elevation={0} sx={{ border: 1, borderColor: "divider", borderRadius: 2, overflow: "hidden" }}>
+      <Paper elevation={0} sx={{ border: 1, borderColor: "divider", overflow: "hidden" }}>
         {!data ? (
           <LoadState loading={!error} error={error} onRetry={workload.reload} rows={5} />
         ) : data.people.length === 0 ? (

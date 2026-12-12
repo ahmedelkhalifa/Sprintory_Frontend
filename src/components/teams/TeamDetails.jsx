@@ -4,9 +4,10 @@ import {
 } from "@mui/material";
 import { AddRounded, DeleteOutlineRounded, EditOutlined, GroupsOutlined } from "@mui/icons-material";
 import { memberLabel } from "../../utils/people";
+import { CARD_RADIUS } from "../../theme/layout";
 import { PersonAvatar, TeamIcon } from "./TeamVisuals";
 
-const panelSx = { borderRadius: 2, border: 1, borderColor: "divider" };
+const panelSx = { borderRadius: CARD_RADIUS, border: 1, borderColor: "divider" };
 
 // selected team: name, member search and the paginated member list
 const TeamDetails = ({

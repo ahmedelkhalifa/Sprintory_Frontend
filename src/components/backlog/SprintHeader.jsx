@@ -2,10 +2,10 @@ import { useState } from "react";
 import { AvatarGroup, Box, Button, IconButton, Menu, MenuItem, Tooltip, Typography } from "@mui/material";
 import ExpandMoreRoundedIcon from "@mui/icons-material/ExpandMoreRounded";
 import MoreHorizIcon from "@mui/icons-material/MoreHoriz";
-import ToneChip from "../general/ToneChip";
 import UserAvatar from "../general/UserAvatar";
 import StageBar from "../tasks/StageBar";
 import { SPRINT_STATUS, TASK_STAGES } from "../../constants/tasks";
+import { daysLeft, daysLeftText } from "../../utils/board";
 import { formatDateRange } from "../../utils/format";
 import { countUnestimated, workByStage } from "../../utils/sprint";
 import { formatEstimate, sumEstimates } from "../../utils/task";
@@ -34,12 +34,22 @@ const FoldButton = ({ title, fold }) => (
   </IconButton>
 );
 
-// The heading of a card on the Backlog tab (a sprint, the backlog, the "no sprint yet" placeholder): the fold arrow
-// in the gutter, the name, an optional state `tag`, a gray `meta` line beside it and a `note` under it (a sprint's
-// goal); `actions` on the right, on the name's line (under it all when there's no room), and the ⋯ `menu`, which
-// keeps the corner
-export const ListHeader = ({ title, tag, meta, note, actions, menu, fold }) => (
-  <Box sx={{ display: "flex", alignItems: "flex-start", pr: 1, py: 1.25 }}>
+// a sprint's state as a small dot and its word, in the state's color
+const StateMark = ({ status }) => (
+  <Box sx={{ display: "inline-flex", alignItems: "center", gap: 0.75, color: status.tone }}>
+    <Box aria-hidden sx={{ width: 7, height: 7, borderRadius: "50%", bgcolor: "currentColor" }} />
+    <Typography variant="body2" sx={{ color: "inherit", fontWeight: 500 }}>
+      {status.label}
+    </Typography>
+  </Box>
+);
+
+// The heading of a card on the Backlog tab (a sprint, the backlog, the "no sprint yet" placeholder) as a title block:
+// the fold arrow in the gutter, the name with its `state` beside it, a `note` in the text color (a sprint's goal),
+// then the quiet `meta`: facts with dots between them, where { text, warn } is an amber one. `actions` are on the
+// right, on the name's line (under it all when there's no room), and the ⋯ `menu` keeps the corner.
+export const ListHeader = ({ title, state, meta = [], note, actions, menu, fold }) => (
+  <Box sx={{ display: "flex", alignItems: "flex-start", pr: 1, pt: 1.75, pb: 2 }}>
     <Box sx={{ width: GUTTER, height: 32, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
       {fold && <FoldButton title={title} fold={fold} />}
     </Box>
@@ -51,33 +61,71 @@ export const ListHeader = ({ title, tag, meta, note, actions, menu, fold }) => (
         flexWrap: "wrap",
         alignItems: "flex-start",
         justifyContent: "space-between",
-        columnGap: 3,
-        rowGap: 0.5,
+        columnGap: 4,
+        rowGap: 1.5,
       }}
     >
-      <Box sx={{ minWidth: 0 }}>
-        <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: 1, rowGap: 0.5, minHeight: 32 }}>
-          <Typography variant="h6" component="h3" sx={{ letterSpacing: "-0.01em", overflowWrap: "anywhere" }}>
+      {/* the basis is how narrow the text gets before the right side goes under it */}
+      <Box sx={{ flex: "1 1 280px", minWidth: 0 }}>
+        <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: 1.25, minHeight: 32 }}>
+          {/* the one strong line of the card: between a section title and the project's name */}
+          <Typography
+            variant="h6"
+            component="h3"
+            sx={{ fontSize: 18, lineHeight: 1.3, letterSpacing: "-0.015em", overflowWrap: "anywhere" }}
+          >
             {title}
           </Typography>
-          {tag}
-          {meta && (
-            <Typography variant="body2" color="text.secondary" sx={{ fontVariantNumeric: "tabular-nums" }}>
-              {meta}
-            </Typography>
-          )}
+          {state}
         </Box>
         {note && (
-          <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: "anywhere" }}>
-            {note}
-          </Typography>
+          <Typography sx={{ mt: 0.25, maxWidth: "72ch", textWrap: "pretty", overflowWrap: "anywhere" }}>{note}</Typography>
+        )}
+        {meta.length > 0 && (
+          // each fact brings the dot before it; the first one's, and any at the start of a new line, is cut off at the edge
+          <Box sx={{ mt: note ? 0.75 : 0.25, overflow: "hidden" }}>
+            <Typography
+              variant="body2"
+              component="div"
+              sx={{ ml: -2, display: "flex", flexWrap: "wrap", color: "text.secondary", fontVariantNumeric: "tabular-nums" }}
+            >
+              {meta.map((fact) => {
+                const { text, warn, hint = "" } = typeof fact === "string" ? { text: fact } : fact;
+                return (
+                  <Box key={text} sx={{ display: "flex" }}>
+                    <Box component="span" aria-hidden sx={{ width: 16, textAlign: "center", color: "text.disabled" }}>
+                      ·
+                    </Box>
+                    <Tooltip title={hint}>
+                      <Box component="span" sx={{ color: warn ? "warning.main" : "inherit" }}>
+                        {text}
+                      </Box>
+                    </Tooltip>
+                  </Box>
+                );
+              })}
+            </Typography>
+          </Box>
         )}
       </Box>
       {actions && (
-        <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: 2, rowGap: 0.5, minHeight: 32 }}>{actions}</Box>
+        <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: 2.5, rowGap: 1, minHeight: 32 }}>{actions}</Box>
       )}
     </Box>
-    {menu && <Box sx={{ height: 32, ml: 1, flexShrink: 0, display: "flex", alignItems: "center" }}>{menu}</Box>}
+    {menu && <Box sx={{ height: 32, ml: 1.5, flexShrink: 0, display: "flex", alignItems: "center" }}>{menu}</Box>}
+  </Box>
+);
+
+// the number over its bar, the right side's one shape for a running and a planned sprint
+const Meter = ({ value, rest, warn = false, children }) => (
+  <Box sx={{ width: 176 }}>
+    <Typography variant="body2" sx={{ ...numbersSx, mb: 0.75, color: warn ? "warning.main" : "text.secondary" }}>
+      <Box component="span" sx={{ color: warn ? "inherit" : "text.primary", fontWeight: 600 }}>
+        {value}
+      </Box>{" "}
+      {rest}
+    </Typography>
+    {children}
   </Box>
 );
 
@@ -115,22 +163,16 @@ const SprintProgress = ({ tasks }) => {
 
   return (
     <Tooltip title={`${detail} (${unit})`}>
-      <Box sx={{ display: "inline-flex", alignItems: "center", gap: 1.25 }}>
-        <Box sx={{ width: 128 }}>
-          <StageBar board={work} />
-        </Box>
-        <Typography variant="body2" color="text.secondary" sx={numbersSx}>
-          <Box component="span" sx={{ color: "text.primary", fontWeight: 600 }}>
-            {formatEstimate(work.DONE)}
-          </Box>{" "}
-          of {formatEstimate(work.total)} {unit} done
-        </Typography>
+      <Box>
+        <Meter value={formatEstimate(work.DONE)} rest={`of ${formatEstimate(work.total)} ${unit} done`}>
+          <StageBar board={work} progress />
+        </Meter>
       </Box>
     </Tooltip>
   );
 };
 
-// The planned points against the sprint's capacity: a thin bar and "18 / 24 pts", amber once over (the bar then
+// The planned points against the sprint's capacity: "18 of 24 pts planned" over a bar, amber once over (the bar then
 // stays full). Without a capacity only the total shows.
 const CapacityMeter = ({ tasks, capacity = null }) => {
   const total = sumEstimates(tasks);
@@ -138,7 +180,7 @@ const CapacityMeter = ({ tasks, capacity = null }) => {
   if (capacity === null) {
     return (
       <Tooltip title="Story points planned">
-        <Typography variant="body2" color="text.secondary" sx={numbersSx}>
+        <Typography variant="body2" sx={{ ...numbersSx, color: "text.secondary" }}>
           {formatEstimate(total)} pts
         </Typography>
       </Tooltip>
@@ -159,31 +201,29 @@ const CapacityMeter = ({ tasks, capacity = null }) => {
         aria-valuemax={capacity}
         aria-valuenow={Math.min(total, capacity)}
         aria-valuetext={`${text}${over ? ", over capacity" : ""}`}
-        sx={{ display: "inline-flex", alignItems: "center", gap: 1 }}
       >
-        <Box sx={{ width: 72, height: 4, borderRadius: "2px", bgcolor: "action.selected", overflow: "hidden" }}>
-          {/* scaled, not resized, so a change of the total moves on the compositor */}
-          <Box
-            sx={{
-              height: "100%",
-              bgcolor: over ? "warning.main" : "primary.main",
-              transform: `scaleX(${share})`,
-              transformOrigin: "left",
-              transition: hoverTransition("transform", "background-color"),
-            }}
-          />
-        </Box>
-        <Typography variant="body2" sx={{ ...numbersSx, color: over ? "warning.main" : "text.secondary" }}>
-          {text}
-        </Typography>
+        <Meter value={formatEstimate(total)} rest={`of ${formatEstimate(capacity)} pts planned`} warn={over}>
+          <Box sx={{ height: 6, borderRadius: 999, bgcolor: "action.selected", overflow: "hidden" }}>
+            {/* scaled, not resized, so a change of the total moves on the compositor */}
+            <Box
+              sx={{
+                height: "100%",
+                bgcolor: over ? "warning.main" : "primary.main",
+                transform: `scaleX(${share})`,
+                transformOrigin: "left",
+                transition: hoverTransition("transform", "background-color"),
+              }}
+            />
+          </Box>
+        </Meter>
       </Box>
     </Tooltip>
   );
 };
 
-// A sprint's heading: name, status, dates and size, the goal under it; on the right the tasks without points, the
-// people on it, how far it is (running) or its points against the capacity (planned) and, for planners, Start sprint
-// and the ⋯ menu (Edit / Delete).
+// A sprint's heading: name and state, the goal, then its dates, time left and size, with anything to watch (tasks
+// without points, over capacity, past its end date) in amber; on the right the people on it, how far it is (running)
+// or its points against the capacity (planned) and, for planners, Start sprint and the ⋯ menu (Edit / Delete).
 // `startBlocked` is true while another sprint is active (only one can run at a time).
 const SprintHeader = ({ sprint, canPlan, startBlocked, onStart, onEdit, onDelete, fold }) => {
   const [anchor, setAnchor] = useState(null);
@@ -192,6 +232,21 @@ const SprintHeader = ({ sprint, canPlan, startBlocked, onStart, onEdit, onDelete
   // from the tasks on screen rather than the response's unestimatedTaskIds, so it follows moves at once
   const unestimated = countUnestimated(sprint.tasks);
   const overBy = sprint.capacity == null ? 0 : sumEstimates(sprint.tasks) - sprint.capacity;
+
+  const meta = [
+    formatDateRange(sprint.startDate, sprint.endDate) || "No dates yet",
+    !planned && daysLeftText(sprint.endDate),
+    !planned && daysLeft(sprint.endDate) === 0 && { text: "Past end date", warn: true },
+    plural(sprint.tasks.length, "task"),
+    // a soft warning like over capacity: the total leaves these out, so it may look smaller than the work
+    unestimated > 0 && {
+      text: `${unestimated} not estimated`,
+      warn: true,
+      hint: `${plural(unestimated, "task")} without story points, not counted in the total`,
+    },
+    // a running sprint's bar shows progress, so going over its capacity is said in words
+    !planned && overBy > 0 && { text: `${formatEstimate(overBy)} pts over capacity`, warn: true },
+  ].filter(Boolean);
 
   const pick = (action) => {
     setAnchor(null);
@@ -202,25 +257,11 @@ const SprintHeader = ({ sprint, canPlan, startBlocked, onStart, onEdit, onDelete
     <ListHeader
       fold={fold}
       title={sprint.name}
-      tag={<ToneChip label={status.label} tone={status.tone} tag />}
-      meta={`${formatDateRange(sprint.startDate, sprint.endDate) || "No dates yet"} · ${plural(sprint.tasks.length, "task")}`}
+      state={<StateMark status={status} />}
+      meta={meta}
       note={sprint.goal}
       actions={
         <>
-          {/* a soft warning like over capacity: the total leaves these out, so it may look smaller than the work */}
-          {unestimated > 0 && (
-            <Tooltip title={`${plural(unestimated, "task")} without story points, not counted in the total`}>
-              <Typography variant="body2" sx={{ color: "warning.main", whiteSpace: "nowrap" }}>
-                {unestimated} not estimated
-              </Typography>
-            </Tooltip>
-          )}
-          {/* the running sprint's bar shows progress, so going over its capacity is said in words */}
-          {!planned && overBy > 0 && (
-            <Typography variant="body2" sx={{ ...numbersSx, color: "warning.main" }}>
-              {formatEstimate(overBy)} pts over capacity
-            </Typography>
-          )}
           <SprintPeople tasks={sprint.tasks} />
           {planned ? <CapacityMeter tasks={sprint.tasks} capacity={sprint.capacity} /> : <SprintProgress tasks={sprint.tasks} />}
           {canPlan && planned && (

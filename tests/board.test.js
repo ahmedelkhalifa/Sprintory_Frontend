@@ -5,6 +5,7 @@ import {
   columnContentsLabel,
   columnRules,
   daysLeft,
+  daysLeftText,
   defaultAfterColumnId,
   doneColumnIds,
   groupByColumn,
@@ -76,6 +77,14 @@ test("boardMove ignores unknown tasks or columns", () => {
 
 test("sprintProgress counts tasks and estimates in the done column as done", () => {
   assert.deepEqual(sprintProgress(tasks(), COLUMNS), { doneCount: 1, totalCount: 4, doneEstimate: 2, totalEstimate: 10 });
+});
+
+test("daysLeftText says the last day in words and nothing once it's past", () => {
+  const today = new Date(2026, 9, 26);
+  assert.equal(daysLeftText("2026-10-30", today), "5 days left");
+  assert.equal(daysLeftText("2026-10-26", today), "Last day");
+  assert.equal(daysLeftText("2026-10-20", today), "");
+  assert.equal(daysLeftText(null, today), "");
 });
 
 test("daysLeft counts the end date itself and stops at 0", () => {
