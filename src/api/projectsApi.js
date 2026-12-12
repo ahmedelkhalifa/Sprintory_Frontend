@@ -1,7 +1,8 @@
 import api from "./client";
 
 // plain members only get the projects they are in
-// params: { q, page, size, status } (status is ASSUMED until R30, see below)
+// params: { q, page, size, status, showArchived }. Without them: active and completed projects. showArchived=true adds
+// the archived ones; status=ACTIVE|COMPLETED|ARCHIVED selects exactly one state and wins over showArchived
 export const listProjects = (workspaceId, params, signal) =>
   api.get(`/workspaces/${workspaceId}/projects`, { params, signal }).then((res) => res.data);
 
@@ -70,16 +71,21 @@ export const removeProjectMember = (projectId, userId) =>
 export const setProjectMemberRoles = (projectId, userId, roles) =>
   api.put(`/projects/${projectId}/members/${userId}/roles`, { roles }).then((res) => res.data);
 
-// ASSUMED until R30 (archive): not in the backend yet, shapes copied from workspaces (archive/restore)
-// and teams (DELETE). Fix them here once agreed.
+// Lifecycle (PMP-63 / PMP-186): ACTIVE <-> COMPLETED, ACTIVE / COMPLETED -> ARCHIVED, ARCHIVED -> where it came from.
+// All four need ARCHIVE_PROJECT (Project Manager, workspace admin), answer 200 with the whole project, and refuse with
+// 409 ("Complete the active sprint first.", an invalid transition) or 403 for a plain member.
 
-// needs ARCHIVE_PROJECT
-export const archiveProject = (projectId) =>
-  api.post(`/projects/${projectId}/archive`).then((res) => res.data);
+// { openTasks: "LEAVE_OPEN" | "CLOSE_AS_WONT_DO" (required), lessonsLearned } (plain text, at most 10,000 characters).
+// Saves the frozen closure summary
+export const completeProject = (projectId, { openTasks, lessonsLearned }) =>
+  api.post(`/projects/${projectId}/complete`, { openTasks, lessonsLearned }).then((res) => res.data);
 
-// needs ARCHIVE_PROJECT
-export const restoreProject = (projectId) =>
-  api.post(`/projects/${projectId}/restore`).then((res) => res.data);
+// { reason } is optional (at most 1,000 characters); archiving an active project saves no closure summary
+export const archiveProject = (projectId, { reason } = {}) =>
+  api.post(`/projects/${projectId}/archive`, reason ? { reason } : undefined).then((res) => res.data);
 
-// needs ARCHIVE_PROJECT (the backend has no delete permission yet); cannot be undone
-export const deleteProject = (projectId) => api.delete(`/projects/${projectId}`);
+// back to the state it was archived from
+export const restoreProject = (projectId) => api.post(`/projects/${projectId}/restore`).then((res) => res.data);
+
+// COMPLETED -> ACTIVE; old handover packages stop working
+export const reopenProject = (projectId) => api.post(`/projects/${projectId}/reopen`).then((res) => res.data);

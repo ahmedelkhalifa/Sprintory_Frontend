@@ -1,30 +1,34 @@
 import { Box, Button, Divider, Typography } from "@mui/material";
 import SectionCard from "../../general/SectionCard";
 
-// what each archive / restore / delete row says; the confirmation dialog repeats it before anything happens
+// what each complete / reopen / archive / restore row says; the confirmation dialog repeats it before anything happens
 const STATUS_ROWS = {
+  complete: {
+    title: "Complete this project",
+    text: "The work is formally closed: the project becomes read-only and a closure summary is saved. You can reopen it later.",
+  },
+  reopen: {
+    title: "Reopen this project",
+    text: "It becomes active and editable again. The closure summary is kept.",
+  },
   archive: {
     title: "Archive this project",
-    text: "It becomes read-only and moves to the Archived tab. You can restore it at any time.",
+    text: "It becomes read-only and is hidden from the project list. You can restore it at any time.",
   },
   restore: {
     title: "Restore this project",
-    text: "It becomes active again, and its members can work on it.",
-  },
-  delete: {
-    title: "Delete this project",
-    text: "The project and everything in it are deleted for everyone. This can't be undone.",
+    text: "It returns to the state it was archived from.",
   },
 };
 
-// the same colors as the confirmation windows: delete red, archive amber, restore plain
-const buttonColor = (action, danger) => (danger ? "error" : action === "archive" ? "warning" : "inherit");
+// the same colors as the confirmation windows: complete and archive amber (they lock the project), the way back plain
+const buttonColor = (action) => (action === "archive" || action === "complete" ? "warning" : "inherit");
 
-// Settings → Archive or delete. `actions` from statusActionsFor; each opens the same confirmation dialog as the
+// Settings → Complete or archive. `actions` from statusActionsFor; each opens the same confirmation dialog as the
 // "Project settings" menu, through `onAction(type)`.
 const ArchiveSection = ({ actions, onAction }) => (
-  <SectionCard title="Archive or delete">
-    {actions.map(({ action, label, Icon, danger }, index) => (
+  <SectionCard title="Complete or archive">
+    {actions.map(({ action, label, Icon }, index) => (
       <Box key={action}>
         {index > 0 && <Divider />}
         <Box
@@ -46,13 +50,13 @@ const ArchiveSection = ({ actions, onAction }) => (
           </Box>
           <Button
             variant="outlined"
-            color={buttonColor(action, danger)}
+            color={buttonColor(action)}
             startIcon={<Icon />}
             onClick={() => onAction(action)}
             sx={{
               flexShrink: 0,
               alignSelf: { xs: "flex-start", sm: "center" },
-              borderColor: buttonColor(action, danger) === "inherit" ? "divider" : undefined,
+              borderColor: buttonColor(action) === "inherit" ? "divider" : undefined,
             }}
           >
             {label}

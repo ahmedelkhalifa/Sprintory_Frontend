@@ -6,7 +6,7 @@ import TemplateChip from "../TemplateChip";
 import StatusChip from "../StatusChip";
 import UserAvatar from "../../general/UserAvatar";
 import { formatDate } from "../../../utils/format";
-import { isProjectArchived, projectsPath } from "../../../utils/project";
+import { isProjectActive, projectsPath } from "../../../utils/project";
 import { workspacePath } from "../../../utils/workspace";
 import { useWorkspaceAccess } from "../../../hooks/useResourceAccess";
 
@@ -24,7 +24,7 @@ const ProjectOverviewHeader = ({ project, preview, actions }) => {
   const { workspace } = useWorkspaceAccess();
   const meta = [
     <TemplateChip key="template" template={project.template} />,
-    isProjectArchived(project) && <StatusChip key="status" status={project.status} />,
+    !isProjectActive(project) && <StatusChip key="status" status={project.status} />,
     project.key && <Meta key="key">Project key: <Box component="strong" sx={{ color: "text.primary", fontWeight: 600 }}>{project.key}</Box></Meta>,
     project.createdAt && <Meta key="created">Created {formatDate(project.createdAt)}</Meta>,
     workspace && (

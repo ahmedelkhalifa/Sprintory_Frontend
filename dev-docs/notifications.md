@@ -65,7 +65,7 @@ In the frontend: [notificationsApi.js](../src/api/notificationsApi.js) (`listNot
 | `MENTION` | `MENTIONED` (comments, descriptions, the project chat, retro cards) | on | on | no |
 | `COMMENT` | `TASK_COMMENTED` | on | off | no |
 | `STATUS_CHANGE` | `TASK_STATUS_CHANGED` | on | off | no |
-| `PROJECT_MEMBERSHIP` | `PROJECT_MEMBER_ADDED`, `PROJECT_ROLES_CHANGED` | on | off | no |
+| `PROJECT_MEMBERSHIP` | `PROJECT_MEMBER_ADDED`, `PROJECT_ROLES_CHANGED`, `PROJECT_LIFECYCLE_CHANGED` (to the other members), `PROJECT_HANDOVER_READY` / `PROJECT_HANDOVER_FAILED` (to the requester; they open the project's `…/closure` page) | on | off | no |
 | `SPRINT` | `SPRINT_STARTED` / `_COMPLETED` / `_CANCELLED`, and `SPRINT_OVERDUE` (daily to the Scrum Masters while the active sprint is past its end date; no actor), `RETRO_REMINDER` (a sprint ended, to the other people with `RETRO_MANAGE`), `RETRO_OPENED`, `RETRO_CLOSED` | on | off | no |
 | `INVITATION` | `WORKSPACE_INVITATION` | on | on | **yes** |
 | `SECURITY` | `PASSWORD_RESET`, `LOGIN_FAILED_REPEATED` | on | on | **yes** |

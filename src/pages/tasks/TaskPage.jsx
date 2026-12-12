@@ -1,8 +1,9 @@
 import { useLocation, useNavigate, useParams } from "react-router-dom";
-import { Alert, Paper } from "@mui/material";
+import { Paper } from "@mui/material";
 import LoadState from "../../components/general/LoadState";
 import PageLayout from "../../components/layouts/PageLayout";
 import NoWorkAccess from "../../components/tasks/NoWorkAccess";
+import ProjectStateBanner from "../../components/projects/ProjectStateBanner";
 import TaskView from "../../components/tasks/TaskView";
 import SubtaskView from "../../components/tasks/subtasks/SubtaskView";
 import { loadWork } from "../../components/tasks/loadWork";
@@ -11,7 +12,7 @@ import { useAsync } from "../../hooks/useAsync";
 import { useProjectAccess, useWorkspaceAccess } from "../../hooks/useResourceAccess";
 import { PERMISSIONS } from "../../constants/projects";
 import { TASK_ERROR_MESSAGES } from "../../constants/tasks";
-import { can, isProjectArchived, projectPath } from "../../utils/project";
+import { can, isProjectReadOnly, projectPath } from "../../utils/project";
 import { projectLabels } from "../../utils/task";
 import { isWorkspaceArchived } from "../../utils/workspace";
 import { LOADING_DELAY_SX } from "../../theme/motion";
@@ -29,8 +30,7 @@ const TaskPage = () => {
   const { project } = useProjectAccess();
   const canView = can(project, PERMISSIONS.VIEW_WORK);
   const workspaceArchived = isWorkspaceArchived(workspace);
-  const projectArchived = isProjectArchived(project);
-  const canEdit = !workspaceArchived && !projectArchived && can(project, PERMISSIONS.EDIT_TASKS);
+  const canEdit = !workspaceArchived && !isProjectReadOnly(project) && can(project, PERMISSIONS.EDIT_TASKS);
 
   const state = useAsync(
     async (signal) => {
@@ -59,13 +59,7 @@ const TaskPage = () => {
 
   return (
     <PageLayout>
-      {(workspaceArchived || projectArchived) && (
-        <Alert severity="info" sx={{ mb: 2 }}>
-          {workspaceArchived
-            ? "This workspace is archived. Projects are read-only."
-            : "This project is archived. Restore it from Project settings to make changes."}
-        </Alert>
-      )}
+      <ProjectStateBanner workspace={workspace} project={project} />
       {state.data?.parent ? (
         <SubtaskView
           key={state.data.task.id}

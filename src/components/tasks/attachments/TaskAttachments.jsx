@@ -32,18 +32,9 @@ import {
 } from "../../../utils/attachment";
 import { validateAttachments } from "../../../utils/validation";
 import { useLatched } from "../../../hooks/useLatched";
+import { saveBlob as saveFile } from "../../../utils/download";
 import { EASE_OUT, HOVER_MS, pressable } from "../../../theme/motion";
 
-// the browser saves a Blob through a temporary link
-const saveFile = (blob, fileName) => {
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = fileName;
-  link.click();
-  // a moment later: some browsers cancel the save if the url goes at once
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-};
 
 // only files count as a drop, not e.g. selected text
 const carriesFiles = (event) => event.dataTransfer.types.includes("Files");

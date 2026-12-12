@@ -8,7 +8,7 @@ mention notifications on its `fix/refactoring` the same day). Frontend PMP-139. 
 
 - **One channel per project**, persistent. Members only, Viewers included (they read); a workspace admin outside the
   project can't open it (`canOpenProjectChat`: the caller's `roles` on the project).
-- **Writing** needs `COMMENT` and nothing archived. The author edits their own messages; the author or someone with
+- **Writing** needs `COMMENT` and a writable project and workspace (completed / archived projects are read-only: `409 Project is read-only.`). The author edits their own messages; the author or someone with
   `MODERATE_COMMENTS` (Project Manager) deletes. A deleted message stays as "Message deleted".
 - Messages are **TipTap documents as JSON objects** (not strings, unlike comments), at most 10,000 characters, with
   `@mentions` of the project's people and teams. A newly mentioned person gets `MENTIONED` about the **project**;

@@ -15,6 +15,7 @@ import TaskDates from "../TaskDates";
 import TaskDeleteAction from "../TaskDeleteAction";
 import TaskDescription from "../TaskDescription";
 import TaskStatusSelect from "../TaskStatusSelect";
+import WontDoMark from "../WontDoMark";
 import TaskTitleField from "../TaskTitleField";
 import { updateSubtask } from "../../../api/tasksApi";
 import { useFieldSave } from "../../../hooks/useFieldSave";
@@ -155,6 +156,7 @@ const SubtaskView = ({
         disabled={locked}
         onChange={(statusId) => save({ statusId })}
       />
+      <WontDoMark task={task} />
       <Box sx={{ flexGrow: 1 }} />
       {/* the center window has Delete in its footer */}
       {canEdit && layout !== "center" && (

@@ -30,6 +30,7 @@ import ProjectMilestonesSection from "../../components/milestones/ProjectMilesto
 import AllocationsPage from "../../components/allocations/AllocationsPage";
 import TeamCapacityCard from "../../components/allocations/TeamCapacityCard";
 import WorkloadPage from "../../components/workload/WorkloadPage";
+import ClosureSummaryPage from "../../components/closure/ClosureSummaryPage";
 import ProjectHealthCard from "../../components/health/ProjectHealthCard";
 import { canSeeAllocations } from "../../utils/allocation";
 import { useEffect } from "react";
@@ -356,4 +357,12 @@ export const ProjectWorkloadPage = () => {
   const { project } = useProjectAccess();
   const page = useProjectPage();
   return <WorkloadPage key={project.id} workspace={workspace} project={project} onBack={() => page.goToTab("overview")} />;
+};
+
+// .../closure (PMP-186): the frozen closure summary and the handover export; not a tab
+export const ProjectClosurePage = () => {
+  const { workspace } = useWorkspaceAccess();
+  const { project } = useProjectAccess();
+  const page = useProjectPage();
+  return <ClosureSummaryPage key={project.id} workspace={workspace} project={project} onBack={() => page.goToTab("overview")} />;
 };

@@ -7,6 +7,7 @@ import AccountTreeOutlinedIcon from "@mui/icons-material/AccountTreeOutlined";
 import ToneChip from "../general/ToneChip";
 import UserAvatar from "../general/UserAvatar";
 import BlockedMark from "../tasks/dependencies/BlockedMark";
+import WontDoMark from "../tasks/WontDoMark";
 import MilestoneChip from "../milestones/MilestoneChip";
 import PullRequestBadge from "../integrations/PullRequestBadge";
 import { TASK_PRIORITIES, TASK_TYPES } from "../../constants/tasks";
@@ -61,6 +62,12 @@ export const BoardCardContent = ({ task, raised = false, lift = true, draggable 
             {task.milestone && (
                 <Box sx={{ mt: 0.5, display: "flex", minWidth: 0 }}>
                     <MilestoneChip milestone={task.milestone} />
+                </Box>
+            )}
+
+            {task.closedAsWontDo && (
+                <Box sx={{ mt: 1, display: "flex" }}>
+                    <WontDoMark task={task} />
                 </Box>
             )}
 

@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { PROJECT_STATE_STALE_EVENT } from "../api/client";
 import { openNotification } from "../api/notificationsApi";
 import { useWorkspaces } from "../context/WorkspaceContext";
 import { errorCode, errorMessage } from "../utils/apiError";
-import { notificationTargetPath } from "../utils/notification";
+import { isProjectLifecycleNotification, notificationTargetPath } from "../utils/notification";
 
 /**
  * Opening a notification, shared by the bell and the home page's Recent updates: "open" marks it read on the backend
@@ -28,6 +29,8 @@ export const useOpenNotification = () => {
       if (path) {
         onNavigate?.();
         navigate(path);
+        // already on that project's page: its state and handover list load again (a new page loads them anyway)
+        if (isProjectLifecycleNotification(notification.type)) window.dispatchEvent(new Event(PROJECT_STATE_STALE_EVENT));
       }
     } catch (err) {
       // the task or project is gone or no longer visible; the backend still marked it read

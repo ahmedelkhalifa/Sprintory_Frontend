@@ -8,6 +8,7 @@ import RemoveMemberDialog from "../../components/projects/RemoveMemberDialog";
 import ProjectRolesDialog from "../../components/projects/ProjectRolesDialog";
 import EditProjectDialog from "../../components/projects/EditProjectDialog";
 import ProjectStatusDialog from "../../components/projects/ProjectStatusDialog";
+import ProjectStateBanner from "../../components/projects/ProjectStateBanner";
 import CreateTaskDialog from "../../components/tasks/CreateTaskDialog";
 import ProjectOverviewHeader from "../../components/projects/overview/ProjectOverviewHeader";
 import QuickActionsMenu from "../../components/projects/overview/QuickActionsMenu";
@@ -18,7 +19,8 @@ import { tabsFor } from "../../components/projects/overview/tabList";
 
 // pages opened from the Overview that aren't tabs of their own (a milestone, the allocations, the workload): Overview
 // stays selected
-const OVERVIEW_PAGES = ["milestones", "allocations", "workload"];
+const LIFECYCLE_ACTIONS = ["complete", "archive", "restore", "reopen"];
+const OVERVIEW_PAGES = ["milestones", "allocations", "workload", "closure"];
 import { canOpenProjectChat } from "../../utils/chat";
 import { listProjectMembers } from "../../api/projectsApi";
 import { useAsync } from "../../hooks/useAsync";
@@ -28,12 +30,13 @@ import { useProjectAccess, useWorkspaceAccess } from "../../hooks/useResourceAcc
 import { useTasksChanged } from "../../hooks/useTasksChanged";
 import {
   can,
-  isProjectArchived,
+  closurePath,
+  hasClosureSummary,
+  isProjectReadOnly,
   projectPath,
   projectSettingsPath,
   projectTabOf,
   projectTabPath,
-  projectsPath,
 } from "../../utils/project";
 import { isWorkspaceArchived } from "../../utils/workspace";
 import { EMPTY_TASK_FILTERS } from "../../utils/taskFilters";
@@ -57,7 +60,7 @@ const ProjectPage = () => {
   const { workspace } = useWorkspaceAccess();
   const { project, reloadProject } = useProjectAccess();
   // which window is open: create-task / add-people / add-team / remove (+ member) / roles (+ member) / edit /
-  // archive / restore / delete
+  // complete / reopen / archive / restore
   const [dialog, setDialog] = useState(null);
   const shown = useLatched(dialog);
   const isOpen = (type) => dialog?.type === type;
@@ -79,9 +82,9 @@ const ProjectPage = () => {
   );
 
   const workspaceArchived = isWorkspaceArchived(workspace);
-  const projectArchived = isProjectArchived(project);
-  // hiding is only for usability, the backend refuses anyway
-  const writable = !workspaceArchived && !projectArchived;
+  // hiding is only for usability, the backend refuses anyway. A completed or archived project is read-only (the
+  // response's `readOnly`, which also covers an archived workspace)
+  const writable = !workspaceArchived && !isProjectReadOnly(project);
   const canManage = can(project, PERMISSIONS.MANAGE_MEMBERS) && writable;
   const canCreateTask = can(project, PERMISSIONS.EDIT_TASKS) && writable;
   const scrum = project.template === "SCRUM";
@@ -109,9 +112,11 @@ const ProjectPage = () => {
     setCreatedTask(task);
     setTaskVersion((v) => v + 1);
   };
+  // after complete / archive / restore / reopen the project (status, readOnly, permissions) loads again; the open tab
+  // reloads with it through its new `project`
   const afterStatusChange = () => {
-    if (dialog?.type === "delete") navigate(projectsPath(workspace), { replace: true });
-    else afterChange();
+    afterChange();
+    setTaskVersion((v) => v + 1);
   };
 
   const settingsPath = (section) => projectSettingsPath(workspace, project, section);
@@ -158,18 +163,15 @@ const ProjectPage = () => {
               onAction={(type) => setDialog({ type })}
               peoplePath={settingsPath("people")}
               settingsPath={settingsPath("general")}
+              closurePath={
+                hasClosureSummary(project) && can(project, PERMISSIONS.VIEW_WORK) ? closurePath(workspace, project) : undefined
+              }
             />
           </>
         }
       />
 
-      {(workspaceArchived || projectArchived) && (
-        <Alert severity="info" sx={{ mb: 2 }}>
-          {workspaceArchived
-            ? "This workspace is archived. Projects are read-only."
-            : "This project is archived. Restore it from Project settings to make changes."}
-        </Alert>
-      )}
+      <ProjectStateBanner workspace={workspace} project={project} />
 
       <ProjectTabs value={OVERVIEW_PAGES.includes(tab) ? "overview" : tab} tabs={tabs} pathFor={tabPath} />
 
@@ -210,13 +212,14 @@ const ProjectPage = () => {
       {shown?.type === "edit" && (
         <EditProjectDialog open={isOpen("edit")} project={project} onClose={closeDialog} onSaved={afterChange} />
       )}
-      {["archive", "restore", "delete"].includes(shown?.type) && (
+      {LIFECYCLE_ACTIONS.includes(shown?.type) && (
         <ProjectStatusDialog
           open={isOpen(shown.type)}
           action={shown.type}
           project={project}
           onClose={closeDialog}
           onDone={afterStatusChange}
+          onStale={reloadProject}
         />
       )}
 

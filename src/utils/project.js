@@ -1,4 +1,10 @@
-import { PROJECT_ROLES, PROJECT_ROLES_BY_TEMPLATE, ROLE_MESSAGES } from "../constants/projects.js";
+import {
+  PROJECT_READ_ONLY_MESSAGE,
+  PROJECT_ROLES,
+  PROJECT_ROLES_BY_TEMPLATE,
+  PROJECT_STATUS,
+  ROLE_MESSAGES,
+} from "../constants/projects.js";
 import { parseWorkspaceId, workspacePath } from "./workspace.js";
 
 export const PROJECT_ROLE_LABEL = {
@@ -46,12 +52,32 @@ export const isProjectManager = (member) => Boolean(member?.roles?.includes("PRO
 // hiding a control is only for usability: the backend refuses the request either way
 export const can = (project, permission) => Boolean(project?.permissions?.includes(permission));
 
-// ASSUMED until R30: the backend has no project status yet, so today every project is active
-export const isProjectArchived = (project) => project?.status === "ARCHIVED";
+// a project response without a status counts as active (older responses)
+export const projectStatus = (project) => project?.status ?? PROJECT_STATUS.ACTIVE;
 
-// ASSUMED like isProjectArchived (PMP-63). A completed project keeps most task edits, but its task dates and
-// dependencies are read-only (backend schedule-docs §1, dependencies-docs §1)
-export const isProjectCompleted = (project) => project?.status === "COMPLETED";
+export const isProjectActive = (project) => projectStatus(project) === PROJECT_STATUS.ACTIVE;
+
+export const isProjectArchived = (project) => project?.status === PROJECT_STATUS.ARCHIVED;
+
+export const isProjectCompleted = (project) => project?.status === PROJECT_STATUS.COMPLETED;
+
+// The response's `readOnly`: true when the project isn't active or its workspace is archived (PMP-63). Everything
+// that changes work or settings is off then; it doesn't replace the caller's permissions. Falls back to the status for
+// a response that doesn't carry it yet
+export const isProjectReadOnly = (project) => project?.readOnly ?? !isProjectActive(project);
+
+// a completed or archived project was closed, so it has (or had) a closure summary: only an archive of a project
+// that was ACTIVE has none
+export const hasClosureSummary = (project) =>
+  isProjectCompleted(project) || (isProjectArchived(project) && project.archivedFrom === PROJECT_STATUS.COMPLETED);
+
+// the state a restore returns to (`archivedFrom`; ACTIVE for old archives without one)
+export const restoreTarget = (project) =>
+  project?.archivedFrom === PROJECT_STATUS.COMPLETED ? PROJECT_STATUS.COMPLETED : PROJECT_STATUS.ACTIVE;
+
+// the 409 a write gets in a completed or archived project (the exact text the backend documents)
+export const isProjectReadOnlyError = (err) =>
+  err?.response?.status === 409 && err.response.data?.message === PROJECT_READ_ONLY_MESSAGE;
 
 // a key suggested from the name while the user hasn't typed one: "Mobile App" -> "MA", "Website" -> "WEB".
 // only letters and digits count; the key must start with a letter, so leading digits are dropped.
@@ -88,3 +114,6 @@ export const projectSettingsPath = (workspace, project, section = "general") => 
 export const projectTabOf = (pathname, basePath) => pathname.slice(basePath.length).split("/")[1] || "overview";
 export const milestonePath = (workspace, project, milestoneId) =>
     `${projectPath(workspace, project)}/milestones/${milestoneId}`;
+
+// the closure summary page of a completed project
+export const closurePath = (workspace, project) => `${projectPath(workspace, project)}/closure`;

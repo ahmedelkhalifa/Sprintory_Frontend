@@ -13,7 +13,7 @@ import IntegrationsSection from "./IntegrationsSection";
 // url (`section` from settings/:section, General without one; pathFor(id) builds them). An unknown section, or one
 // this caller doesn't have (Board columns without CONFIGURE_BOARD, nothing to archive), goes back to General.
 // `people` carries what People and access needs: { version, canManage, canEditRoles, onAddPeople, onAddTeam,
-// onRemove, onEditRoles }. `onAction(type)` opens the archive / restore / delete confirmation, `onSaved` runs after
+// onRemove, onEditRoles }. `onAction(type)` opens the complete / reopen / archive / restore window, `onSaved` runs after
 // the name or description changed.
 const ProjectSettingsTab = ({ project, section = "general", pathFor, writable, workspaceArchived, people, onSaved, onAction }) => {
   const sections = settingsSectionsFor(project, workspaceArchived, writable);
