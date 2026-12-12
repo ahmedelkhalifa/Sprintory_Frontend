@@ -11,6 +11,13 @@ import {
 } from "../src/utils/workspace.js";
 import { validateResetPassword } from "../src/utils/validation.js";
 import { invitePath, sameEmail } from "../src/utils/invitation.js";
+import { formatDateRange } from "../src/utils/format.js";
+
+test("formatDateRange says a shared year once and needs both dates", () => {
+  assert.equal(formatDateRange("2026-12-10", "2026-12-23"), "Dec 10 – Dec 23, 2026");
+  assert.equal(formatDateRange("2026-12-24", "2027-01-06"), "Dec 24, 2026 – Jan 6, 2027");
+  assert.equal(formatDateRange("2026-12-10", null), "");
+});
 
 const apiError = (data) => ({ response: { status: 400, data } });
 

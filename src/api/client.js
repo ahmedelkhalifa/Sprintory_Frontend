@@ -10,6 +10,11 @@ export const AUTH_EXPIRED_EVENT = "auth:session-expired";
 const AUTH_PATHS = ["/auth/login", "/auth/register", "/auth/refresh"];
 let refreshPromise = null;
 
+// fired when the open project's state may have changed under the page: a write refused because it is completed or
+// archived (409 "Project is read-only."), or a lifecycle / handover notification opened. The project (and a handover
+// list) load again (ProjectAccessGuard)
+export const PROJECT_STATE_STALE_EVENT = "project:state-stale";
+
 // refresh tokens are single use, so everything that refreshes (this interceptor, the notification stream)
 // shares one request: a second, parallel refresh would send the already rotated token and fail
 export const refreshSession = () => {
@@ -30,6 +35,11 @@ api.interceptors.response.use(
       } catch {
         // not JSON, so there's no code to read
       }
+    }
+
+    // the backend documents this exact text for the lifecycle's read-only conflict; the code is the general CONFLICT
+    if (err.response?.status === 409 && err.response.data?.message === "Project is read-only.") {
+      window.dispatchEvent(new Event(PROJECT_STATE_STALE_EVENT));
     }
 
     const config = err.config;

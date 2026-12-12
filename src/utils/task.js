@@ -140,6 +140,8 @@ export const describeTasks = (tasks, { members = [], columns = [] }) => {
     ...task,
     assignee: task.assigneeId == null ? null : (people.get(task.assigneeId) ?? { userId: task.assigneeId }),
     stage: taskStage(task.statusId, columns),
+    // how full its status circle is (StatusIcon), for the lists that show the status as one
+    fill: statusFill(task.statusId, columns),
   }));
 };
 
@@ -368,6 +370,12 @@ export const historyLine = (entry, { subtask = false } = {}) => {
   }
 
   if (field === "DESCRIPTION") return { text: "changed the description" };
+  // a project completed with "Close as Won't do" sets the resolution; reopening clears it (backend PMP-186)
+  if (field === "RESOLUTION") {
+    return newValue != null
+      ? { text: "closed it as Won't do" }
+      : { text: "cleared the Won't do resolution" };
+  }
   if (field === "ASSIGNEE") {
     if (oldValue == null && newValue != null) return { text: `assigned it to ${newValue}` };
     if (newValue == null && oldValue != null) return { text: `unassigned ${oldValue}` };

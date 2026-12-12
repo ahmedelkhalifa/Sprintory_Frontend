@@ -1,9 +1,11 @@
+import { useEffect } from "react";
 import { Navigate, Outlet, useLocation, useOutletContext, useParams } from "react-router-dom";
 import { Alert, Box, Button, CircularProgress } from "@mui/material";
 import PageLayout from "../layouts/PageLayout";
 import NotFound from "./NotFound";
 import ProjectSkeleton from "../projects/ProjectSkeleton";
 import { getWorkspace } from "../../api/workspacesApi";
+import { PROJECT_STATE_STALE_EVENT } from "../../api/client";
 import { getProject } from "../../api/projectsApi";
 import { useAsync } from "../../hooks/useAsync";
 import { useWorkspaces } from "../../context/WorkspaceContext";
@@ -99,6 +101,12 @@ export const ProjectAccessGuard = () => {
     fallback: "Couldn't load the project. Please try again.",
   });
   const project = state.data;
+  // a write refused as read-only means the project was closed meanwhile: load it again (PMP-63)
+  const reloadProject = state.reload;
+  useEffect(() => {
+    window.addEventListener(PROJECT_STATE_STALE_EVENT, reloadProject);
+    return () => window.removeEventListener(PROJECT_STATE_STALE_EVENT, reloadProject);
+  }, [reloadProject]);
   const notFound = (
     <NotFound title="Project not found" backTo={projectsPath(parent.workspace)} backLabel="Back to projects" />
   );

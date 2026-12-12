@@ -6,7 +6,7 @@ import StatusChip from "../StatusChip";
 import UserAvatar from "../../general/UserAvatar";
 import { TEMPLATES } from "../../../constants/projects";
 import { formatDate, fromNow } from "../../../utils/format";
-import { isProjectArchived, projectsPath } from "../../../utils/project";
+import { isProjectActive, projectsPath } from "../../../utils/project";
 import { workspacePath } from "../../../utils/workspace";
 import { useWorkspaceAccess } from "../../../hooks/useResourceAccess";
 import { hoverTransition, pressable } from "../../../theme/motion";
@@ -72,7 +72,7 @@ const ProjectOverviewHeader = ({ project, preview, peoplePath, canInvite, onInvi
           >
             {project.name}
           </Typography>
-          {isProjectArchived(project) && (
+          {!isProjectActive(project) && (
             <Box sx={{ alignSelf: "center", display: "inline-flex" }}>
               <StatusChip status={project.status} />
             </Box>

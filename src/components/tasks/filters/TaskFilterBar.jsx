@@ -130,7 +130,7 @@ const TaskFilterBar = ({
           value={filters.q}
           onChange={(q) => onChange({ ...filters, q })}
           placeholder="Search by title or key"
-          sx={{ width: { xs: "auto", sm: 260 }, flex: { xs: "1 1 0", sm: "0 0 auto" }, minWidth: 0 }}
+          sx={{ width: { xs: "auto", sm: 260 }, flex: { xs: "1 1 0", sm: "0 0 auto" }, minWidth: 0, "& .MuiInputBase-root": { height: 40 } }}
         />
         <FilterPanel filters={filters} onChange={onChange} groups={groups} />
         {filtering && (

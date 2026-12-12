@@ -6,6 +6,8 @@ import LoadState from "../general/LoadState";
 import VelocityChart from "./VelocityChart";
 import VelocityTable from "./VelocityTable";
 import { getVelocity } from "../../api/velocityApi";
+import ExportButton from "./ExportButton";
+import { exportProjectReport } from "../../api/exportsApi";
 import { useAsync } from "../../hooks/useAsync";
 import { reveal } from "../../theme/motion";
 import { useReloadOnFocus } from "./useReloadOnFocus";
@@ -75,7 +77,7 @@ const EmptyVelocity = () => (
 // completed bars with the average line. Read-only for everyone who can see the work (Viewers too). Always story
 // points: the burndown's unit option never applies here. Not real-time, so it loads again when the window regains
 // focus, keeping the chart on screen meanwhile.
-const VelocityView = ({ projectId }) => {
+const VelocityView = ({ project, projectId }) => {
   const velocity = useAsync((signal) => getVelocity(projectId, { limit: VELOCITY_LIMIT }, signal), [projectId], {
     fallback: "Couldn't load the velocity. Please try again.",
     messages: VELOCITY_ERROR_MESSAGES,
@@ -98,6 +100,9 @@ const VelocityView = ({ projectId }) => {
 
   return (
     <Stack spacing={2}>
+      <Box sx={{ display: "flex", justifyContent: "flex-end" }}>
+        <ExportButton onExport={(format) => exportProjectReport(project, "velocity", format, { limit: VELOCITY_LIMIT })} />
+      </Box>
       <Box sx={reveal(0)}>
         <VelocitySummary velocity={data} />
       </Box>

@@ -19,6 +19,8 @@ import LoadState from "../general/LoadState";
 import ToneChip from "../general/ToneChip";
 import ProgressTrendChart from "./ProgressTrendChart";
 import { getProgressReport } from "../../api/reportsApi";
+import ExportButton from "./ExportButton";
+import { exportProjectReport } from "../../api/exportsApi";
 import { listMilestones } from "../../api/milestonesApi";
 import { listAllEndedSprints, listSprints } from "../../api/sprintsApi";
 import { useAsync } from "../../hooks/useAsync";
@@ -298,6 +300,12 @@ const ProgressView = ({ workspace, project }) => {
                         Reset filters
                     </Button>
                 )}
+                {/* the file follows the same filters as the screen */}
+                <ExportButton
+                    onExport={(format) => exportProjectReport(project, "progress", format, queryParams)}
+                    disabled={Boolean(rangeError)}
+                    sx={{ ml: "auto", height: 40 }}
+                />
             </Stack>
 
             {options.error && (

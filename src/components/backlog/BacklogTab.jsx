@@ -8,17 +8,17 @@ import {
   useSensors,
 } from "@dnd-kit/core";
 import { arrayMove, sortableKeyboardCoordinates } from "@dnd-kit/sortable";
-import { Alert, Box, Button, Paper, Snackbar, Stack, Typography } from "@mui/material";
+import { Alert, Box, Button, Paper, Snackbar, Stack } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
 import LoadState from "../general/LoadState";
-import ToneChip from "../general/ToneChip";
 import ConfirmDialog from "../general/ConfirmDialog";
 import TaskList from "./TaskList";
 import TaskRow, { TaskRowContent } from "./TaskRow";
-import SprintHeader, { EstimateSummary } from "./SprintHeader";
+import SprintHeader, { ListHeader } from "./SprintHeader";
 import SprintDialog from "./SprintDialog";
 import StartSprintDialog from "./StartSprintDialog";
-import QuickAddTask from "../tasks/QuickAddTask";
+import QuickAddRow from "./QuickAddRow";
+import { containerSx } from "./rowLayout";
 import TaskPanel from "../tasks/TaskPanel";
 import NoWorkAccess from "../tasks/NoWorkAccess";
 import TaskFilterBar from "../tasks/filters/TaskFilterBar";
@@ -38,15 +38,24 @@ import {
   backlogView,
   canMoveTask,
   findTask,
+  formatEstimate,
   movePermission,
   moveInBacklog,
   projectLabels,
+  sumEstimates,
 } from "../../utils/task";
 import { EMPTY_TASK_FILTERS, hasTaskFilters } from "../../utils/taskFilters";
 import { LOADING_DELAY_SX, reveal, revealChildren } from "../../theme/motion";
 import { listMilestones } from "../../api/milestonesApi";
 import LogTimeDialog from "../timelog/LogTimeDialog";
 import { formatMinutes } from "../../utils/format";
+
+// "24 tasks · 61 pts" beside the Backlog heading (every task, filtered or not; no points: the count only)
+const backlogMeta = (tasks) => {
+  const points = sumEstimates(tasks);
+  const count = `${tasks.length} task${tasks.length === 1 ? "" : "s"}`;
+  return points > 0 ? `${count} · ${formatEstimate(points)} pts` : count;
+};
 
 // why a drop was refused, by the permission it needed
 const NOT_ALLOWED = {
@@ -58,11 +67,10 @@ const NOT_ALLOWED = {
 // backlog below. Tasks are dragged by their handle or moved from their menu; who may move what follows the
 // project's permissions (ordering the backlog: Product Owner, anything with a sprint: Scrum Master).
 // `writable` is false in an archived project or workspace, which makes everything read-only.
-// `taskVersion` goes up when a task is created outside the tab (the page's Create task window);
-// `onCreateTask` opens that window, for the button on top (the quick bar above the backlog's rows stays).
+// `taskVersion` goes up when a task is created outside the tab (the project header's Create task window).
 // `filters` come from the filter bar (shared with the Board): the backend says which tasks match, the lists show
 // only those (their counts and estimates still cover every task).
-const BacklogTab = ({ project, writable, taskVersion = 0, onCreateTask, filters, onFiltersChange }) => {
+const BacklogTab = ({ project, writable, taskVersion = 0, filters, onFiltersChange }) => {
   const canView = can(project, PERMISSIONS.VIEW_WORK);
   // a reload, not a dependency: the lists stay on screen while the new task loads in
   const backlogState = useAsync((signal) => loadWork(project, "backlog", signal), [project.id], {
@@ -292,20 +300,12 @@ const BacklogTab = ({ project, writable, taskVersion = 0, onCreateTask, filters,
           milestones={milestonesState.data?.milestones ?? []}
           shown={keep(state.tasks).length}
           total={state.tasks.length}
+          // Create task is the project header's (on every tab), so only the sprint button sits here
           actions={
-            (canPlan || (canEditTasks && onCreateTask)) && (
-              <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
-                {canPlan && (
-                  <Button variant="outlined" startIcon={<AddIcon />} onClick={() => setDialog({ type: "create-sprint" })}>
-                    Create sprint
-                  </Button>
-                )}
-                {canEditTasks && onCreateTask && (
-                  <Button variant="contained" startIcon={<AddIcon />} onClick={onCreateTask}>
-                    Create task
-                  </Button>
-                )}
-              </Box>
+            canPlan && (
+              <Button variant="outlined" startIcon={<AddIcon />} onClick={() => setDialog({ type: "create-sprint" })} sx={{ height: 40 }}>
+                Create sprint
+              </Button>
             )
           }
         />
@@ -328,8 +328,9 @@ const BacklogTab = ({ project, writable, taskVersion = 0, onCreateTask, filters,
               tasks={keep(sprint.tasks)}
               highlight={highlighted(sprint.id)}
               emptyText={emptyText(sprint.tasks, canPlan ? "Drag tasks here to plan this sprint." : "No tasks planned yet.")}
-              header={
+              header={(fold) => (
                 <SprintHeader
+                  fold={fold}
                   sprint={sprint}
                   canPlan={canPlan}
                   startBlocked={Boolean(activeSprint)}
@@ -337,7 +338,7 @@ const BacklogTab = ({ project, writable, taskVersion = 0, onCreateTask, filters,
                   onEdit={() => setDialog({ type: "edit-sprint", sprint })}
                   onDelete={() => setDialog({ type: "delete-sprint", sprint })}
                 />
-              }
+              )}
             >
               {rows(sprint.tasks, sprint.id)}
             </TaskList>
@@ -361,14 +362,7 @@ const BacklogTab = ({ project, writable, taskVersion = 0, onCreateTask, filters,
                   </Button>
                 )
               }
-              header={
-                <Box sx={{ display: "flex", alignItems: "center", gap: 1.25, px: { xs: 2, sm: 2.5 }, py: 1.75 }}>
-                  <Typography component="h3" sx={{ fontWeight: 700, fontSize: 16 }}>
-                    Sprint planning
-                  </Typography>
-                  <ToneChip label="No sprint" tone="text.secondary" />
-                </Box>
-              }
+              header={() => <ListHeader title="Sprint planning" meta="No sprint yet" />}
             />
           )}
 
@@ -376,31 +370,22 @@ const BacklogTab = ({ project, writable, taskVersion = 0, onCreateTask, filters,
             sprintId={null}
             tasks={keep(view.backlog)}
             highlight={highlighted(null)}
-            emptyHeight={288}
             emptyText={emptyText(
               view.backlog,
-              canEditTasks ? "The backlog is empty. Add the first task with the bar above." : "The backlog is empty.",
+              canEditTasks ? "The backlog is empty. Add the first task in the row above." : "The backlog is empty.",
             )}
-            header={
-              <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1.5, px: { xs: 2, sm: 2.5 }, py: 1.75 }}>
-                <Box sx={{ display: "flex", alignItems: "center", gap: 1.25 }}>
-                  <Typography component="h3" sx={{ fontWeight: 700, fontSize: 16 }}>
-                    Backlog
-                  </Typography>
-                  <ToneChip label={view.backlog.length} tone="primary.main" />
-                </Box>
-                <EstimateSummary tasks={view.backlog} />
-              </Box>
-            }
+            header={(fold) => <ListHeader fold={fold} title="Backlog" meta={backlogMeta(view.backlog)} />}
             // above the rows, so adding never needs scrolling past a long backlog
-            toolbar={canEditTasks && <QuickAddTask projectId={project.id} onCreated={reload} />}
+            toolbar={canEditTasks && <QuickAddRow projectId={project.id} onCreated={reload} />}
           >
             {rows(view.backlog, null)}
           </TaskList>
         </Stack>
 
-        {/* the row that follows the pointer while dragging */}
-        <DragOverlay dropAnimation={dropAnimation}>{draggedTask && <TaskRowContent task={draggedTask} raised lift={!dragging.byKeyboard} />}</DragOverlay>
+        {/* the row that follows the pointer while dragging, with the columns of the table it came from */}
+        <DragOverlay dropAnimation={dropAnimation} style={containerSx}>
+          {draggedTask && <TaskRowContent task={draggedTask} raised lift={!dragging.byKeyboard} />}
+        </DragOverlay>
       </DndContext>
 
       <TaskPanel

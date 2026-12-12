@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Client } from "@stomp/stompjs";
 import { getChatHistory, getChatSocketToken, getChatWebSocketUrl } from "../api/chatApi";
 import { errorMessage, isAbort } from "../utils/apiError";
+import { PROJECT_STATE_STALE_EVENT } from "../api/client";
+import { PROJECT_READ_ONLY_MESSAGE } from "../constants/projects";
 import { CHAT_EVENTS, applyChatEvent, chatErrorAction, mergeChatMessages } from "../utils/chat";
 
 const PAGE_SIZE = 50;
@@ -126,6 +128,8 @@ export const useProjectChat = (projectId, userId) => {
           } catch {
             // no details: the generic text below
           }
+          // the project was completed or archived meanwhile: the page loads it again, which also closes the composer
+          if (body.message === PROJECT_READ_ONLY_MESSAGE) window.dispatchEvent(new Event(PROJECT_STATE_STALE_EVENT));
           setFailure({
             action: chatErrorAction(body.path),
             code: body.code ?? null,

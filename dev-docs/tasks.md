@@ -81,7 +81,7 @@ first.)
   "KEY title"), `ATTACHMENT_ADDED` / `ATTACHMENT_REMOVED` (value = the file name, see [attachments.md](attachments.md)),
   `TIME_ENTRY_ADDED` / `TIME_ENTRY_CHANGED` / `TIME_ENTRY_DELETED` (value = "1h 30m on 2026-11-28", never the note,
   see [time-logging.md](time-logging.md)), `RESTORED`. `field`: `TITLE`, `TYPE`, `PRIORITY`, `STATUS` (column names), `ASSIGNEE` (names),
-  `ESTIMATE`, `ESTIMATE_MINUTES`, `LABELS`, `DESCRIPTION` (no values). Values and `actor.name` are snapshots from
+  `ESTIMATE`, `ESTIMATE_MINUTES`, `LABELS`, `DESCRIPTION` (no values), `RESOLUTION` (set when a project is completed with "Close as Won't do", cleared by a reopen; see [project-lifecycle.md](project-lifecycle.md)). Task responses have `closedAsWontDo`. Values and `actor.name` are snapshots from
   the time; enums come as stored. A subtask has its own feed.
 - `historyLine` in [utils/task.js](../src/utils/task.js) turns an entry into words (null = "None", unknown types
   → "updated the task"); [TaskHistory](../src/components/tasks/TaskHistory.jsx) shows the latest 20 first with
@@ -127,7 +127,7 @@ first.)
 ```
 
 - [TaskComments](../src/components/tasks/TaskComments.jsx) in the task page's Activity (it opens first): 20 at a time,
-  Load more at the bottom, the box for a new comment last (only with `COMMENT`, nothing archived). Edit and Delete
+  Load more at the bottom, the box for a new comment last (only with `COMMENT`, and not in a read-only project or workspace). Edit and Delete
   follow `canEdit` / `canDelete`; Delete asks first. Mentions show `mentions[].name` (the current name).
 - Posted, edited and deleted comments replace the loaded copies (`mergeComments` in
   [utils/comment.js](../src/utils/comment.js)), so a later page never shows one twice.

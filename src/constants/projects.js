@@ -5,18 +5,48 @@ export const TEMPLATES = {
   KANBAN: { value: "KANBAN", label: "Kanban", description: "A continuous flow of work on a board, without sprints." },
 };
 
-// ASSUMED until R30 (archiving projects): the backend has no project status yet
+// the only three project states (PMP-63 / PMP-186): ACTIVE is editable, COMPLETED and ARCHIVED are read-only
 export const PROJECT_STATUS = {
   ACTIVE: "ACTIVE",
+  COMPLETED: "COMPLETED",
   ARCHIVED: "ARCHIVED",
 };
+
+// how each state is shown (a tag next to the project's name)
+export const PROJECT_STATUS_LABEL = {
+  ACTIVE: "Active",
+  COMPLETED: "Completed",
+  ARCHIVED: "Archived",
+};
+
+// what to do with the open tasks when a project is completed (POST /projects/{id}/complete, `openTasks`)
+export const OPEN_TASKS = {
+  LEAVE_OPEN: "LEAVE_OPEN",
+  CLOSE_AS_WONT_DO: "CLOSE_AS_WONT_DO",
+};
+
+// the closure summary's own words for the choice above
+export const OPEN_TASKS_LABEL = {
+  LEAVE_OPEN: "Left open (not delivered)",
+  CLOSE_AS_WONT_DO: "Closed as Won't do",
+};
+
+// backend limits (PMP186 lifecycle docs): free text, plain
+export const LESSONS_LEARNED_MAX = 10000;
+export const ARCHIVE_REASON_MAX = 1000;
+
+// the exact texts the backend sends for the two lifecycle conflicts (409): the read-only one makes the page load the
+// project again, the sprint one is shown as it is
+export const PROJECT_READ_ONLY_MESSAGE = "Project is read-only.";
+export const ACTIVE_SPRINT_MESSAGE = "Complete the active sprint first.";
 
 // what to tell the user when a change to a project is refused, by error code (projects-docs.md §4, roles-docs.md §5)
 export const PROJECT_ERROR_MESSAGES = {
   ACCESS_DENIED: "You don't have permission to do this.",
   RESOURCE_NOT_FOUND: "This project no longer exists, or you no longer have access to it.",
   WORKSPACE_ARCHIVED: "This workspace is archived. Restore it to make changes.",
-  PROJECT_ARCHIVED: "This project is archived. Restore it to make changes.", // ASSUMED (R30)
+  // the backend's own text for a 409: "Complete the active sprint first.", "Project is read-only.", a competing job, ...
+  CONFLICT: null,
   LAST_PROJECT_MANAGER: "A project must have at least one Project Manager. Make someone else Project Manager first.",
 };
 
@@ -62,7 +92,7 @@ export const PERMISSIONS = {
   VIEW_PROJECT: "VIEW_PROJECT", // the project and its member list
   VIEW_WORK: "VIEW_WORK", // tasks, comments, sprints, reports (a non-member workspace admin lacks it)
   EDIT_SETTINGS: "EDIT_SETTINGS", // name and description (story 8)
-  ARCHIVE_PROJECT: "ARCHIVE_PROJECT", // archive, restore, delete (R30)
+  ARCHIVE_PROJECT: "ARCHIVE_PROJECT", // complete, reopen, archive, restore and (with membership) the handover export (PMP-63)
   MANAGE_MEMBERS: "MANAGE_MEMBERS", // add people / a team, remove people
   MANAGE_ROLES: "MANAGE_ROLES", // change members' project roles
   CONFIGURE_BOARD: "CONFIGURE_BOARD", // board columns and WIP limits (R16)

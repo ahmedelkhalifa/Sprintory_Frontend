@@ -15,7 +15,7 @@ frontend. API calls in [dependenciesApi.js](../src/api/dependenciesApi.js), pure
 - **Soft blocking:** moving a blocked task forward is allowed after a warning (§ Moving below).
 - **Permissions:** reading needs project membership (a non-member, a workspace admin outside the project too, gets
   `404`). Adding and removing need `DEPENDENCY_MANAGE` (every project role except Viewer). Archived workspace or a
-  completed / archived project: read-only (`409`).
+  completed / archived project: read-only (`409 Project is read-only.`).
 
 ## Endpoints
 

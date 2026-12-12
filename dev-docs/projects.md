@@ -11,7 +11,7 @@ Source: `sprintory_backend/docs/projects-docs.md` (and `roles-docs.md` §3), as 
 - Each member has one or more project roles ([roles.md](roles.md)). People added to a project, one by one or through a team, get `MEMBER`.
 - Project Managers **and** workspace admins manage membership and settings. A project always keeps at least one Project Manager.
 - Private: anyone else gets `404`. Archived workspace: readable, every change gets `409 WORKSPACE_ARCHIVED`.
-- Not available yet: archiving a project (R30), deleting a single project. Board columns (R16) are in
+- Completing, archiving, restoring and reopening a project: [project-lifecycle.md](project-lifecycle.md). Deleting a single project does not exist. Board columns (R16) are in
   [tasks.md](tasks.md#configuring-columns-real-r16-backend-docsboard-docsmd).
 
 ## Who can do what
@@ -93,23 +93,14 @@ A workspace admin who isn't a project member gets `roles: []`, but `permissions`
 | `LAST_PROJECT_MANAGER` | 409 | removing the last Project Manager |
 | `WORKSPACE_ARCHIVED` | 409 | any change in an archived workspace |
 
+## Lifecycle: complete, archive, restore, reopen (PMP-63 / PMP-186)
+
+The backend has it; the full contract and the frontend's part are in [project-lifecycle.md](project-lifecycle.md). `ProjectResponse` also has
+`status` (`ACTIVE` / `COMPLETED` / `ARCHIVED`), `readOnly`, `closedAt`, `archivedFrom`, `archiveReason`, `archivedAt`. The list takes `status` and
+`showArchived`; without them it has active and completed projects. There is no project delete.
+
 ## Coming later
 
 | Story | Adds |
 | --- | --- |
 | R13–R15 | sprints; `activeSprintId` on the board gets a value |
-| R30 | completing and archiving a project (`ARCHIVE_PROJECT`) |
-
-### Assumed by the frontend (not in the backend yet)
-
-The projects pages already have UI for R30, built against the shapes below (the `ASSUMED` block in [projectsApi.js](../src/api/projectsApi.js)). They copy the workspace (archive/restore) and team (DELETE) patterns. **Backend: please implement these shapes, or tell us what changed.** Until then, these buttons fail with an error and the Archived tab shows every project.
-
-| Method | Path | Body | Success | Needs | Frontend |
-| --- | --- | --- | --- | --- | --- |
-| POST | `/projects/{projectId}/archive` | — | `200` ProjectResponse | `ARCHIVE_PROJECT` | `archiveProject` |
-| POST | `/projects/{projectId}/restore` | — | `200` ProjectResponse | `ARCHIVE_PROJECT` | `restoreProject` |
-| DELETE | `/projects/{projectId}` | — | `204` | `ARCHIVE_PROJECT` (no delete permission exists yet) | `deleteProject` |
-| GET | `/workspaces/{workspaceId}/projects?status=ACTIVE\|ARCHIVED` | — | filtered list; no `status` = all | — | `listProjects` |
-
-- Assumed `ProjectResponse` fields: `createdAt` (the details card shows "—" without it) and `status` (`ACTIVE` / `ARCHIVED`; missing = active).
-- Assumed error: `409 PROJECT_ARCHIVED` for any change to an archived project other than restore and delete.

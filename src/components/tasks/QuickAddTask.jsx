@@ -1,40 +1,13 @@
-import { useState } from "react";
 import { Box, Button, MenuItem, TextField } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
-import { createTask } from "../../api/tasksApi";
-import { useSubmit } from "../../hooks/useSubmit";
-import { TASK_ERROR_MESSAGES, TASK_TYPES } from "../../constants/tasks";
-import { TASK_TITLE_MAX, validateTask } from "../../utils/validation";
+import { TASK_TYPES } from "../../constants/tasks";
+import { TASK_TITLE_MAX } from "../../utils/validation";
+import { useQuickAddTask } from "./useQuickAddTask";
 
-// "Create task" bar at the top of the backlog (and of a Kanban board): pick a type, type a title, Enter.
-// The field keeps focus, so several tasks can be added in a row; details are set later in the drawer.
-// New tasks start in the board's first column and last in the backlog.
+// "Create task" bar at the top of a Kanban board: pick a type, type a title, Enter (logic in useQuickAddTask).
+// The backlog has its own row-shaped version, backlog/QuickAddRow.
 const QuickAddTask = ({ projectId, onCreated }) => {
-  const [title, setTitle] = useState("");
-  const [type, setType] = useState(TASK_TYPES.STORY.value);
-  const [titleError, setTitleError] = useState("");
-  const submit = useSubmit(TASK_ERROR_MESSAGES);
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    const error = validateTask({ title }).title ?? "";
-    setTitleError(error);
-    if (error || submit.submitting) return;
-
-    const { ok, error: apiError } = await submit.run(() => createTask(projectId, { title: title.trim(), type }));
-    if (ok) {
-      setTitle("");
-      onCreated();
-      return;
-    }
-    const fieldError = apiError.response?.data?.fieldErrors?.title;
-    if (fieldError) {
-      setTitleError(fieldError);
-      submit.clearError();
-    }
-  };
-
-  const message = titleError || submit.error;
+  const { title, setTitle, type, setType, message, submitting, handleSubmit } = useQuickAddTask(projectId, onCreated);
 
   return (
     <Box
@@ -65,16 +38,12 @@ const QuickAddTask = ({ projectId, onCreated }) => {
         fullWidth
         placeholder="What needs to be done?"
         value={title}
-        onChange={(e) => {
-          setTitle(e.target.value);
-          if (titleError) setTitleError("");
-          if (submit.error) submit.clearError();
-        }}
+        onChange={(e) => setTitle(e.target.value)}
         error={Boolean(message)}
         helperText={message}
         slotProps={{ htmlInput: { "aria-label": "New task title", maxLength: TASK_TITLE_MAX } }}
       />
-      <Button type="submit" variant="outlined" startIcon={<AddIcon />} loading={submit.submitting} sx={{ flexShrink: 0, height: 40 }}>
+      <Button type="submit" variant="outlined" startIcon={<AddIcon />} loading={submitting} sx={{ flexShrink: 0, height: 40 }}>
         Add
       </Button>
     </Box>

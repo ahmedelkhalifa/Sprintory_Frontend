@@ -4,15 +4,16 @@ import { Alert, Box, Button, Snackbar } from "@mui/material";
 import PageLayout from "../../components/layouts/PageLayout";
 import ProjectDialogs from "../../components/projects/ProjectDialogs";
 import AddIcon from "@mui/icons-material/Add";
+import ProjectStateBanner from "../../components/projects/ProjectStateBanner";
 import ProjectOverviewHeader from "../../components/projects/overview/ProjectOverviewHeader";
 import ProjectActionsMenu from "../../components/projects/overview/ProjectActionsMenu";
 import ProjectTabs from "../../components/projects/overview/ProjectTabs";
 import { projectActionsFor } from "../../components/projects/projectActions";
 import { tabsFor } from "../../components/projects/overview/tabList";
 
-// pages opened from the Overview that aren't tabs of their own (a milestone, the allocations, the workload): Overview
-// stays selected
-const OVERVIEW_PAGES = ["milestones", "allocations", "workload"];
+// pages opened from the Overview that aren't tabs of their own (a milestone, the allocations, the workload, the closure
+// summary): Overview stays selected
+const OVERVIEW_PAGES = ["milestones", "allocations", "workload", "closure"];
 import { canOpenProjectChat } from "../../utils/chat";
 import { listProjectMembers } from "../../api/projectsApi";
 import { useAsync } from "../../hooks/useAsync";
@@ -21,12 +22,13 @@ import { useProjectAccess, useWorkspaceAccess } from "../../hooks/useResourceAcc
 import { useTasksChanged } from "../../hooks/useTasksChanged";
 import {
   can,
-  isProjectArchived,
+  closurePath,
+  hasClosureSummary,
+  isProjectReadOnly,
   projectPath,
   projectSettingsPath,
   projectTabOf,
   projectTabPath,
-  projectsPath,
 } from "../../utils/project";
 import { isWorkspaceArchived } from "../../utils/workspace";
 import { EMPTY_TASK_FILTERS } from "../../utils/taskFilters";
@@ -70,9 +72,9 @@ const ProjectPage = () => {
   );
 
   const workspaceArchived = isWorkspaceArchived(workspace);
-  const projectArchived = isProjectArchived(project);
-  // hiding is only for usability, the backend refuses anyway
-  const writable = !workspaceArchived && !projectArchived;
+  // hiding is only for usability, the backend refuses anyway. A completed or archived project is read-only (the
+  // response's `readOnly`, which also covers an archived workspace)
+  const writable = !workspaceArchived && !isProjectReadOnly(project);
   const canManage = can(project, PERMISSIONS.MANAGE_MEMBERS) && writable;
   const canCreateTask = can(project, PERMISSIONS.EDIT_TASKS) && writable;
   const scrum = project.template === "SCRUM";
@@ -100,6 +102,12 @@ const ProjectPage = () => {
   };
   const afterTaskCreated = (task) => {
     setCreatedTask(task);
+    setTaskVersion((v) => v + 1);
+  };
+  // after complete / archive / restore / reopen the project (status, readOnly, permissions) loads again; the open tab
+  // reloads with it through its new `project`
+  const reloadAfterStatusChange = () => {
+    reloadAfterChange();
     setTaskVersion((v) => v + 1);
   };
 
@@ -152,6 +160,9 @@ const ProjectPage = () => {
               onAction={(type) => openDialog({ type })}
               peoplePath={settingsPath("people")}
               settingsPath={settingsPath("general")}
+              closurePath={
+                hasClosureSummary(project) && can(project, PERMISSIONS.VIEW_WORK) ? closurePath(workspace, project) : undefined
+              }
             />
           </>
         }
@@ -160,13 +171,7 @@ const ProjectPage = () => {
       <ProjectTabs value={OVERVIEW_PAGES.includes(tab) ? "overview" : tab} tabs={tabs} pathFor={tabPath} />
 
       {/* under the tabs, so the header and its tabs stay one block */}
-      {(workspaceArchived || projectArchived) && (
-        <Alert severity="info" sx={{ mt: -0.5, mb: 2.5 }}>
-          {workspaceArchived
-            ? "This workspace is archived. Projects are read-only."
-            : "This project is archived. Restore it from the ⋯ menu at the top to make changes."}
-        </Alert>
-      )}
+      <ProjectStateBanner workspace={workspace} project={project} />
 
       {/* a new tab follows the underline: it comes in from the side the underline went to (keyed on the tab, so
           Settings sections and a sprint's page don't move) */}
@@ -179,7 +184,8 @@ const ProjectPage = () => {
         project={project}
         onChanged={reloadAfterChange}
         onTaskCreated={afterTaskCreated}
-        onDeleted={() => navigate(projectsPath(workspace), { replace: true })}
+        onStatusChanged={reloadAfterStatusChange}
+        onStale={reloadProject}
       />
 
       <Snackbar

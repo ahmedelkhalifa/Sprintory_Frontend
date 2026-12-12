@@ -1,5 +1,5 @@
 import { projectTabPath } from "./project.js";
-import { formatEstimate } from "./task.js";
+import { formatEstimate, sumEstimates } from "./task.js";
 
 // Pure helpers for sprints (backend sprints-docs.md; summary in dev-docs/sprints.md).
 
@@ -58,6 +58,15 @@ export const carriedOverLabel = (task) =>
 
 // tasks without story points; like the backend's `unestimatedTaskIds`, 0 is an estimate
 export const countUnestimated = (tasks) => tasks.filter((task) => task.estimate == null || task.estimate === "").length;
+
+// A list's work per stage for StageBar: { TODO, IN_PROGRESS, DONE, total, byPoints }, in points, or in tasks while
+// nothing is estimated. `tasks` come from describeTasks, so each has its `stage`.
+export const workByStage = (tasks) => {
+  const byPoints = sumEstimates(tasks) > 0;
+  const amount = (list) => (byPoints ? sumEstimates(list) : list.length);
+  const inStage = (stage) => amount(tasks.filter((task) => task.stage === stage));
+  return { TODO: inStage("TODO"), IN_PROGRESS: inStage("IN_PROGRESS"), DONE: inStage("DONE"), total: amount(tasks), byPoints };
+};
 
 /**
  * What the Create / Edit sprint window sends (sprints-docs §2). Creating sends every field ("" becomes null, so the

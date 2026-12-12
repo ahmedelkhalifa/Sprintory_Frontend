@@ -6,15 +6,26 @@ import PersonAddAlt1OutlinedIcon from "@mui/icons-material/PersonAddAlt1Outlined
 import EventNoteOutlinedIcon from "@mui/icons-material/EventNoteOutlined";
 import UploadFileOutlinedIcon from "@mui/icons-material/UploadFileOutlined";
 import GroupOutlinedIcon from "@mui/icons-material/GroupOutlined";
+import FactCheckOutlinedIcon from "@mui/icons-material/FactCheckOutlined";
 import TuneOutlinedIcon from "@mui/icons-material/TuneOutlined";
 import { hoverTransition, pressable } from "../../../theme/motion";
 
 // The project header's "⋯" menu: everything that isn't Create task, in three groups. Invite (greyed out without the
 // permission), Plan sprint (Scrum: a link to the Backlog, where sprints are planned) and Upload file (waits for file
 // storage); then the caller's project actions (projectActionsFor, the same rules as the projects list's ⋮ menu);
-// then links to Settings → People and access and all of Settings, which everyone who can open the project may read.
+// then the Closure summary (a project that was completed, `closurePath`) and links to Settings → People and access and
+// all of Settings, which everyone who can open the project may read.
 // A window opened from here goes back into the ⋯ button when it closes (ZoomFromTrigger).
-const ProjectActionsMenu = ({ canInvite, onInvite, backlogPath, actions, onAction, peoplePath, settingsPath }) => {
+const ProjectActionsMenu = ({
+  canInvite,
+  onInvite,
+  backlogPath,
+  actions,
+  onAction,
+  peoplePath,
+  settingsPath,
+  closurePath,
+}) => {
   const [anchor, setAnchor] = useState(null);
   const close = () => setAnchor(null);
   const choose = (run) => {
@@ -85,6 +96,14 @@ const ProjectActionsMenu = ({ canInvite, onInvite, backlogPath, actions, onActio
         ))}
 
         <Divider />
+        {closurePath && (
+          <MenuItem component={RouterLink} to={closurePath} onClick={close}>
+            <ListItemIcon>
+              <FactCheckOutlinedIcon fontSize="small" />
+            </ListItemIcon>
+            <ListItemText>Closure summary</ListItemText>
+          </MenuItem>
+        )}
         <MenuItem component={RouterLink} to={peoplePath} onClick={close}>
           <ListItemIcon>
             <GroupOutlinedIcon fontSize="small" />

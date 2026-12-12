@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Alert, Box, MenuItem, Stack, TextField, Typography } from "@mui/material";
 import { getBurndown } from "../../api/burndownApi";
+import ExportButton from "./ExportButton";
+import { exportProjectReport } from "../../api/exportsApi";
 import { useAsync } from "../../hooks/useAsync";
 import { SPRINT_STATUS } from "../../constants/tasks";
 import { reveal } from "../../theme/motion";
@@ -35,7 +37,7 @@ const OptionSelect = ({ label, value, options, onChange }) => (
   </TextField>
 );
 
-const BurndownView = ({ projectId }) => {
+const BurndownView = ({ project, projectId }) => {
   const [searchParams, setSearchParams] = useSearchParams();
   const [options, setOptions] = useState(loadOptions);
 
@@ -140,6 +142,11 @@ const BurndownView = ({ projectId }) => {
         {data?.sprintStatus === "CANCELLED" && (
           <ToneChip label={SPRINT_STATUS.CANCELLED.label} tone={SPRINT_STATUS.CANCELLED.tone} />
         )}
+        <ExportButton
+          onExport={(format) => exportProjectReport(project, "burndown", format, { sprintId, unit, days })}
+          disabled={!sprintId || !data}
+          sx={{ ml: "auto" }}
+        />
       </Stack>
       {renderBurndown()}
     </Stack>

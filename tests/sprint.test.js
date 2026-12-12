@@ -11,6 +11,7 @@ import {
   sprintEndedText,
   sprintPath,
   sprintRequest,
+  workByStage,
 } from "../src/utils/sprint.js";
 import { fieldErrorsAs, SPRINT_END_FIELD_TEXTS, validateCancelSprint, validateCompleteSprint } from "../src/utils/validation.js";
 
@@ -18,6 +19,21 @@ const values = (extra = {}) => ({ name: "", goal: "", capacity: "", startDate: "
 
 test("countUnestimated counts tasks without points, and 0 is an estimate", () => {
   assert.equal(countUnestimated([{ estimate: null }, { estimate: 0 }, { estimate: 3 }, { estimate: "" }]), 2);
+});
+
+test("workByStage adds up points per stage, or counts tasks while none has points", () => {
+  const tasks = [
+    { stage: "DONE", estimate: 3 },
+    { stage: "DONE", estimate: 8 },
+    { stage: "IN_PROGRESS", estimate: 5 },
+    { stage: "TODO", estimate: null },
+  ];
+  assert.deepEqual(workByStage(tasks), { TODO: 0, IN_PROGRESS: 5, DONE: 11, total: 16, byPoints: true });
+  assert.deepEqual(
+    workByStage(tasks.map((task) => ({ ...task, estimate: null }))),
+    { TODO: 1, IN_PROGRESS: 1, DONE: 2, total: 4, byPoints: false },
+  );
+  assert.equal(workByStage([]).total, 0);
 });
 
 test("sprintRequest on create sends nulls so the backend names and dates the sprint", () => {

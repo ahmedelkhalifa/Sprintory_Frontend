@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Alert, Box, Button } from "@mui/material";
+import { Alert, Box, Button, FormControlLabel, Switch } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
 import PageLayout from "../../components/layouts/PageLayout";
 import PageHeader from "../../components/general/PageHeader";
@@ -28,35 +28,46 @@ const PROJECTS_PER_PAGE = 10;
 const EMPTY_MESSAGES = {
   [ALL_PROJECTS]: "You're not in any project yet.",
   [PROJECT_STATUS.ACTIVE]: "No active projects.",
+  [PROJECT_STATUS.COMPLETED]: "No completed projects.",
   [PROJECT_STATUS.ARCHIVED]: "No archived projects.",
 };
 
 // /workspaces/:workspaceSlug/projects: WorkspaceAccessGuard has loaded the workspace
 // (and remounts this page when the workspace changes, so nothing from the previous one is shown).
-// The workspace's projects, by tab (all / active / archived), searchable and paged.
+// The workspace's projects, by tab (all / active / completed / archived), searchable and paged.
 // Any member of an active workspace can create a project; the ⋮ menu shows what each project allows.
 const ProjectsPage = () => {
   const { workspace } = useWorkspaceAccess();
   const workspaceId = workspace.id;
   const [tab, setTab] = useState(ALL_PROJECTS);
-  // which window is open: { type: "create" } or { type: "edit" | "archive" | "restore" | "delete", project }
+  // which window is open: { type: "create" } or { type: "edit" | "complete" | "archive" | "restore" | "reopen", project }
   const [dialog, setDialog] = useState(null);
   // the windows render from this (kept a moment after closing, so they can play their close)
   const shown = useLatched(dialog);
   // bumped after every change, so the tab counts are fetched again
   const [version, setVersion] = useState(0);
   const readOnly = isWorkspaceArchived(workspace);
+  // "Show archived" adds the archived projects to the All tab; the other tabs pick their own state
+  const [showArchived, setShowArchived] = useState(false);
 
   const list = usePagedList(
     (params, signal) =>
-      listProjects(workspaceId, { ...params, status: tab === ALL_PROJECTS ? undefined : tab }, signal),
-    [workspaceId, tab],
+      listProjects(
+        workspaceId,
+        {
+          ...params,
+          status: tab === ALL_PROJECTS ? undefined : tab,
+          showArchived: tab === ALL_PROJECTS && showArchived ? true : undefined,
+        },
+        signal,
+      ),
+    [workspaceId, tab, showArchived],
     {
       size: PROJECTS_PER_PAGE,
       fallback: "Couldn't load your projects. Please try again.",
     },
   );
-  const counts = useProjectTabCounts(workspaceId, version);
+  const counts = useProjectTabCounts(workspaceId, version, showArchived);
   const projectIds = list.items.map((project) => project.id);
   const previews = useMembersPreview(projectIds);
   // the health labels come after the rows, in one request per page or search (PMP-184)
@@ -98,7 +109,28 @@ const ProjectsPage = () => {
 
       <SectionCard
         header={<ProjectStatusTabs value={tab} onChange={changeTab} counts={counts} />}
-        toolbar={<SearchField value={list.search} onChange={list.setSearch} placeholder="Search projects" />}
+        toolbar={
+          <Box sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 1.5 }}>
+            {tab === ALL_PROJECTS && (
+              <FormControlLabel
+                control={
+                  <Switch
+                    size="small"
+                    checked={showArchived}
+                    onChange={(e) => {
+                      setShowArchived(e.target.checked);
+                      list.setPage(0);
+                    }}
+                  />
+                }
+                label="Show archived"
+                slotProps={{ typography: { variant: "body2" } }}
+                sx={{ mr: 0 }}
+              />
+            )}
+            <SearchField value={list.search} onChange={list.setSearch} placeholder="Search projects" />
+          </Box>
+        }
       >
         <LoadState
           loading={list.loading}
@@ -138,13 +170,14 @@ const ProjectsPage = () => {
       {shown?.type === "edit" && (
         <EditProjectDialog open={dialog?.type === "edit"} project={shown.project} onClose={closeDialog} onSaved={afterChange} />
       )}
-      {["archive", "restore", "delete"].includes(shown?.type) && (
+      {["complete", "archive", "restore", "reopen"].includes(shown?.type) && (
         <ProjectStatusDialog
           open={dialog?.type === shown.type}
           action={shown.type}
           project={shown.project}
           onClose={closeDialog}
           onDone={afterChange}
+          onStale={list.reload}
         />
       )}
     </PageLayout>

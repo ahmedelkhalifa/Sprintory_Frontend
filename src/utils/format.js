@@ -15,6 +15,15 @@ export const formatDate = (date) => {
   });
 };
 
+// a period without saying a shared year twice: "Dec 10 – Dec 23, 2026", "Dec 24, 2026 – Jan 6, 2027"; "" without
+// both dates
+export const formatDateRange = (start, end) => {
+  const [from, to] = [formatDate(start), formatDate(end)];
+  if (!from || !to) return "";
+  const year = to.slice(-6); // ", 2026"
+  return `${from.endsWith(year) ? from.slice(0, -year.length) : from} – ${to}`;
+};
+
 // minutes the way people read them: 90 → "1h 30m", 45 → "45m", 120 → "2h", 0 → "0m"; "" for none
 export const formatMinutes = (minutes) => {
   if (minutes == null || minutes === "") return "";

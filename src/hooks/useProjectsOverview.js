@@ -4,23 +4,24 @@ import { PROJECT_STATUS } from "../constants/projects";
 import { useAsync } from "./useAsync";
 
 /**
- * How many projects each tab has: { all, active, archived } (or null while loading).
- * Asks for one item per tab and reads the total; pass `version` to count again after a change.
- * ASSUMED until R30: the backend ignores `status` today, so all three counts are the same.
+ * How many projects each tab has: { all, active, completed, archived } (or null while loading).
+ * Asks for one item per tab and reads the total; pass `version` to count again after a change. `all` is what the list
+ * shows without a filter (active and completed), or with the archived ones too when `showArchived` is on.
  */
-export const useProjectTabCounts = (workspaceId, version) => {
-  const count = (status, signal) =>
-    listProjects(workspaceId, { size: 1, status }, signal).then((page) => page.totalElements);
+export const useProjectTabCounts = (workspaceId, version, showArchived = false) => {
+  const count = (params, signal) =>
+    listProjects(workspaceId, { size: 1, ...params }, signal).then((page) => page.totalElements);
   const { data } = useAsync(
     async (signal) => {
-      const [all, active, archived] = await Promise.all([
-        count(undefined, signal),
-        count(PROJECT_STATUS.ACTIVE, signal),
-        count(PROJECT_STATUS.ARCHIVED, signal),
+      const [all, active, completed, archived] = await Promise.all([
+        count(showArchived ? { showArchived: true } : {}, signal),
+        count({ status: PROJECT_STATUS.ACTIVE }, signal),
+        count({ status: PROJECT_STATUS.COMPLETED }, signal),
+        count({ status: PROJECT_STATUS.ARCHIVED }, signal),
       ]);
-      return { all, active, archived };
+      return { all, active, completed, archived };
     },
-    [workspaceId, version],
+    [workspaceId, version, showArchived],
     { enabled: Boolean(workspaceId) },
   );
   return data;

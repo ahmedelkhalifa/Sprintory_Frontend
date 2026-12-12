@@ -12,6 +12,7 @@ import { useSubmit } from "../../../hooks/useSubmit";
 import { TASK_ERROR_MESSAGES, TASK_STAGES } from "../../../constants/tasks";
 import { memberLabel } from "../../../utils/people";
 import StatusIcon from "../StatusIcon";
+import WontDoMark from "../WontDoMark";
 import { findAssignee, formatMinutes, statusFill, subtaskChanges, subtaskValues, taskPath, taskStage } from "../../../utils/task";
 
 // One subtask in its parent's list, like a Jira child issue: key and title link to the subtask's own page; status and
@@ -119,6 +120,8 @@ const SubtaskRow = ({ workspace, project, parentId, subtask, columns, people, ca
               </Typography>
             </Box>
           )}
+
+          <WontDoMark task={subtask} />
 
           {canEdit && (
             <TaskDeleteAction

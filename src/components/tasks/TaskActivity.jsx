@@ -4,7 +4,7 @@ import TaskComments from "./TaskComments";
 import TaskHistory from "./TaskHistory";
 import { useWorkspaceAccess } from "../../hooks/useResourceAccess";
 import { PERMISSIONS } from "../../constants/projects";
-import { can, isProjectArchived } from "../../utils/project";
+import { can, isProjectReadOnly } from "../../utils/project";
 import { isWorkspaceArchived } from "../../utils/workspace";
 
 const tabSx = { minHeight: 40, textTransform: "none", fontWeight: 600, px: 1.5, minWidth: 0 };
@@ -15,8 +15,8 @@ const tabSx = { minHeight: 40, textTransform: "none", fontWeight: 600, px: 1.5, 
 const TaskActivity = ({ project, task, members, historyVersion = 0 }) => {
   const { workspace } = useWorkspaceAccess();
   const [tab, setTab] = useState("comments");
-  // Viewers and archived workspaces / projects only read (hiding is for usability, the backend refuses anyway)
-  const canComment = can(project, PERMISSIONS.COMMENT) && !isWorkspaceArchived(workspace) && !isProjectArchived(project);
+  // Viewers and archived workspaces / completed or archived projects only read (hiding is for usability, the backend refuses anyway)
+  const canComment = can(project, PERMISSIONS.COMMENT) && !isWorkspaceArchived(workspace) && !isProjectReadOnly(project);
 
   return (
     <Box sx={{ mt: 4 }}>

@@ -21,7 +21,14 @@ const PROJECT_TAB_BY_TYPE = {
   ALLOCATION_ADDED: "allocations",
   ALLOCATION_CHANGED: "allocations",
   ALLOCATION_REMOVED: "allocations",
+  // a ready or failed handover package is on the closure page; a lifecycle change opens the project itself
+  PROJECT_HANDOVER_READY: "closure",
+  PROJECT_HANDOVER_FAILED: "closure",
 };
+
+// a project was completed, archived, restored or reopened, or its handover package is ready / failed (PMP-186)
+const LIFECYCLE_TYPES = ["PROJECT_LIFECYCLE_CHANGED", "PROJECT_HANDOVER_READY", "PROJECT_HANDOVER_FAILED"];
+export const isProjectLifecycleNotification = (type) => LIFECYCLE_TYPES.includes(type);
 
 const KINDS = ["TASK", "SPRINT", "PROJECT"];
 
