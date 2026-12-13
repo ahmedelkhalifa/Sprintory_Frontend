@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { Box, Button, Popover, Typography } from "@mui/material";
 
-// A count on the Timeline's toolbar ("6 conflicts") that opens its list, so the list takes no room from the chart.
+// A count on a toolbar ("6 conflicts" on the Timeline, "2 over 100%" on the Workload page) that opens its list, so the
+// list takes no room from the chart. `height` is the toolbar's.
 // `hint` says what the list is for; `children(close)` draws the rows and may close it when one is picked. It isn't
 // there at all without anything to list, so the caller renders it only then
-const ToolbarList = ({ icon, label, hint, width = 400, children }) => {
+const ToolbarList = ({ icon, label, hint, width = 400, height = 40, children }) => {
   const [anchor, setAnchor] = useState(null);
   const close = () => setAnchor(null);
 
@@ -17,7 +18,7 @@ const ToolbarList = ({ icon, label, hint, width = 400, children }) => {
         onClick={(event) => setAnchor(event.currentTarget)}
         aria-haspopup="dialog"
         aria-expanded={Boolean(anchor)}
-        sx={{ height: 40, fontWeight: 600 }}
+        sx={{ height, fontWeight: 600 }}
       >
         {label}
       </Button>

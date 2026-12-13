@@ -1,6 +1,6 @@
 import { ListItemButton, Typography } from "@mui/material";
 import WarningAmberRoundedIcon from "@mui/icons-material/WarningAmberRounded";
-import ToolbarList from "./ToolbarList";
+import ToolbarList from "../general/ToolbarList";
 import { TOOLBAR_ROW_SX } from "./timelineLayout";
 
 // The schedule's conflicts (PMP-48 AC 17, 20; backend schedule-docs §2-3) behind a "6 conflicts" button on the

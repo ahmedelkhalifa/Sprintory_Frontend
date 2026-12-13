@@ -61,7 +61,7 @@ Optional filters (AND): `assigneeId`, `statusId`, `statusCategory`, `milestoneId
 - **Clicking a bar** opens the task page **in a new browser tab**, and **clicking a diamond** its milestone page
   (`milestonePath`, §4); coming back (the tab shows again, or the window gets the focus) reloads the schedule, so fixed
   dates and conflicts show at once. There is a Refresh button too.
-- **Lists behind toolbar buttons** ([ToolbarList](../src/components/timeline/ToolbarList.jsx)), there only when they have
+- **Lists behind toolbar buttons** ([ToolbarList](../src/components/general/ToolbarList.jsx)), there only when they have
   something: "6 conflicts" ([ConflictsList](../src/components/timeline/ConflictsList.jsx): pick one to scroll to it, the
   blocked row, else the blocker) and "4 unscheduled" ([UnscheduledList](../src/components/timeline/UnscheduledList.jsx):
   the hint, Set dates / Open).

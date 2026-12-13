@@ -2,7 +2,7 @@ import { Box, Button, Typography } from "@mui/material";
 import EventBusyOutlinedIcon from "@mui/icons-material/EventBusyOutlined";
 import OpenInNewIcon from "@mui/icons-material/OpenInNew";
 import StageIcon from "./StageIcon";
-import ToolbarList from "./ToolbarList";
+import ToolbarList from "../general/ToolbarList";
 import { taskPath } from "../../utils/task";
 import { NEW_TAB, TOOLBAR_ROW_SX } from "./timelineLayout";
 

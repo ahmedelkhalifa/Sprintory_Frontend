@@ -8,9 +8,12 @@ import {
   isCurrentBucket,
   isFromWorkload,
   isWeekend,
-  personPeak,
+  isWorkloadEmpty,
+  nothingPlannedText,
   runTooltipLines,
+  startsWeek,
   workloadRuns,
+  workloadShare,
   isWorkloadAlert,
   namedWarnings,
   openTasksText,
@@ -112,11 +115,17 @@ test("workloadLevel / isWorkloadAlert: the server's four levels", () => {
   assert.equal(isWorkloadAlert("NOT_ALLOCATED"), false);
 });
 
-test("workloadColumnLabel: weekly start and end, daily date and weekday", () => {
-  assert.deepEqual(workloadColumnLabel(week(), "week"), { title: "18 Jan", subtitle: "to 24 Jan" });
+test("workloadColumnLabel: a week's dates on one line, a day's number with its weekday and month", () => {
+  assert.equal(workloadColumnLabel(week(), "week").title, "18 – 24 Jan");
+  assert.equal(workloadColumnLabel(week({ start: "2026-12-28", end: "2027-01-03" }), "week").title, "28 Dec – 3 Jan");
   // a clipped one-day week at the range's edge
-  assert.deepEqual(workloadColumnLabel(week({ start: "2027-01-24", end: "2027-01-24" }), "week"), { title: "24 Jan", subtitle: "" });
-  assert.deepEqual(workloadColumnLabel(day(), "day"), { title: "21 Jan", subtitle: "Thu" });
+  assert.equal(workloadColumnLabel(week({ start: "2027-01-24", end: "2027-01-24" }), "week").title, "24 Jan");
+  assert.deepEqual(workloadColumnLabel(day(), "day"), {
+    title: "21",
+    weekday: "Thu",
+    month: "Jan",
+    full: "Thu 21 Jan",
+  });
 });
 
 test("isCurrentBucket: the column holding today", () => {
@@ -130,17 +139,26 @@ test("isWeekend: Saturdays and Sundays", () => {
   assert.equal(isWeekend("2027-01-23"), true);
   assert.equal(isWeekend("2027-01-24"), true);
   assert.equal(isWeekend("2027-01-25"), false);
+  assert.equal(startsWeek("2027-01-25"), true);
+  assert.equal(startsWeek("2027-01-24"), false);
 });
 
-test("personPeak: the highest bucket, the first on a tie", () => {
-  const a = day({ start: "2027-01-18", total: 60, level: "NORMAL" });
-  const b = day({ start: "2027-01-19", total: 120, level: "OVERALLOCATED" });
-  const c = day({ start: "2027-01-20", total: 120, level: "OVERALLOCATED" });
-  assert.equal(personPeak([a, b, c]), b);
-  assert.equal(personPeak([]), null);
+test("isWorkloadEmpty / nothingPlannedText: a person with nothing in the range", () => {
+  const none = week({ total: 0, level: "NOT_ALLOCATED" });
+  assert.equal(isWorkloadEmpty({ buckets: [none, none] }), true);
+  assert.equal(isWorkloadEmpty({ buckets: [none, week()] }), false);
+  assert.equal(nothingPlannedText("week", 8), "Nothing planned in these 8 weeks");
+  assert.equal(nothingPlannedText("day", 28), "Nothing planned in these 28 days");
+  assert.equal(nothingPlannedText("week", 1), "Nothing planned this week");
 });
 
-test("workloadRuns: same near-full or overallocated days in a row become one run", () => {
+test("workloadShare: the split, only when other projects count", () => {
+  assert.equal(workloadShare({ thisProject: 60, otherProjects: 50 }), "60% here, 50% elsewhere");
+  assert.equal(workloadShare({ thisProject: 60, otherProjects: 0 }), "");
+  assert.equal(workloadShare({ thisProject: 0, otherProjects: 40 }), "all elsewhere");
+});
+
+test("workloadRuns: days in a row with the same numbers become one run", () => {
   const d = (start, total, level, thisProject = total, otherProjects = 0) =>
     day({ start, end: start, total, level, thisProject, otherProjects, peakDates: [start] });
   const runs = workloadRuns([
@@ -152,24 +170,24 @@ test("workloadRuns: same near-full or overallocated days in a row become one run
     d("2027-01-23", 120, "OVERALLOCATED"),
     d("2027-01-24", 0, "NOT_ALLOCATED"),
   ]);
-  // normal days stay apart; a different split starts a new run
+  // the same total with a different split starts a new run
   assert.deepEqual(
     runs.map(({ index, count, start, end }) => [index, count, start, end]),
     [
-      [0, 1, "2027-01-18", "2027-01-18"],
-      [1, 1, "2027-01-19", "2027-01-19"],
+      [0, 2, "2027-01-18", "2027-01-19"],
       [2, 2, "2027-01-20", "2027-01-21"],
       [4, 1, "2027-01-22", "2027-01-22"],
       [5, 1, "2027-01-23", "2027-01-23"],
       [6, 1, "2027-01-24", "2027-01-24"],
     ],
   );
-  assert.deepEqual(runTooltipLines(runs[2], "day"), [
+  assert.deepEqual(runTooltipLines(runs[1], "day"), [
     "20 Jan – 21 Jan 2027",
     "Near full",
     "This project 90% + other projects 0% = 90%",
   ]);
-  assert.deepEqual(runTooltipLines(runs[0], "day"), ["Mon 18 Jan 2027", "This project 60% + other projects 0% = 60%"]);
+  assert.deepEqual(runTooltipLines(runs[0], "day"), ["18 Jan – 19 Jan 2027", "This project 60% + other projects 0% = 60%"]);
+  assert.deepEqual(runTooltipLines(runs[3], "day")[0], "Sat 23 Jan 2027");
 });
 
 test("dayList: days in a row become one stretch", () => {

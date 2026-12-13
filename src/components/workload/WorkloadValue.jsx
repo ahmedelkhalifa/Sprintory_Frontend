@@ -4,7 +4,7 @@ import WorkloadLevelIcon from "./WorkloadLevelIcon";
 import { isWorkloadAlert, workloadLevel } from "../../utils/workload";
 
 // read only by screen readers: the level in words next to its color and icon
-const HIDDEN_SX = { position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap" };
+const HIDDEN_SX = { position: "absolute", width: "1px", height: "1px", overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap" };
 
 // a theme color from its path, e.g. "error.main" -> theme.palette.error.main
 const paletteColor = (theme, path) => path.split(".").reduce((value, key) => value?.[key], theme.palette);
