@@ -1,7 +1,7 @@
 import { Box, Typography } from "@mui/material";
 
 // one fact about a sprint (a <dl> entry): a small label, the value (gray when there's none), an optional note.
-// Used by the Sprints tab's current sprint and an ended sprint's page.
+// Used by a sprint's own page.
 const SprintFact = ({ label, value, note, tone = "text.primary", noteTone = tone, muted = false }) => (
   <Box sx={{ minWidth: 0 }}>
     <Typography component="dt" variant="caption" color="text.secondary" sx={{ display: "block" }}>

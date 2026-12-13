@@ -122,7 +122,8 @@ const LinkDialog = ({ open = true, initial, onApply, onClose }) => {
  * calls `onChange(doc)` with the document (richTextValue(doc) turns it into what a form sends). `ref` gives
  * { clear(), focus() }, e.g. to empty a comment box after posting. `error` outlines it in red.
  * The writing comes first and the tools sit under it, like a composer; with `onSubmit`, a "Ctrl ↵ to save" hint
- * (`submitHint`: "to send" in the chat) shows at the bottom right while the box has the focus.
+ * (`submitHint`: "to send" in the chat, null in a narrow box that says it elsewhere) shows at the bottom right while
+ * the box has the focus.
  */
 const RichTextEditor = ({
   ref,
@@ -270,7 +271,7 @@ const RichTextEditor = ({
             </Fragment>
           ))}
         </Box>
-        {onSubmit && !disabled && (
+        {onSubmit && submitHint && !disabled && (
           <Typography
             className="rte-hint"
             variant="caption"

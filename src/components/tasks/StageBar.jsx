@@ -5,8 +5,8 @@ import { TASK_STAGES } from "../../constants/tasks";
 // the counts are written next to it, so the bar itself is hidden from screen readers). An empty board keeps a plain
 // gray track.
 // `progress` draws it as a progress bar instead: done fills from the left, then in progress, and
-// what's left is the light track.
-const StageBar = ({ board, progress = false }) => {
+// what's left is the light track; `height` makes it taller where it leads.
+const StageBar = ({ board, progress = false, height = 6 }) => {
   const stages = Object.values(TASK_STAGES).filter((stage) => board[stage.value] > 0);
   const colorOf = (stage) => (progress && stage.value === "TODO" ? "action.selected" : stage.bar);
 
@@ -16,7 +16,7 @@ const StageBar = ({ board, progress = false }) => {
       sx={{
         display: "flex",
         gap: "2px",
-        height: 6,
+        height,
         bgcolor: board.total ? "transparent" : "action.selected",
         borderRadius: 999,
         overflow: "hidden",

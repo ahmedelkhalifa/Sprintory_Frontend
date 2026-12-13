@@ -1,147 +1,150 @@
 import { Link as RouterLink } from "react-router-dom";
-import { Box, Button, Divider, Typography } from "@mui/material";
+import { Box, Button, Paper, Tooltip, Typography } from "@mui/material";
 import ArrowForwardRoundedIcon from "@mui/icons-material/ArrowForwardRounded";
-import SectionCard from "../general/SectionCard";
-import ToneChip from "../general/ToneChip";
+import Facts from "../general/Facts";
+import SprintState from "../tasks/SprintState";
+import StageBar from "../tasks/StageBar";
 import DayStrip from "./DayStrip";
-import Fact from "./SprintFact";
-import { SPRINT_STATUS } from "../../constants/tasks";
-import { formatDate } from "../../utils/format";
-import { sprintProgress } from "../../utils/board";
-import { sprintDays, sprintDaysText } from "../../utils/myWork";
+import ScopeChanges from "./ScopeChanges";
+import { TASK_STAGES } from "../../constants/tasks";
+import { formatDateRange } from "../../utils/format";
+import { sprintDays } from "../../utils/myWork";
 import { projectTabPath } from "../../utils/project";
+import { sprintDayCount, sprintFacts, workByStage } from "../../utils/sprint";
 import { formatEstimate } from "../../utils/task";
 
-const plural = (count, noun) => `${count} ${noun}${count === 1 ? "" : "s"}`;
-const points = (value) => `${formatEstimate(value)} ${Number(value) === 1 ? "point" : "points"}`;
+const padSx = { p: { xs: 2, sm: 3 } };
 
-// The Sprints tab's active sprint: name and status, the goal, its days as the day-strip, how much of it is done
-// (live from the tasks on the board: by estimate, or by task count while nothing is estimated), and the numbers the
-// backend keeps (committed at the start, in it now with the change since, capacity, tasks without points).
-// Read-only: the sprint is completed or cancelled from the Board. `overdue` is the board's `activeSprint.overdue`.
-const CurrentSprintPanel = ({ workspace, project, sprint, tasks, columns, overdue }) => {
+// one bar with its name before it and its number after it (under it on phones), so the bars of two lines start and
+// end at the same place and can be compared
+const BarLine = ({ label, strong, rest, tone, children }) => (
+  <Box
+    sx={{
+      display: "grid",
+      gridTemplateColumns: { xs: "48px minmax(0, 1fr)", sm: "48px minmax(0, 1fr) 176px" },
+      columnGap: 2,
+      rowGap: 0.5,
+      alignItems: "center",
+    }}
+  >
+    <Typography variant="body2" sx={{ color: "text.secondary" }}>
+      {label}
+    </Typography>
+    {children}
+    <Typography
+      variant="body2"
+      sx={{ gridColumn: { xs: 2, sm: "auto" }, color: tone ?? "text.secondary", fontVariantNumeric: "tabular-nums" }}
+    >
+      <Box component="span" sx={{ color: tone ?? "text.primary", fontWeight: 600 }}>
+        {strong}
+      </Box>{" "}
+      {rest}
+    </Typography>
+  </Box>
+);
+
+// The Sprints tab's active sprint, one card: name, state and dates, the goal, then its work (live from the tasks on the
+// board: by points, or by tasks while nothing is estimated) right above its days, so the two compare at a glance, and a
+// line of facts. Beside them (under them on narrow screens) what was added or taken out since the start. Read-only: the
+// sprint is completed or cancelled from the Board. `tasks` are the sprint's, `allTasks` the project's (for the titles of
+// the ones taken out); `overdue` is the board's `activeSprint.overdue`.
+const CurrentSprintPanel = ({ workspace, project, sprint, tasks, allTasks, members, overdue }) => {
   const days = sprintDays(sprint);
-  const late = overdue || days?.overdue > 0;
-  const dayText = late && !days?.overdue ? "Past end date" : sprintDaysText(days);
-
-  const progress = sprintProgress(tasks, columns);
-  const byEstimate = progress.totalEstimate > 0;
-  const done = byEstimate ? progress.doneEstimate : progress.doneCount;
-  const total = byEstimate ? progress.totalEstimate : progress.totalCount;
-  const percent = total > 0 ? Math.round((done / total) * 100) : 0;
-  const doneText = byEstimate
-    ? `${formatEstimate(done)} of ${points(total)} done`
-    : `${done} of ${plural(total, "task")} done`;
-
-  const committed = sprint.committedPoints;
-  const now = Number(sprint.selectedPoints ?? 0);
-  const grown = committed == null ? 0 : now - Number(committed);
-  const unestimated = sprint.unestimatedTaskIds.length;
+  const dayCount = sprintDayCount(days, overdue);
+  const work = workByStage(tasks);
+  const stages = Object.values(TASK_STAGES)
+    .map((stage) => `${stage.label} ${formatEstimate(work[stage.value])}`)
+    .join(" · ");
 
   return (
-    <SectionCard
-      header={
-        <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: 1.25, rowGap: 0.5, minWidth: 0 }}>
-          <Typography variant="h6" component="h2" sx={{ overflowWrap: "anywhere" }}>
-            {sprint.name}
-          </Typography>
-          <ToneChip label={SPRINT_STATUS.ACTIVE.label} tone={SPRINT_STATUS.ACTIVE.tone} tag />
-          {late && <ToneChip label="Past end date" tone="warning.main" />}
-        </Box>
-      }
-      toolbar={
-        <Button
-          component={RouterLink}
-          to={projectTabPath(workspace, project, "board")}
-          variant="outlined"
-          size="small"
-          endIcon={<ArrowForwardRoundedIcon />}
-          sx={{ alignSelf: { xs: "flex-start", sm: "center" }, flexShrink: 0 }}
-        >
-          Open board
-        </Button>
-      }
+    <Paper
+      elevation={0}
+      sx={{
+        border: 1,
+        borderColor: "divider",
+        display: "grid",
+        gridTemplateColumns: { xs: "minmax(0, 1fr)", lg: "minmax(0, 1fr) 360px" },
+      }}
     >
-      <Box sx={{ px: { xs: 2, sm: 2.5 }, py: 2.5 }}>
-        <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>
-          Sprint Goal
-        </Typography>
-        <Typography variant="body1" sx={{ mt: 0.25, overflowWrap: "anywhere", color: sprint.goal ? "text.primary" : "text.secondary" }}>
+      <Box sx={{ ...padSx, display: "flex", flexDirection: "column" }}>
+        <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", justifyContent: "space-between", columnGap: 3, rowGap: 0.5 }}>
+          <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", columnGap: 1.25, minWidth: 0 }}>
+            {/* as strong as a sprint's name in the Backlog */}
+            <Typography
+              variant="h6"
+              component="h2"
+              sx={{ fontSize: 18, lineHeight: 1.3, letterSpacing: "-0.015em", overflowWrap: "anywhere" }}
+            >
+              {sprint.name}
+            </Typography>
+            <SprintState status={sprint.status} />
+          </Box>
+          <Typography variant="body2" sx={{ fontWeight: 500, fontVariantNumeric: "tabular-nums" }}>
+            {formatDateRange(sprint.startDate, sprint.endDate) || "No dates"}
+          </Typography>
+        </Box>
+
+        {/* what the sprint is for leads, a step above the body text */}
+        <Typography
+          sx={{
+            mt: 1,
+            fontSize: 16,
+            lineHeight: 1.5,
+            maxWidth: "65ch",
+            overflowWrap: "anywhere",
+            color: sprint.goal ? "text.primary" : "text.secondary",
+          }}
+        >
           {sprint.goal || "No goal set."}
         </Typography>
 
-        {/* time: the sprint's days, today outlined */}
-        {days && (
-          <Box sx={{ mt: 3 }}>
-            <Box sx={{ display: "flex", justifyContent: "space-between", gap: 2, mb: 0.75 }}>
-              <Typography variant="caption" color="text.secondary">
-                {formatDate(sprint.startDate)}
-              </Typography>
-              <Typography variant="caption" color="text.secondary">
-                {formatDate(sprint.endDate)}
-              </Typography>
-            </Box>
-            <DayStrip days={days} label={dayText} height={10} />
-            <Typography
-              variant="body2"
-              sx={{ mt: 0.75, fontWeight: 600, color: late ? "error.main" : "text.primary" }}
-            >
-              {dayText}
-            </Typography>
-          </Box>
-        )}
+        <Box sx={{ my: 3, display: "grid", gap: 1.75 }}>
+          <BarLine
+            label={work.byPoints ? "Points" : "Tasks"}
+            strong={formatEstimate(work.DONE)}
+            rest={`of ${formatEstimate(work.total)} done`}
+          >
+            <Tooltip title={work.total ? `${stages} (${work.byPoints ? "pts" : "tasks"})` : ""}>
+              <Box>
+                <StageBar board={work} progress height={10} />
+              </Box>
+            </Tooltip>
+          </BarLine>
+          {dayCount && (
+            <BarLine label="Days" strong={dayCount.strong} rest={dayCount.rest} tone={dayCount.late ? "error.main" : undefined}>
+              <DayStrip days={days} label={`${dayCount.strong} ${dayCount.rest}`.trim()} height={10} quiet />
+            </BarLine>
+          )}
+        </Box>
 
-        {/* work: what's done, live from the board */}
-        <Box sx={{ mt: 2.5 }}>
-          <Box aria-hidden="true" sx={{ height: 10, borderRadius: 999, bgcolor: "action.selected", overflow: "hidden" }}>
-            <Box sx={{ height: "100%", width: `${percent}%`, bgcolor: "success.main" }} />
+        <Box sx={{ mt: "auto", display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 1.5 }}>
+          <Box sx={{ flex: "1 1 200px", minWidth: 0 }}>
+            <Facts facts={sprintFacts(sprint)} />
           </Box>
-          <Box sx={{ display: "flex", justifyContent: "space-between", gap: 2, mt: 0.75 }}>
-            <Typography variant="body2" sx={{ fontWeight: 600 }}>
-              {doneText}
-            </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ fontVariantNumeric: "tabular-nums" }}>
-              {percent}%
-            </Typography>
-          </Box>
+          <Button
+            component={RouterLink}
+            to={projectTabPath(workspace, project, "board")}
+            variant="outlined"
+            size="small"
+            endIcon={<ArrowForwardRoundedIcon />}
+            sx={{ flexShrink: 0 }}
+          >
+            Open board
+          </Button>
         </Box>
       </Box>
 
-      <Divider />
-      <Box
-        component="dl"
-        sx={{
-          m: 0,
-          px: { xs: 2, sm: 2.5 },
-          py: 2,
-          display: "grid",
-          gridTemplateColumns: { xs: "repeat(2, minmax(0, 1fr))", sm: "repeat(4, minmax(0, 1fr))" },
-          gap: 2,
-          fontVariantNumeric: "tabular-nums",
-        }}
-      >
-        <Fact label="Committed at the start" value={committed == null ? "Not recorded" : points(committed)} muted={committed == null} />
-        <Fact
-          label="In the sprint now"
-          value={points(now)}
-          // scope added after the start is worth a look; scope taken out isn't
-          note={grown !== 0 ? `${grown > 0 ? "+" : "−"}${formatEstimate(Math.abs(grown))} since the start` : null}
-          noteTone={grown > 0 ? "warning.main" : "text.secondary"}
-        />
-        <Fact
-          label="Capacity"
-          value={sprint.capacity == null ? "Not set" : points(sprint.capacity)}
-          note={sprint.overCapacity ? "Over capacity" : null}
-          tone={sprint.overCapacity ? "warning.main" : "text.primary"}
-          muted={sprint.capacity == null}
-        />
-        <Fact
-          label="Not estimated"
-          value={unestimated === 0 ? "None" : plural(unestimated, "task")}
-          tone={unestimated > 0 ? "warning.main" : "text.primary"}
+      <Box sx={{ ...padSx, minWidth: 0, borderStyle: "solid", borderColor: "divider", borderWidth: { xs: "1px 0 0", lg: "0 0 0 1px" } }}>
+        <ScopeChanges
+          key={sprint.id}
+          workspace={workspace}
+          project={project}
+          sprintId={sprint.id}
+          members={members}
+          tasks={allTasks}
         />
       </Box>
-    </SectionCard>
+    </Paper>
   );
 };
 

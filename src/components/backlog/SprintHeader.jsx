@@ -2,9 +2,11 @@ import { useState } from "react";
 import { AvatarGroup, Box, Button, IconButton, Menu, MenuItem, Tooltip, Typography } from "@mui/material";
 import ExpandMoreRoundedIcon from "@mui/icons-material/ExpandMoreRounded";
 import MoreHorizIcon from "@mui/icons-material/MoreHoriz";
+import Facts from "../general/Facts";
 import UserAvatar from "../general/UserAvatar";
-import SprintProgress, { Meter } from "../tasks/SprintProgress";
-import { SPRINT_STATUS } from "../../constants/tasks";
+import CapacityMeter from "../tasks/CapacityMeter";
+import SprintProgress from "../tasks/SprintProgress";
+import SprintState from "../tasks/SprintState";
 import { daysLeft, daysLeftText } from "../../utils/board";
 import { formatDateRange } from "../../utils/format";
 import { countUnestimated } from "../../utils/sprint";
@@ -14,8 +16,6 @@ import { hoverTransition, pressable } from "../../theme/motion";
 import { GUTTER, fromMediumSx } from "./rowLayout";
 
 const plural = (count, noun) => `${count} ${noun}${count === 1 ? "" : "s"}`;
-
-const numbersSx = { fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" };
 
 // the arrow in the gutter that folds the card down to its heading (`fold` from TaskList)
 const FoldButton = ({ title, fold }) => (
@@ -32,44 +32,6 @@ const FoldButton = ({ title, fold }) => (
       sx={{ transform: fold.open ? "none" : "rotate(-90deg)", transition: hoverTransition("transform") }}
     />
   </IconButton>
-);
-
-// a sprint's state as a small dot and its word, in the state's color
-const StateMark = ({ status }) => (
-  <Box sx={{ display: "inline-flex", alignItems: "center", gap: 0.75, color: status.tone }}>
-    <Box aria-hidden sx={{ width: 7, height: 7, borderRadius: "50%", bgcolor: "currentColor" }} />
-    <Typography variant="body2" sx={{ color: "inherit", fontWeight: 500 }}>
-      {status.label}
-    </Typography>
-  </Box>
-);
-
-// small gray facts with dots between them, where { text, warn, hint } is an amber one with a tooltip. Each fact brings
-// the dot before it; the first one's, and any at the start of a new line, is cut off at the edge
-const Facts = ({ facts, variant }) => (
-  <Box sx={{ overflow: "hidden" }}>
-    <Typography
-      variant={variant}
-      component="div"
-      sx={{ ml: -2, display: "flex", flexWrap: "wrap", color: "text.secondary", fontVariantNumeric: "tabular-nums" }}
-    >
-      {facts.map((fact) => {
-        const { text, warn, hint = "" } = typeof fact === "string" ? { text: fact } : fact;
-        return (
-          <Box key={text} sx={{ display: "flex" }}>
-            <Box component="span" aria-hidden sx={{ width: 16, textAlign: "center", color: "text.disabled" }}>
-              ·
-            </Box>
-            <Tooltip title={hint}>
-              <Box component="span" sx={{ color: warn ? "warning.main" : "inherit" }}>
-                {text}
-              </Box>
-            </Tooltip>
-          </Box>
-        );
-      })}
-    </Typography>
-  </Box>
 );
 
 // The heading of a card on the Backlog tab (a sprint, the backlog, the "no sprint yet" placeholder) as a title block:
@@ -149,62 +111,12 @@ const SprintPeople = ({ tasks }) => {
   );
 };
 
-// The planned points against the sprint's capacity: "18 of 24 pts planned" over a bar, amber once over (the bar then
-// stays full). Without a capacity only the total shows.
-const CapacityMeter = ({ tasks, capacity = null }) => {
-  const total = sumEstimates(tasks);
-
-  if (capacity === null) {
-    return (
-      <Tooltip title="Story points planned">
-        <Typography variant="body2" sx={{ ...numbersSx, color: "text.secondary" }}>
-          {formatEstimate(total)} pts
-        </Typography>
-      </Tooltip>
-    );
-  }
-
-  const over = total > capacity;
-  const share = capacity > 0 ? Math.min(total / capacity, 1) : Number(total > 0);
-  const text = `${formatEstimate(total)} / ${formatEstimate(capacity)} pts`;
-  const hint = over ? `Over capacity by ${formatEstimate(total - capacity)} pts` : "Story points planned / capacity";
-
-  return (
-    <Tooltip title={hint}>
-      <Box
-        role="meter"
-        aria-label="Story points planned against capacity"
-        aria-valuemin={0}
-        aria-valuemax={capacity}
-        aria-valuenow={Math.min(total, capacity)}
-        aria-valuetext={`${text}${over ? ", over capacity" : ""}`}
-      >
-        <Meter value={formatEstimate(total)} rest={`of ${formatEstimate(capacity)} pts planned`} warn={over}>
-          <Box sx={{ height: 6, borderRadius: 999, bgcolor: "action.selected", overflow: "hidden" }}>
-            {/* scaled, not resized, so a change of the total moves on the compositor */}
-            <Box
-              sx={{
-                height: "100%",
-                bgcolor: over ? "warning.main" : "primary.main",
-                transform: `scaleX(${share})`,
-                transformOrigin: "left",
-                transition: hoverTransition("transform", "background-color"),
-              }}
-            />
-          </Box>
-        </Meter>
-      </Box>
-    </Tooltip>
-  );
-};
-
 // A sprint's heading: name and state (its goal is on the Board, the Sprints tab and in Edit sprint); on the right its dates over the time left and size, with anything
 // to watch (tasks without points, over capacity, past its end date) in amber, the people on it, how far it is (running)
 // or its points against the capacity (planned) and, for planners, Start sprint and the ⋯ menu (Edit / Delete).
 // `startBlocked` is true while another sprint is active (only one can run at a time).
 const SprintHeader = ({ sprint, canPlan, startBlocked, onStart, onEdit, onDelete, fold }) => {
   const [anchor, setAnchor] = useState(null);
-  const status = SPRINT_STATUS[sprint.status] ?? SPRINT_STATUS.PLANNED;
   const planned = sprint.status === "PLANNED";
   // from the tasks on screen rather than the response's unestimatedTaskIds, so it follows moves at once
   const unestimated = countUnestimated(sprint.tasks);
@@ -233,13 +145,13 @@ const SprintHeader = ({ sprint, canPlan, startBlocked, onStart, onEdit, onDelete
     <ListHeader
       fold={fold}
       title={sprint.name}
-      state={<StateMark status={status} />}
+      state={<SprintState status={sprint.status} />}
       when={formatDateRange(sprint.startDate, sprint.endDate) || "No dates yet"}
       meta={meta}
       actions={
         <>
           <SprintPeople tasks={sprint.tasks} />
-          {planned ? <CapacityMeter tasks={sprint.tasks} capacity={sprint.capacity} /> : <SprintProgress tasks={sprint.tasks} />}
+          {planned ? <CapacityMeter total={sumEstimates(sprint.tasks)} capacity={sprint.capacity} /> : <SprintProgress tasks={sprint.tasks} />}
           {canPlan && planned && (
             // outlined: the page's one blue button is the header's Create task
             <Tooltip title={startBlocked ? "Another sprint is already active" : ""}>

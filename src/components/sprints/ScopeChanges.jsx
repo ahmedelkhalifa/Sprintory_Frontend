@@ -2,7 +2,6 @@ import { useState } from "react";
 import { Link as RouterLink } from "react-router-dom";
 import { Alert, Avatar, Box, Button, Link, Skeleton, Typography } from "@mui/material";
 import PersonOutlineIcon from "@mui/icons-material/PersonOutlineOutlined";
-import SectionCard from "../general/SectionCard";
 import UserAvatar from "../general/UserAvatar";
 import { listScopeChanges } from "../../api/sprintsApi";
 import { useAsync } from "../../hooks/useAsync";
@@ -14,50 +13,43 @@ import { taskPath } from "../../utils/task";
 import { LOADING_DELAY_SX } from "../../theme/motion";
 
 const PAGE_SIZE = 10;
-const rowSx = { px: { xs: 2, sm: 2.5 }, py: 1.5 };
+const SHOWN = 3; // about as tall as the sprint beside it; the rest on request
 
-// one change as a feed line: who, added / took out, which task (a link, with its title when we know it), and when
-const ChangeRow = ({ change, actor, task, to }) => {
-  const added = change.action === "ADDED";
-  return (
-    <Box component="li" sx={{ ...rowSx, display: "flex", gap: 1.5, "& + &": { borderTop: 1, borderColor: "divider" } }}>
-      {actor ? (
-        <UserAvatar user={actor} size={28} />
-      ) : (
-        <Avatar sx={{ width: 28, height: 28, bgcolor: "action.selected", color: "text.secondary" }}>
-          <PersonOutlineIcon sx={{ fontSize: 16 }} />
-        </Avatar>
-      )}
-      <Box sx={{ minWidth: 0, flex: 1 }}>
-        <Typography variant="body2" sx={{ overflowWrap: "anywhere" }}>
-          <Box component="span" sx={{ fontWeight: 600 }}>
-            {actor ? memberLabel(actor) : "A former member"}
-          </Box>{" "}
-          <Box component="span" sx={{ fontWeight: 600, color: added ? "success.main" : "warning.main" }}>
-            {added ? "added" : "took out"}
-          </Box>{" "}
-          <Link component={RouterLink} to={to} sx={{ fontWeight: 600 }}>
-            {change.taskKey}
-          </Link>
-        </Typography>
-        <Typography variant="caption" color="text.secondary" noWrap sx={{ display: "block" }}>
-          {task ? `${task.title} · ` : ""}
-          {formatDate(change.changedAt)}
-        </Typography>
-      </Box>
+// one change: the task (a link, with its title when we know it), then who added it or took it out, and when
+const ChangeRow = ({ change, actor, task, to }) => (
+  <Box component="li" sx={{ display: "flex", gap: 1.25 }}>
+    {actor ? (
+      <UserAvatar user={actor} size={24} />
+    ) : (
+      <Avatar sx={{ width: 24, height: 24, bgcolor: "action.selected", color: "text.secondary" }}>
+        <PersonOutlineIcon sx={{ fontSize: 14 }} />
+      </Avatar>
+    )}
+    <Box sx={{ minWidth: 0, flex: 1 }}>
+      <Typography variant="body2" noWrap>
+        <Link component={RouterLink} to={to} sx={{ fontWeight: 500 }}>
+          {change.taskKey}
+        </Link>{" "}
+        {task?.title}
+      </Typography>
+      <Typography variant="caption" sx={{ display: "block", mt: 0.25, color: "text.secondary", overflowWrap: "anywhere" }}>
+        {change.action === "ADDED" ? "Added" : "Taken out"} by {actor ? memberLabel(actor) : "a former member"} ·{" "}
+        {formatDate(change.changedAt)}
+      </Typography>
     </Box>
-  );
-};
+  </Box>
+);
 
-// Tasks added to or taken out of the active sprint after it started (backend sprints-docs §4), newest first, as a
-// feed, PAGE_SIZE at a time with "Load more". The backend sends only the actor's id, so `members` give the names
-// and `tasks` the titles.
+// Tasks added to or taken out of the active sprint after it started (backend sprints-docs §4), newest first: the last
+// SHOWN, then all of them on request, PAGE_SIZE at a time. A part of the active sprint's card. The backend sends only
+// the actor's id, so `members` give the names and `tasks` the titles.
 const ScopeChanges = ({ workspace, project, sprintId, members, tasks }) => {
   const first = useAsync((signal) => listScopeChanges(sprintId, { page: 0, size: PAGE_SIZE }, signal), [sprintId], {
     fallback: "Couldn't load the scope changes.",
     messages: TASK_ERROR_MESSAGES,
   });
   const [more, setMore] = useState([]); // the pages after the first, in order
+  const [expanded, setExpanded] = useState(false);
   const loadMore = useSubmit(TASK_ERROR_MESSAGES);
 
   const pages = first.data ? [first.data, ...more] : [];
@@ -75,27 +67,42 @@ const ScopeChanges = ({ workspace, project, sprintId, members, tasks }) => {
   let body;
   if (first.error) {
     body = (
-      <Box sx={rowSx}>
-        <Alert severity="error">{first.error}</Alert>
-      </Box>
+      <Alert
+        severity="error"
+        action={
+          <Button color="inherit" size="small" onClick={first.reload}>
+            Try again
+          </Button>
+        }
+      >
+        {first.error}
+      </Alert>
     );
   } else if (!first.data) {
-    body = (
-      <Box sx={{ ...rowSx, ...LOADING_DELAY_SX }}>
-        <Skeleton variant="rounded" height={44} />
-      </Box>
-    );
+    body = <Skeleton variant="rounded" height={40} sx={LOADING_DELAY_SX} />;
   } else if (changes.length === 0) {
     body = (
-      <Typography variant="body2" color="text.secondary" sx={rowSx}>
-        Nothing was added or taken out since the sprint started.
+      <Typography variant="body2" sx={{ color: "text.secondary" }}>
+        Nothing was added or taken out.
       </Typography>
     );
   } else {
     body = (
       <>
-        <Box component="ul" sx={{ m: 0, p: 0, listStyle: "none" }}>
-          {changes.map((change) => (
+        <Box
+          component="ul"
+          sx={{
+            m: 0,
+            p: 0,
+            listStyle: "none",
+            display: "grid",
+            gridTemplateColumns: "minmax(0, 1fr)",
+            gap: 1.75,
+            // all of them scroll in the space of three and a half, so a long history doesn't stretch the card
+            ...(expanded && { maxHeight: 172, overflowY: "auto", overscrollBehavior: "contain" }),
+          }}
+        >
+          {(expanded ? changes : changes.slice(0, SHOWN)).map((change) => (
             <ChangeRow
               key={change.id}
               change={change}
@@ -105,10 +112,18 @@ const ScopeChanges = ({ workspace, project, sprintId, members, tasks }) => {
             />
           ))}
         </Box>
-        {(hasMore || loadMore.error) && (
-          <Box sx={{ ...rowSx, py: 1, borderTop: 1, borderColor: "divider" }}>
-            {loadMore.error && <Alert severity="error" sx={{ mb: 1 }}>{loadMore.error}</Alert>}
-            {hasMore && (
+        {loadMore.error && (
+          <Alert severity="error" sx={{ mt: 1.5 }}>
+            {loadMore.error}
+          </Alert>
+        )}
+        {changes.length > SHOWN && (
+          // pulled out by the buttons' own padding, so their words line up with the list
+          <Box sx={{ mt: 1.25, ml: -1, mb: -1, display: "flex", gap: 0.5 }}>
+            <Button size="small" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+              {expanded ? "Show fewer" : `Show all ${first.data.totalElements}`}
+            </Button>
+            {expanded && hasMore && (
               <Button size="small" onClick={handleMore} loading={loadMore.submitting}>
                 Load more
               </Button>
@@ -120,9 +135,12 @@ const ScopeChanges = ({ workspace, project, sprintId, members, tasks }) => {
   }
 
   return (
-    <SectionCard title="Changes since the start" count={first.data ? first.data.totalElements : undefined}>
+    <>
+      <Typography variant="body2" component="h3" sx={{ fontWeight: 600, mb: 1.5 }}>
+        Changes since the start
+      </Typography>
       {body}
-    </SectionCard>
+    </>
   );
 };
 

@@ -4,47 +4,16 @@ import { CSS } from "@dnd-kit/utilities";
 import { Box, Tooltip, Typography } from "@mui/material";
 import { alpha } from "@mui/material/styles";
 import ReplayRoundedIcon from "@mui/icons-material/ReplayRounded";
-import PersonOutlineIcon from "@mui/icons-material/PersonOutlineOutlined";
 import AccountTreeOutlinedIcon from "@mui/icons-material/AccountTreeOutlined";
-import UserAvatar from "../general/UserAvatar";
+import AssigneeFace from "../tasks/AssigneeFace";
 import BlockedMark from "../tasks/dependencies/BlockedMark";
 import WontDoMark from "../tasks/WontDoMark";
 import MilestoneChip from "../milestones/MilestoneChip";
 import { TASK_PRIORITIES, TASK_TYPES } from "../../constants/tasks";
 import { carriedOverLabel } from "../../utils/sprint";
 import { formatEstimate, subtaskProgress } from "../../utils/task";
-import { memberLabel } from "../../utils/people";
 import { rowId } from "../tasks/dnd";
 import { hoverTransition, lifted } from "../../theme/motion";
-
-// who has the task: their face, or a dashed ring for nobody
-const AssigneeFace = ({ assignee }) => (
-    <Tooltip title={assignee ? memberLabel(assignee) : "Unassigned"}>
-        {/* the Box holds the tooltip's ref, which UserAvatar doesn't pass on */}
-        <Box sx={{ display: "flex", flexShrink: 0 }}>
-            {assignee ? (
-                <UserAvatar user={assignee} size={24} />
-            ) : (
-                <Box
-                    sx={{
-                        width: 24,
-                        height: 24,
-                        borderRadius: "50%",
-                        border: 1,
-                        borderStyle: "dashed",
-                        borderColor: "text.disabled",
-                        color: "text.disabled",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                    }}
-                >
-                    <PersonOutlineIcon sx={{ fontSize: 14 }} />
-                </Box>
-            )}
-        </Box>
-    </Tooltip>
-);
 
 // the visible card: used in the columns and as the picture that follows the pointer while dragging. Three quiet parts:
 // the type and key with what to watch (Won't do, carried over, blocked) and the face; the title; then one line of facts

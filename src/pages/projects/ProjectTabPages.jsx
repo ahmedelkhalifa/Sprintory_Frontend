@@ -293,7 +293,6 @@ export const ProjectSprintsPage = () => {
       workspace={workspace}
       project={project}
       writable={page.writable}
-      onOpenBacklog={() => page.goToTab("backlog")}
     />
   );
 };

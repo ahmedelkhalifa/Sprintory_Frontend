@@ -2,7 +2,7 @@ import { Alert, Button, Dialog, DialogActions, DialogContent, DialogContentText,
 import { useOpenRetro } from "./useOpenRetro";
 
 // Asked once, right after a manager completed or cancelled a sprint. "Not now" loses nothing: the sprint's page and
-// the Previous sprints list keep offering "Create retro".
+// the Sprints tab keep offering "Create retro".
 const RetroPromptDialog = ({ open = true, sprint, workspace, project, onClose }) => {
   const retro = useOpenRetro(workspace, project);
 

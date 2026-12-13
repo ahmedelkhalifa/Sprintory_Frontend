@@ -68,6 +68,48 @@ export const workByStage = (tasks) => {
   return { TODO: inStage("TODO"), IN_PROGRESS: inStage("IN_PROGRESS"), DONE: inStage("DONE"), total: amount(tasks), byPoints };
 };
 
+// an ended sprint's frozen points for StageBar: what it got done, and what it carried over as the rest (TODO). null
+// when either isn't recorded (an imported sprint), so it never shows as 0
+export const sprintResult = (sprint) => {
+  if (sprint.completedPoints == null || sprint.unfinishedPoints == null) return null;
+  const done = Number(sprint.completedPoints);
+  const unfinished = Number(sprint.unfinishedPoints);
+  return { DONE: done, IN_PROGRESS: 0, TODO: unfinished, total: done + unfinished };
+};
+
+// The active sprint's numbers worth saying, for Facts: what it committed to and the change since, its capacity (amber
+// once over) and the tasks without points. Anything not set or zero is left out.
+export const sprintFacts = (sprint) => {
+  const now = Number(sprint.selectedPoints ?? 0);
+  const committed = sprint.committedPoints == null ? null : Number(sprint.committedPoints);
+  const change = committed === null ? 0 : now - committed;
+  const capacity = sprint.capacity == null ? null : Number(sprint.capacity);
+  const unestimated = sprint.unestimatedTaskIds?.length ?? 0;
+  return [
+    committed !== null && committed + now > 0 && `${formatEstimate(committed)} pts committed at the start`,
+    change !== 0 && `${change > 0 ? "+" : "−"}${formatEstimate(Math.abs(change))} pts since`,
+    capacity !== null &&
+      (now > capacity
+        ? { text: `${formatEstimate(now - capacity)} pts over capacity`, warn: true, hint: `Capacity: ${formatEstimate(capacity)} pts` }
+        : `Capacity ${formatEstimate(capacity)} pts`),
+    unestimated > 0 && { text: `${unestimated} not estimated`, warn: true, hint: "Tasks without story points, not counted" },
+  ].filter(Boolean);
+};
+
+// The words next to the active sprint's day-strip, the number apart from the rest: "Day 4" "of 14 · 11 left", or, with
+// `late`, "2 days" "past the end date". `days` comes from sprintDays; `overdue` is the backend's word, which can be a
+// day ahead of the browser's. null without dates.
+export const sprintDayCount = (days, overdue = false) => {
+  if (!days) return null;
+  if (days.overdue > 0) {
+    return { strong: `${days.overdue} ${days.overdue === 1 ? "day" : "days"}`, rest: "past the end date", late: true };
+  }
+  if (overdue) return { strong: "Past end date", rest: "", late: true };
+  if (days.current < 0) return { strong: "Not started yet", rest: "", late: false };
+  const left = days.total - days.current;
+  return { strong: `Day ${days.current + 1}`, rest: `of ${days.total} · ${left === 1 ? "last day" : `${left} left`}`, late: false };
+};
+
 /**
  * What the Create / Edit sprint window sends (sprints-docs §2). Creating sends every field ("" becomes null, so the
  * backend picks the name and the dates). Editing is a partial update: a blank name is left out, dates go as a pair

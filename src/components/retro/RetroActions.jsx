@@ -1,14 +1,14 @@
 import { Link as RouterLink } from "react-router-dom";
-import { Box, Link, Typography } from "@mui/material";
-import SectionCard from "../general/SectionCard";
-import ToneChip from "../general/ToneChip";
-import UserAvatar from "../general/UserAvatar";
+import { Box, Link, Tooltip, Typography } from "@mui/material";
+import AssigneeFace from "../tasks/AssigneeFace";
+import StatusIcon from "../tasks/StatusIcon";
+import RetroHeading from "./RetroHeading";
 import { TASK_STAGES } from "../../constants/tasks";
+import { actionFill } from "../../utils/retro";
 import { taskPath } from "../../utils/task";
 
 // One action: its task as it is now. A deleted task has only its key left
 const ActionRow = ({ task, workspace, project }) => {
-  const path = taskPath(workspace, project, task.id);
   const stage = TASK_STAGES[task.statusCategory] ?? TASK_STAGES.TODO;
 
   return (
@@ -16,65 +16,42 @@ const ActionRow = ({ task, workspace, project }) => {
       component="li"
       sx={{
         display: "flex",
-        flexWrap: { xs: "wrap", sm: "nowrap" },
-        alignItems: "center",
-        columnGap: 2,
-        rowGap: 0.75,
-        px: 2,
+        gap: 1.25,
         py: 1.25,
         borderTop: 1,
         borderColor: "divider",
-        // the card's own divider sits above the first row
-        "&:first-of-type": { borderTop: 0 },
+        // the heading's own line sits above the first row
+        "&:first-of-type": { borderTop: 0, pt: 0 },
       }}
     >
       {task.deleted ? (
-        <>
-          <Typography variant="body2" color="text.disabled" sx={{ fontWeight: 600, textDecoration: "line-through" }}>
-            {task.key}
-          </Typography>
-          <Typography variant="body2" color="text.secondary">
-            Deleted task
-          </Typography>
-        </>
+        <Typography variant="body2" sx={{ color: "text.secondary" }}>
+          <s>{task.key}</s> Deleted task
+        </Typography>
       ) : (
         <>
-          <Box sx={{ flex: 1, minWidth: { xs: "100%", sm: 0 } }}>
-            <Box sx={{ display: "flex", alignItems: "baseline", gap: 1 }}>
-              <Link
-                component={RouterLink}
-                to={path}
-                color="text.secondary"
-                variant="body2"
-                sx={{ fontWeight: 600, flexShrink: 0 }}
-              >
-                {task.key}
-              </Link>
-              <Link component={RouterLink} to={path} color="text.primary" sx={{ minWidth: 0, overflowWrap: "anywhere" }}>
-                {task.title}
-              </Link>
+          {/* the tooltip's text is also the circle's name for screen readers */}
+          <Tooltip title={task.statusName}>
+            <Box role="img" sx={{ height: 20, display: "flex", alignItems: "center", flexShrink: 0 }}>
+              <StatusIcon fill={actionFill(task.statusCategory)} tone={stage.tone} />
             </Box>
-            <Typography variant="caption" color="text.secondary" sx={{ overflowWrap: "anywhere" }}>
-              {task.sprintName ?? "Backlog"}
+          </Tooltip>
+          <Box sx={{ flexGrow: 1, minWidth: 0 }}>
+            <Link
+              component={RouterLink}
+              to={taskPath(workspace, project, task.id)}
+              variant="body2"
+              underline="hover"
+              color="text.primary"
+              sx={{ overflowWrap: "anywhere" }}
+            >
+              {task.title}
+            </Link>
+            <Typography variant="caption" sx={{ display: "block", mt: 0.25, color: "text.secondary", overflowWrap: "anywhere" }}>
+              {task.key} · {task.sprintName ?? "Backlog"}
             </Typography>
           </Box>
-          <Box sx={{ display: "flex", alignItems: "center", gap: 1, width: { sm: 180 }, minWidth: 0 }}>
-            {task.assignee ? (
-              <>
-                <UserAvatar user={{ userId: task.assignee.id, firstName: task.assignee.name }} size={24} />
-                <Typography variant="body2" noWrap title={task.assignee.name}>
-                  {task.assignee.name}
-                </Typography>
-              </>
-            ) : (
-              <Typography variant="body2" color="text.secondary">
-                Unassigned
-              </Typography>
-            )}
-          </Box>
-          <Box sx={{ width: { sm: 120 }, minWidth: 0, ml: { xs: "auto", sm: 0 } }}>
-            <ToneChip label={task.statusName} tone={stage.tone} />
-          </Box>
+          <AssigneeFace assignee={task.assignee && { userId: task.assignee.id, firstName: task.assignee.name }} />
         </>
       )}
     </Box>
@@ -82,22 +59,19 @@ const ActionRow = ({ task, workspace, project }) => {
 };
 
 // A list of a retro's actions, each with its task's live status: this retro's, or the unfinished ones of an earlier
-// retro. `action` is a control for the top right corner, `emptyText` shows when there are none.
-const RetroActions = ({ title, actions, emptyText, action, workspace, project }) => (
-  <Box component="section" aria-label={title}>
-    <SectionCard title={title} count={actions.length} toolbar={action}>
-      {actions.length > 0 ? (
-        <Box component="ul" sx={{ listStyle: "none", m: 0, p: 0 }}>
-          {actions.map(({ id, task }) => (
-            <ActionRow key={id} task={task} workspace={workspace} project={project} />
-          ))}
-        </Box>
-      ) : (
-        <Typography variant="body2" color="text.secondary" sx={{ px: { xs: 2, sm: 2.5 }, py: 2.5 }}>
-          {emptyText}
-        </Typography>
-      )}
-    </SectionCard>
+// retro. `action` is a control at the right of the heading, `empty` shows when there are none.
+const RetroActions = ({ title, actions, empty, action, workspace, project }) => (
+  <Box component="section" aria-label={title} sx={{ minWidth: 0 }}>
+    <RetroHeading title={title} count={actions.length} action={action} />
+    {actions.length > 0 ? (
+      <Box component="ul" sx={{ listStyle: "none", m: 0, p: 0 }}>
+        {actions.map(({ id, task }) => (
+          <ActionRow key={id} task={task} workspace={workspace} project={project} />
+        ))}
+      </Box>
+    ) : (
+      empty
+    )}
   </Box>
 );
 
