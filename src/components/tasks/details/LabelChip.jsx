@@ -17,7 +17,6 @@ const LabelChip = ({ label, tone, onDelete }) => (
       const color = paletteColor(theme, tone);
       return {
         height: 26,
-        borderRadius: 13,
         fontWeight: 600,
         color: color,
         bgcolor: alpha(color, 0.12),

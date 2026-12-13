@@ -226,7 +226,7 @@ const TaskTimeSection = ({ project, task, onChanged }) => {
                                     overflowY: "auto",
                                     border: 1,
                                     borderColor: "divider",
-                                    borderRadius: 1,
+                                    borderRadius: 2,
                                 }}
                             >
                                 {entries.map((entry) => (

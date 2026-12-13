@@ -29,7 +29,7 @@ const ChatMessage = ({ message, own, canEdit, canDelete, editing, onEdit, onDele
         alignItems: "flex-start",
         py: 0.75,
         px: 1.5,
-        borderRadius: 1,
+        borderRadius: 1.5,
         bgcolor: editing ? "action.selected" : "transparent",
         "&:hover .chat-actions, &:focus-within .chat-actions": { opacity: 1 },
       }}

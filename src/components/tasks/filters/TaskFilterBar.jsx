@@ -177,7 +177,7 @@ const TaskFilterBar = ({
                 {match.loading && match.matches === null ? "Filtering…" : `Showing ${shown} of ${total} ${total === 1 ? "task" : "tasks"}`}
               </Typography>
               {/* a thin line while the backend answers, so a slow filter doesn't look stuck */}
-              <LinearProgress sx={{ mt: 0.75, height: 2, borderRadius: 1, visibility: match.loading ? "visible" : "hidden" }} />
+              <LinearProgress sx={{ mt: 0.75, height: 2, visibility: match.loading ? "visible" : "hidden" }} />
             </Box>
           )}
         </Box>

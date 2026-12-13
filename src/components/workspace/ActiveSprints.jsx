@@ -10,7 +10,7 @@ import DayStrip from "../sprints/DayStrip";
 // the sprint's done points against its commitment; past 100% (work added after the start) the bar just stays full
 const PointsBar = ({ points }) => (
   <Box sx={{ mt: 1.25 }}>
-    <Box aria-hidden="true" sx={{ height: 6, borderRadius: "1px", bgcolor: "action.selected", overflow: "hidden" }}>
+    <Box aria-hidden="true" sx={{ height: 6, borderRadius: 999, bgcolor: "action.selected", overflow: "hidden" }}>
       <Box sx={{ height: "100%", width: `${Math.min(points.done / points.total, 1) * 100}%`, bgcolor: "success.main" }} />
     </Box>
     <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 0.75 }}>

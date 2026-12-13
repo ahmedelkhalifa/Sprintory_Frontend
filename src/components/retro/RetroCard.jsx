@@ -25,7 +25,7 @@ const RetroCard = ({ item, retro, onEdit, onDelete, onVote, onMakeAction }) => {
   };
 
   return (
-    <Paper component="li" elevation={0} sx={{ p: 1.5, border: 1, borderColor: "divider", borderRadius: 2 }}>
+    <Paper component="li" elevation={0} sx={{ p: 1.5, border: 1, borderColor: "divider", borderRadius: 1.5 }}>
       <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 1, minHeight: 30 }}>
         <UserAvatar user={{ userId: item.author?.id, firstName: name }} size={24} />
         <Typography variant="subtitle2" noWrap title={name} sx={{ minWidth: 0 }}>

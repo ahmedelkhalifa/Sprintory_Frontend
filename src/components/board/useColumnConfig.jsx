@@ -88,7 +88,7 @@ export const useColumnConfig = ({ projectId, columns, kanban, wipEnabled, conten
           label="Max tasks in this column"
           type="number"
           initialValue={column.wipLimit ?? ""}
-          helperText="Moves past it still work; the column turns red while it holds more tasks than this."
+          helperText="Moves past it still work; the count turns red while the column holds more tasks than this."
           validate={validateWipLimit}
           onSubmit={async (limit) => {
             await updateBoardColumn(projectId, column.id, { wipLimit: Number(limit) });

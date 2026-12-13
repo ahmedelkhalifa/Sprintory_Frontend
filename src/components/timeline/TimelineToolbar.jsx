@@ -38,7 +38,7 @@ const TimelineToolbar = ({ zoom, onZoomChange, onToday, onRefresh, todayDisabled
       </Box>
     </Box>
     {chips && <Box sx={{ mt: 1.25 }}>{chips}</Box>}
-    <LinearProgress sx={{ mt: 1, height: 2, borderRadius: 1, visibility: loading ? "visible" : "hidden" }} />
+    <LinearProgress sx={{ mt: 1, height: 2, visibility: loading ? "visible" : "hidden" }} />
   </Box>
 );
 

@@ -136,7 +136,7 @@ const TaskAttachments = ({ project, taskId, canEdit, onChanged }) => {
       {...dropProps}
       sx={{
         mt: 4,
-        borderRadius: 1,
+        borderRadius: 2,
         outline: dragging ? 2 : 0,
         outlineStyle: "dashed",
         outlineColor: "primary.main",
@@ -158,7 +158,7 @@ const TaskAttachments = ({ project, taskId, canEdit, onChanged }) => {
           {attachments.length > 0 && (
             <Box
               component="span"
-              sx={{ ml: 0.5, px: 0.75, borderRadius: 1, bgcolor: "action.selected", fontSize: 12, fontWeight: 600, lineHeight: "20px" }}
+              sx={{ ml: 0.5, px: 0.75, minWidth: 20, textAlign: "center", borderRadius: 999, bgcolor: "action.selected", fontSize: 12, fontWeight: 600, lineHeight: "20px" }}
             >
               {attachments.length}
             </Box>

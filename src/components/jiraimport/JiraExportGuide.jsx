@@ -20,7 +20,7 @@ const Screenshot = ({ src, alt }) => (
   <Box component="a" href={src} target="_blank" rel="noopener noreferrer"
     aria-label={`${alt} (open larger image in a new tab)`}
     sx={{ display: "block", width: "fit-content", maxWidth: "100%", mt: 1.5,
-      bgcolor: "background.paper", border: 1, borderColor: "divider", borderRadius: 1,
+      bgcolor: "background.paper", border: 1, borderColor: "divider", borderRadius: 2,
       overflow: "hidden", cursor: "zoom-in", transition: hoverTransition("border-color"), "&:hover": { borderColor: "primary.main" },
       "&:focus-visible": { outline: "2px solid", outlineColor: "primary.main", outlineOffset: 3 } }}>
     <Box component="img" src={src} alt={alt} loading="lazy" decoding="async"
@@ -45,8 +45,7 @@ const GuideStep = ({ children }) => (
 const GuidePanel = ({ title, description, required = false, expanded, onChange, children }) => {
   const id = useId();
   return (
-    <Accordion expanded={expanded} onChange={onChange} disableGutters elevation={0} variant="outlined"
-      sx={{ "&::before": { display: "none" } }}>
+    <Accordion expanded={expanded} onChange={onChange} disableGutters elevation={0} variant="outlined">
       <AccordionSummary id={`${id}-header`} aria-controls={`${id}-content`}
         expandIcon={<ExpandMoreIcon />}
         sx={{ px: { xs: 1.5, sm: 2.5 }, py: 0.5, minHeight: 70,

@@ -28,8 +28,8 @@ const MentionList = forwardRef(({ items, command }, ref) => {
   }));
 
   return (
-    // the app's menu look: an overlay shadow (elevation 8, like Menu) and the menu's 4px inset
-    <Paper elevation={8} sx={{ width: 280, maxWidth: "90vw", maxHeight: 260, overflowY: "auto", py: 0.5 }}>
+    // the app's menu look: an overlay shadow (elevation 8, like Menu) and its rows 4px in
+    <Paper elevation={8} sx={{ width: 280, maxWidth: "90vw", maxHeight: 260, overflowY: "auto", py: 0.5, borderRadius: 2 }}>
       {items.length === 0 ? (
         <Typography variant="body2" color="text.secondary" sx={{ px: 2, py: 1 }}>
           No matching members or teams
@@ -45,6 +45,7 @@ const MentionList = forwardRef(({ items, command }, ref) => {
               // keep the editor focused, so the mention goes where the caret is
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => command(item)}
+              sx={{ mx: 0.5, px: 1.5, borderRadius: 1 }}
             >
               <ListItemText
                 primary={

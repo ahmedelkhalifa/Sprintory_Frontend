@@ -38,7 +38,7 @@ const HealthLabel = ({ health, size = "small", quiet = false }) => {
         sx={{
           display: "inline-flex",
           flexShrink: 0,
-          borderRadius: quiet ? 2 : 999,
+          borderRadius: 999,
           cursor: "default",
           "&:focus-visible": { outline: 2, outlineColor: "primary.main", outlineOffset: 2 },
         }}

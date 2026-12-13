@@ -77,7 +77,7 @@ const LinkTasksDialog = ({ open = true, projectId, milestone, onClose, onLinked 
                                     key={task.id}
                                     disabled={alreadyHere}
                                     onClick={() => toggle(task.id)}
-                                    sx={{ borderRadius: 1 }}
+                                    sx={{ borderRadius: 1.5 }}
                                 >
                                     <ListItemIcon sx={{ minWidth: 36 }}>
                                         <Checkbox edge="start" checked={checked} disabled={alreadyHere} tabIndex={-1} disableRipple />

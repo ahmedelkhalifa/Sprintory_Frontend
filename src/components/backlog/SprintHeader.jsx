@@ -3,11 +3,11 @@ import { AvatarGroup, Box, Button, IconButton, Menu, MenuItem, Tooltip, Typograp
 import ExpandMoreRoundedIcon from "@mui/icons-material/ExpandMoreRounded";
 import MoreHorizIcon from "@mui/icons-material/MoreHoriz";
 import UserAvatar from "../general/UserAvatar";
-import StageBar from "../tasks/StageBar";
-import { SPRINT_STATUS, TASK_STAGES } from "../../constants/tasks";
+import SprintProgress, { Meter } from "../tasks/SprintProgress";
+import { SPRINT_STATUS } from "../../constants/tasks";
 import { daysLeft, daysLeftText } from "../../utils/board";
 import { formatDateRange } from "../../utils/format";
-import { countUnestimated, workByStage } from "../../utils/sprint";
+import { countUnestimated } from "../../utils/sprint";
 import { formatEstimate, sumEstimates } from "../../utils/task";
 import { memberLabel } from "../../utils/people";
 import { hoverTransition, pressable } from "../../theme/motion";
@@ -44,11 +44,39 @@ const StateMark = ({ status }) => (
   </Box>
 );
 
+// small gray facts with dots between them, where { text, warn, hint } is an amber one with a tooltip. Each fact brings
+// the dot before it; the first one's, and any at the start of a new line, is cut off at the edge
+const Facts = ({ facts, variant }) => (
+  <Box sx={{ overflow: "hidden" }}>
+    <Typography
+      variant={variant}
+      component="div"
+      sx={{ ml: -2, display: "flex", flexWrap: "wrap", color: "text.secondary", fontVariantNumeric: "tabular-nums" }}
+    >
+      {facts.map((fact) => {
+        const { text, warn, hint = "" } = typeof fact === "string" ? { text: fact } : fact;
+        return (
+          <Box key={text} sx={{ display: "flex" }}>
+            <Box component="span" aria-hidden sx={{ width: 16, textAlign: "center", color: "text.disabled" }}>
+              ·
+            </Box>
+            <Tooltip title={hint}>
+              <Box component="span" sx={{ color: warn ? "warning.main" : "inherit" }}>
+                {text}
+              </Box>
+            </Tooltip>
+          </Box>
+        );
+      })}
+    </Typography>
+  </Box>
+);
+
 // The heading of a card on the Backlog tab (a sprint, the backlog, the "no sprint yet" placeholder) as a title block:
-// the fold arrow in the gutter, the name with its `state` beside it, a `note` in the text color (a sprint's goal),
-// then the quiet `meta`: facts with dots between them, where { text, warn } is an amber one. `actions` are on the
-// right, on the name's line (under it all when there's no room), and the ⋯ `menu` keeps the corner.
-export const ListHeader = ({ title, state, meta = [], note, actions, menu, fold }) => (
+// the fold arrow in the gutter and the name with its `state` beside it. On the right, on the name's line (under it when
+// there's no room): `when` (a sprint's dates) over
+// the quiet `meta` facts, or just the facts, then the `actions`; the ⋯ `menu` keeps the corner.
+export const ListHeader = ({ title, state, when, meta = [], actions, menu, fold }) => (
   <Box sx={{ display: "flex", alignItems: "flex-start", pr: 1, pt: 1.75, pb: 2 }}>
     <Box sx={{ width: GUTTER, height: 32, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
       {fold && <FoldButton title={title} fold={fold} />}
@@ -78,54 +106,24 @@ export const ListHeader = ({ title, state, meta = [], note, actions, menu, fold 
           </Typography>
           {state}
         </Box>
-        {note && (
-          <Typography sx={{ mt: 0.25, maxWidth: "72ch", textWrap: "pretty", overflowWrap: "anywhere" }}>{note}</Typography>
-        )}
-        {meta.length > 0 && (
-          // each fact brings the dot before it; the first one's, and any at the start of a new line, is cut off at the edge
-          <Box sx={{ mt: note ? 0.75 : 0.25, overflow: "hidden" }}>
-            <Typography
-              variant="body2"
-              component="div"
-              sx={{ ml: -2, display: "flex", flexWrap: "wrap", color: "text.secondary", fontVariantNumeric: "tabular-nums" }}
-            >
-              {meta.map((fact) => {
-                const { text, warn, hint = "" } = typeof fact === "string" ? { text: fact } : fact;
-                return (
-                  <Box key={text} sx={{ display: "flex" }}>
-                    <Box component="span" aria-hidden sx={{ width: 16, textAlign: "center", color: "text.disabled" }}>
-                      ·
-                    </Box>
-                    <Tooltip title={hint}>
-                      <Box component="span" sx={{ color: warn ? "warning.main" : "inherit" }}>
-                        {text}
-                      </Box>
-                    </Tooltip>
-                  </Box>
-                );
-              })}
-            </Typography>
-          </Box>
-        )}
       </Box>
-      {actions && (
-        <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: 2.5, rowGap: 1, minHeight: 32 }}>{actions}</Box>
-      )}
+      <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: 3, rowGap: 1.5, minHeight: 32 }}>
+        {when ? (
+          // two lines in the height of the name's one, like the bar with its number next to it
+          <Box sx={{ my: -0.25 }}>
+            <Typography variant="body2" sx={{ fontWeight: 500, fontVariantNumeric: "tabular-nums" }}>
+              {when}
+            </Typography>
+            <Facts facts={meta} variant="caption" />
+          </Box>
+        ) : (
+          <Facts facts={meta} variant="body2" />
+        )}
+        {actions}
+      </Box>
     </Box>
-    {menu && <Box sx={{ height: 32, ml: 1.5, flexShrink: 0, display: "flex", alignItems: "center" }}>{menu}</Box>}
-  </Box>
-);
-
-// the number over its bar, the right side's one shape for a running and a planned sprint
-const Meter = ({ value, rest, warn = false, children }) => (
-  <Box sx={{ width: 176 }}>
-    <Typography variant="body2" sx={{ ...numbersSx, mb: 0.75, color: warn ? "warning.main" : "text.secondary" }}>
-      <Box component="span" sx={{ color: warn ? "inherit" : "text.primary", fontWeight: 600 }}>
-        {value}
-      </Box>{" "}
-      {rest}
-    </Typography>
-    {children}
+    {/* without a menu, the right side still keeps off the card's edge */}
+    <Box sx={{ height: 32, ml: menu ? 1.5 : 1, flexShrink: 0, display: "flex", alignItems: "center" }}>{menu}</Box>
   </Box>
 );
 
@@ -147,27 +145,6 @@ const SprintPeople = ({ tasks }) => {
           <UserAvatar key={person.userId} user={person} size={24} />
         ))}
       </AvatarGroup>
-    </Tooltip>
-  );
-};
-
-// how far the running sprint is: its work per stage as one bar (the Overview's) and "11 of 38 pts done", in tasks
-// while nothing is estimated; the tooltip has every stage's share
-const SprintProgress = ({ tasks }) => {
-  const work = workByStage(tasks);
-  if (work.total === 0) return null;
-  const unit = work.byPoints ? "pts" : "tasks";
-  const detail = Object.values(TASK_STAGES)
-    .map((stage) => `${stage.label} ${formatEstimate(work[stage.value])}`)
-    .join(" · ");
-
-  return (
-    <Tooltip title={`${detail} (${unit})`}>
-      <Box>
-        <Meter value={formatEstimate(work.DONE)} rest={`of ${formatEstimate(work.total)} ${unit} done`}>
-          <StageBar board={work} progress />
-        </Meter>
-      </Box>
     </Tooltip>
   );
 };
@@ -221,8 +198,8 @@ const CapacityMeter = ({ tasks, capacity = null }) => {
   );
 };
 
-// A sprint's heading: name and state, the goal, then its dates, time left and size, with anything to watch (tasks
-// without points, over capacity, past its end date) in amber; on the right the people on it, how far it is (running)
+// A sprint's heading: name and state (its goal is on the Board, the Sprints tab and in Edit sprint); on the right its dates over the time left and size, with anything
+// to watch (tasks without points, over capacity, past its end date) in amber, the people on it, how far it is (running)
 // or its points against the capacity (planned) and, for planners, Start sprint and the ⋯ menu (Edit / Delete).
 // `startBlocked` is true while another sprint is active (only one can run at a time).
 const SprintHeader = ({ sprint, canPlan, startBlocked, onStart, onEdit, onDelete, fold }) => {
@@ -234,7 +211,6 @@ const SprintHeader = ({ sprint, canPlan, startBlocked, onStart, onEdit, onDelete
   const overBy = sprint.capacity == null ? 0 : sumEstimates(sprint.tasks) - sprint.capacity;
 
   const meta = [
-    formatDateRange(sprint.startDate, sprint.endDate) || "No dates yet",
     !planned && daysLeftText(sprint.endDate),
     !planned && daysLeft(sprint.endDate) === 0 && { text: "Past end date", warn: true },
     plural(sprint.tasks.length, "task"),
@@ -258,8 +234,8 @@ const SprintHeader = ({ sprint, canPlan, startBlocked, onStart, onEdit, onDelete
       fold={fold}
       title={sprint.name}
       state={<StateMark status={status} />}
+      when={formatDateRange(sprint.startDate, sprint.endDate) || "No dates yet"}
       meta={meta}
-      note={sprint.goal}
       actions={
         <>
           <SprintPeople tasks={sprint.tasks} />

@@ -64,7 +64,7 @@ const RetroColumn = ({ value, label, items, retro, onAdd, ...cardCallbacks }) =>
                 border: 1,
                 borderStyle: "dashed",
                 borderColor: "divider",
-                borderRadius: 2,
+                borderRadius: 1.5,
                 px: 2,
                 py: 3.5,
                 textAlign: "center",

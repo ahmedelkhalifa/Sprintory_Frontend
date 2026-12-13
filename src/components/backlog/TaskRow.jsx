@@ -116,7 +116,7 @@ export const TaskRowContent = ({ task, handle, onOpen, actions, raised = false, 
         cursor: "pointer",
         transition: hoverTransition("background-color"),
         // a row is wide, so it lifts less than a card
-        ...(raised && { border: 1, borderColor: "primary.light", borderRadius: 1, ...lifted(1.01, lift) }),
+        ...(raised && { border: 1, borderColor: "primary.light", borderRadius: 2, ...lifted(1.01, lift) }),
         "&:hover": { bgcolor: raised ? "background.paper" : "action.hover" },
       }}
     >
@@ -201,7 +201,7 @@ export const TaskRowContent = ({ task, handle, onOpen, actions, raised = false, 
         <Typography
           variant="body2"
           sx={{
-            textAlign: "right",
+            textAlign: "center",
             fontWeight: 500,
             fontVariantNumeric: "tabular-nums",
             color: estimate ? "text.primary" : "text.disabled",

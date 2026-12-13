@@ -67,7 +67,7 @@ const SprintCapacity = ({ sprintId, members, onUse }) => {
   };
 
   return (
-    <Box sx={{ p: 1.5, border: 1, borderColor: "divider", borderRadius: 1.5 }}>
+    <Box sx={{ p: 1.5, border: 1, borderColor: "divider", borderRadius: 2 }}>
       <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
         <Box sx={{ flex: 1, minWidth: 0 }}>
           {suggested !== null && (

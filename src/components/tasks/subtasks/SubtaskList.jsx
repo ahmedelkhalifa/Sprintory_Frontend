@@ -45,7 +45,7 @@ const SubtaskList = ({ workspace, project, parent, columns, members, canEdit, on
           value={progress.percent}
           color="success"
           aria-label={`${progress.done} of ${progress.total} subtasks done`}
-          sx={{ height: 6, borderRadius: 3, mb: 1.5 }}
+          sx={{ height: 6, mb: 1.5 }}
         />
       )}
 

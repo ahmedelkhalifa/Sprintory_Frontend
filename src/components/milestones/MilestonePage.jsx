@@ -194,7 +194,7 @@ const MilestonePage = ({ workspace, project, milestoneId, writable, onBack }) =>
                                         variant="determinate"
                                         value={milestone.progress?.percent ?? 0}
                                         color={milestone.status === "REACHED" ? "success" : milestone.status === "OVERDUE" ? "error" : "primary"}
-                                        sx={{ flex: 1, height: 8, borderRadius: 4 }}
+                                        sx={{ flex: 1, height: 8 }}
                                     />
                                     <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 600, whiteSpace: "nowrap" }}>
                                         {progressLabel(milestone.progress)}

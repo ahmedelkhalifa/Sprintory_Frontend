@@ -127,9 +127,8 @@ const CurrentShare = ({ percent }) => {
         sx={{
           mt: 0.75,
           height: 6,
-          borderRadius: 3,
           bgcolor: "action.hover",
-          "& .MuiLinearProgress-bar": { borderRadius: 3, bgcolor: tone ?? "transparent" },
+          "& .MuiLinearProgress-bar": { borderRadius: 999, bgcolor: tone ?? "transparent" },
         }}
       />
     </Box>

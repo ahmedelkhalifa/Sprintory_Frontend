@@ -27,7 +27,10 @@ const DayStrip = ({ days, label, height = 8, sx }) => {
           key={i}
           sx={{
             height,
+            // round ends like a progress bar's, nearly square days in between
             borderRadius: "1px",
+            "&:first-of-type": { borderTopLeftRadius: height / 2, borderBottomLeftRadius: height / 2 },
+            "&:last-of-type": { borderTopRightRadius: height / 2, borderBottomRightRadius: height / 2 },
             bgcolor: { gone: "primary.main", today: "background.paper", ahead: "action.selected", over: "error.main" }[state],
             ...(state === "today" && { boxShadow: (t) => `inset 0 0 0 2px ${t.palette.primary.main}` }),
           }}

@@ -21,7 +21,7 @@ const ColumnNames = () => (
     <ColumnName>Priority</ColumnName>
     <ColumnName>Label</ColumnName>
     <ColumnName sx={fromFullSx}>Milestone</ColumnName>
-    <ColumnName sx={{ textAlign: "right" }}>Points</ColumnName>
+    <ColumnName sx={{ textAlign: "center" }}>Points</ColumnName>
     <ColumnName>Assignee</ColumnName>
   </Box>
 );
@@ -83,7 +83,7 @@ const TaskList = ({ sprintId, tasks, header, toolbar, highlight, emptyText, empt
                           textAlign: "center",
                           border: "1px dashed",
                           borderColor: highlight ? "primary.main" : "divider",
-                          borderRadius: 1,
+                          borderRadius: 2,
                           transition: hoverTransition("border-color"),
                         }}
                       >

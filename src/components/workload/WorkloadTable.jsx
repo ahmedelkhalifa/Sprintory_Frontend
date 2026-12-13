@@ -46,7 +46,7 @@ const columnShade = (bucket, { today, granularity }) => {
 
 // a thin bar under a number: its share of 100% in the level's color
 const MiniBar = ({ total, color }) => (
-  <Box aria-hidden sx={{ width: "100%", height: 4, mt: 0.75, borderRadius: 2, bgcolor: "action.hover", overflow: "hidden" }}>
+  <Box aria-hidden sx={{ width: "100%", height: 4, mt: 0.75, borderRadius: 999, bgcolor: "action.hover", overflow: "hidden" }}>
     <Box sx={{ width: `${Math.min(total, 100)}%`, height: "100%", bgcolor: color }} />
   </Box>
 );
@@ -154,7 +154,7 @@ const ColumnHeading = ({ bucket, granularity, current, shade }) => {
             display: "inline-block",
             mt: 0.25,
             px: 1,
-            borderRadius: 5,
+            borderRadius: 999,
             typography: "caption",
             fontWeight: 600,
             bgcolor: "primary.main",

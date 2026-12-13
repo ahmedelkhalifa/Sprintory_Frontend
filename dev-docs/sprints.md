@@ -102,7 +102,7 @@ the backlog); `historyLine` in [utils/task.js](../src/utils/task.js) words them.
   in [utils/sprint.js](../src/utils/sprint.js).
 - **Board tab:** the active sprint on the right of the filter row ([SprintBoardHeader](../src/components/board/SprintBoardHeader.jsx),
   like Jira's board, no card):
-  - the sprint's name, which opens its dates, goal and points; progress, time left, or a **"Past end date"** badge from
+  - the sprint's name, which opens its dates, goal and points; progress, time left, or **"Past end date"** in amber from
     the board's `activeSprint.overdue`;
   - **Complete sprint** (`MANAGE_SPRINTS`) as a button and **Cancel sprint** (`CANCEL_SPRINTS`) in the ⋯ menu next to
     it, each only in a writable project. Someone holding both roles sees both.

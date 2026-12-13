@@ -99,9 +99,8 @@ const MilestoneRow = ({ workspace, project, milestone, canManage, onEdit, onDele
                             sx={{
                                 flex: 1,
                                 height: 4,
-                                borderRadius: 2,
                                 bgcolor: "action.selected",
-                                "& .MuiLinearProgress-bar": { borderRadius: 2 },
+                                "& .MuiLinearProgress-bar": { borderRadius: 999 },
                             }}
                         />
                         <Typography

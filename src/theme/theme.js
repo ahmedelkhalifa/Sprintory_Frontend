@@ -1,6 +1,6 @@
 import { createTheme, keyframes } from "@mui/material/styles";
 import Fade from "@mui/material/Fade";
-import { CARD_RADIUS, SHELL_EASE } from "./layout";
+import { CARD_RADIUS, CONTROL_RADIUS, PANEL_RADIUS, PILL_RADIUS, SHELL_EASE } from "./layout";
 import ZoomFromTrigger from "./ZoomFromTrigger";
 import RiseIn from "./RiseIn";
 import { DIALOG_EXIT_MS, EASE_IN_OUT, SHEET_EXIT_MS, SNACKBAR_EXIT_MS, SPRING, hoverTransition, pressable } from "./motion";
@@ -13,11 +13,18 @@ const popIn = keyframes`
 `;
 const POPOVER_MOTION = {
   defaultProps: { slots: { transition: Fade }, transitionDuration: { enter: 180, exit: 120 } },
-  paper: { "@media (prefers-reduced-motion: no-preference)": { animation: `${popIn} 180ms ${SHELL_EASE}` } },
+  paper: {
+    borderRadius: PANEL_RADIUS,
+    "@media (prefers-reduced-motion: no-preference)": { animation: `${popIn} 180ms ${SHELL_EASE}` },
+  },
 };
 
+// a choice in a menu or dropdown: the highlight is a small rounded row set 4px in, so its corners follow the menu's
+// (8px - 4px); the text stays where it was
+const MENU_ROW = { margin: "0 4px", paddingLeft: 12, paddingRight: 12, borderRadius: 4 };
+
 // The visual language is the category standard (Jira-like), see PRODUCT.md and DESIGN.md: a white work surface,
-// a light-gray sidebar, hairline borders, 3px corners, and one blue for actions, links, focus and selection.
+// a light-gray sidebar, hairline borders, one family of round corners (layout.js), and one blue for actions, links, focus and selection.
 
 // avatar backgrounds (white initials on them), the same in both modes so a person keeps their color;
 // each is at least 4.5:1 against white
@@ -183,7 +190,7 @@ export const createAppTheme = (mode) => {
     },
 
     shape: {
-      borderRadius: 3, // sx multipliers scale with it: borderRadius 2 is 6px
+      borderRadius: 4, // the unit of sx's borderRadius: 1.5 is a control, 2 a panel, 3 a card (layout.js)
     },
 
     shadows,
@@ -212,6 +219,7 @@ export const createAppTheme = (mode) => {
         styleOverrides: {
           root: ({ theme }) => ({
             minHeight: 32,
+            borderRadius: CONTROL_RADIUS,
             padding: "4px 12px",
             whiteSpace: "nowrap",
             // a slight press, so a click feels answered; colors change on the app's one hover timing
@@ -231,11 +239,14 @@ export const createAppTheme = (mode) => {
       MuiIconButton: {
         styleOverrides: {
           // icons are small, so they press a little deeper than buttons
-          root: ({ theme }) => ({ borderRadius: theme.shape.borderRadius, ...pressable(0.92) }),
+          root: { borderRadius: CONTROL_RADIUS, ...pressable(0.92) },
         },
       },
       MuiToggleButton: {
-        styleOverrides: { root: pressable(0.96) },
+        styleOverrides: { root: { borderRadius: CONTROL_RADIUS, ...pressable(0.96) } },
+      },
+      MuiToggleButtonGroup: {
+        styleOverrides: { root: { borderRadius: CONTROL_RADIUS } },
       },
       MuiSwitch: {
         styleOverrides: {
@@ -300,8 +311,22 @@ export const createAppTheme = (mode) => {
       },
       MuiMenuItem: {
         styleOverrides: {
-          root: { minHeight: 36, fontSize: 14 },
+          root: { minHeight: 36, fontSize: 14, ...MENU_ROW },
         },
+      },
+      MuiAutocomplete: {
+        // the same dropdown as a menu
+        styleOverrides: {
+          paper: { borderRadius: PANEL_RADIUS, boxShadow: depth.overlay },
+          listbox: { paddingTop: 4, paddingBottom: 4, "& .MuiAutocomplete-option": MENU_ROW },
+        },
+      },
+      MuiAccordion: {
+        // MUI rounds only the first and last of a group and draws a line between them; here each one is a card
+        styleOverrides: { root: { "&&": { borderRadius: CARD_RADIUS }, "&&::before": { display: "none" } } },
+      },
+      MuiPaginationItem: {
+        styleOverrides: { rounded: { borderRadius: CONTROL_RADIUS } },
       },
       MuiTooltip: {
         // a short wait before the first one; MUI then shows the next ones straight away
@@ -313,24 +338,25 @@ export const createAppTheme = (mode) => {
             fontSize: 12,
             fontWeight: 500,
             padding: "4px 8px",
-            borderRadius: theme.shape.borderRadius,
+            borderRadius: CONTROL_RADIUS,
           }),
         },
       },
       MuiChip: {
         styleOverrides: {
-          // square-ish tags, not pills
-          root: ({ theme }) => ({
-            borderRadius: theme.shape.borderRadius,
+          // every chip is a pill
+          root: {
+            borderRadius: PILL_RADIUS,
             fontWeight: 500,
             "&.MuiChip-clickable": pressable(0.96, hoverTransition("background-color", "box-shadow")),
-          }),
+          },
           sizeSmall: { height: 22, fontSize: 12 },
         },
       },
       MuiOutlinedInput: {
         styleOverrides: {
           root: ({ theme }) => ({
+            borderRadius: CONTROL_RADIUS,
             backgroundColor: theme.palette.background.paper,
             "&:hover:not(.Mui-focused):not(.Mui-disabled):not(.Mui-error) .MuiOutlinedInput-notchedOutline": {
               borderColor: theme.palette.text.disabled,
@@ -374,11 +400,17 @@ export const createAppTheme = (mode) => {
       MuiAlert: {
         styleOverrides: {
           // an alert is a Paper too, but a message inside a page, not a card
-          root: ({ theme }) => ({
-            alignItems: "center",
-            "&&": { boxShadow: "none", borderRadius: theme.shape.borderRadius },
-          }),
+          root: { alignItems: "center", "&&": { boxShadow: "none", borderRadius: PANEL_RADIUS } },
         },
+      },
+      MuiSnackbarContent: {
+        styleOverrides: { root: { borderRadius: PANEL_RADIUS } },
+      },
+      MuiSkeleton: {
+        styleOverrides: { rounded: { borderRadius: PANEL_RADIUS } },
+      },
+      MuiLinearProgress: {
+        styleOverrides: { root: { borderRadius: PILL_RADIUS } },
       },
       MuiSnackbar: {
         // messages rise in from the bottom edge on the spring and drop back out faster (RiseIn)

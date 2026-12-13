@@ -1,10 +1,8 @@
-import { useState } from "react";
-import { Box, CircularProgress, IconButton, InputBase, ListItemIcon, Menu, MenuItem, Tooltip, Typography } from "@mui/material";
+import { Box, CircularProgress, InputBase, Typography } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
-import CheckRoundedIcon from "@mui/icons-material/CheckRounded";
 import Key from "../general/Key";
+import TaskTypePicker from "../tasks/TaskTypePicker";
 import { useQuickAddTask } from "../tasks/useQuickAddTask";
-import { TASK_TYPES } from "../../constants/tasks";
 import { TASK_TITLE_MAX } from "../../utils/validation";
 import { GUTTER, ROW_GAP, ROW_HEIGHT } from "./rowLayout";
 
@@ -13,13 +11,6 @@ import { GUTTER, ROW_GAP, ROW_HEIGHT } from "./rowLayout";
 // the focus for the next one (useQuickAddTask); the error shows under the title.
 const QuickAddRow = ({ projectId, onCreated }) => {
   const { title, setTitle, type, setType, message, submitting, handleSubmit } = useQuickAddTask(projectId, onCreated);
-  const [typeAnchor, setTypeAnchor] = useState(null);
-  const current = TASK_TYPES[type] ?? TASK_TYPES.STORY;
-
-  const pickType = (value) => {
-    setTypeAnchor(null);
-    setType(value);
-  };
 
   return (
     <Box component="form" noValidate onSubmit={handleSubmit} sx={{ borderBottom: 1, borderColor: "divider" }}>
@@ -30,18 +21,7 @@ const QuickAddRow = ({ projectId, onCreated }) => {
         >
           <AddIcon fontSize="small" />
         </Box>
-        {/* 28px to click, but only the icon's 20px in the row, so the title lines up with the rows' keys */}
-        <Tooltip title={`Type: ${current.label}`}>
-          <IconButton
-            aria-label={`Task type: ${current.label}`}
-            aria-haspopup="menu"
-            aria-expanded={Boolean(typeAnchor)}
-            onClick={(e) => setTypeAnchor(e.currentTarget)}
-            sx={{ width: 28, height: 28, p: 0, mx: "-4px", flexShrink: 0 }}
-          >
-            <current.Icon fontSize="small" sx={{ color: current.tone }} />
-          </IconButton>
-        </Tooltip>
+        <TaskTypePicker type={type} onChange={setType} />
         <InputBase
           value={title}
           onChange={(e) => setTitle(e.target.value)}
@@ -76,18 +56,6 @@ const QuickAddRow = ({ projectId, onCreated }) => {
           {message}
         </Typography>
       )}
-
-      <Menu anchorEl={typeAnchor} open={Boolean(typeAnchor)} onClose={() => setTypeAnchor(null)} slotProps={{ paper: { sx: { minWidth: 160 } } }}>
-        {Object.values(TASK_TYPES).map(({ value, label, Icon, tone }) => (
-          <MenuItem key={value} onClick={() => pickType(value)}>
-            <ListItemIcon>
-              <Icon fontSize="small" sx={{ color: tone }} />
-            </ListItemIcon>
-            <Box sx={{ flexGrow: 1 }}>{label}</Box>
-            {value === type && <CheckRoundedIcon fontSize="small" color="primary" />}
-          </MenuItem>
-        ))}
-      </Menu>
     </Box>
   );
 };

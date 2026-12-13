@@ -93,7 +93,7 @@ const CurrentSprintPanel = ({ workspace, project, sprint, tasks, columns, overdu
 
         {/* work: what's done, live from the board */}
         <Box sx={{ mt: 2.5 }}>
-          <Box aria-hidden="true" sx={{ height: 10, borderRadius: "1px", bgcolor: "action.selected", overflow: "hidden" }}>
+          <Box aria-hidden="true" sx={{ height: 10, borderRadius: 999, bgcolor: "action.selected", overflow: "hidden" }}>
             <Box sx={{ height: "100%", width: `${percent}%`, bgcolor: "success.main" }} />
           </Box>
           <Box sx={{ display: "flex", justifyContent: "space-between", gap: 2, mt: 0.75 }}>

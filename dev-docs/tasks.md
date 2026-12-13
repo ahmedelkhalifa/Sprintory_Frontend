@@ -185,8 +185,8 @@ All need `CONFIGURE_BOARD` (Project Manager, workspace admin) and answer the who
   be deleted, change category or get a limit; WIP limits only on Kanban, never on the backlog or a `DONE` column.
   The frontend hides what these rules forbid (`columnRules` in [utils/board.js](../src/utils/board.js)).
 - UI, only with `CONFIGURE_BOARD`, both through [useColumnConfig](../src/components/board/useColumnConfig.jsx):
-  - the Board tab: each column's "⋯" menu (Edit column, Move left / right, WIP limit, Delete column) and an Add
-    column box after the last column;
+  - the Board tab: each column's "⋯" menu (Edit column, Move left / right, WIP limit, Delete column) and an
+    "Add column" + after the last column;
   - the Settings tab's **Board columns** section ([BoardColumnsSection](../src/components/board/BoardColumnsSection.jsx)):
     the same menus on a list, loaded with `GET /board` only. It is the way in for a Scrum project without an active
     sprint (the Board tab's "No active sprint" links to it) and for a workspace admin outside the project (no

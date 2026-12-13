@@ -4,9 +4,7 @@ import { DndContext, DragOverlay, KeyboardSensor, PointerSensor, useSensor, useS
 import { arrayMove, sortableKeyboardCoordinates } from "@dnd-kit/sortable";
 import { Alert, Box, Button, Paper, Snackbar, Typography } from "@mui/material";
 import ViewColumnOutlinedIcon from "@mui/icons-material/ViewColumnOutlined";
-import AddIcon from "@mui/icons-material/Add";
 import LoadState from "../general/LoadState";
-import QuickAddTask from "../tasks/QuickAddTask";
 import TaskPanel from "../tasks/TaskPanel";
 import MoveConfirmDialog from "../tasks/MoveConfirmDialog";
 import NoWorkAccess from "../tasks/NoWorkAccess";
@@ -14,6 +12,8 @@ import TaskFilterBar from "../tasks/filters/TaskFilterBar";
 import { collisionDetection, isBelow, dropAnimationFor, DND_MEASURING } from "../tasks/dnd";
 import { loadWork } from "../tasks/loadWork";
 import BoardColumn from "./BoardColumn";
+import BoardSkeleton from "./BoardSkeleton";
+import QuickAddCard from "./QuickAddCard";
 import BoardCard, { BoardCardContent } from "./BoardCard";
 import SprintBoardHeader from "./SprintBoardHeader";
 import CompleteSprintDialog from "./CompleteSprintDialog";
@@ -36,7 +36,7 @@ import { sprintEndedText, sprintPath } from "../../utils/sprint";
 import { projectLabels, taskStage } from "../../utils/task";
 import { confirmedMove, moveConfirmation } from "../../utils/dependency";
 import { EMPTY_TASK_FILTERS } from "../../utils/taskFilters";
-import { LOADING_DELAY_SX, reveal, revealChildren } from "../../theme/motion";
+import { reveal, revealChildren } from "../../theme/motion";
 import { listMilestones } from "../../api/milestonesApi";
 
 // Scrum without an active sprint: nothing to work on yet, the sprint is started from the backlog.
@@ -47,7 +47,7 @@ const NoActiveSprint = ({ onOpenBacklog, onOpenSettings }) => (
     <Typography variant="h6" sx={{ fontWeight: 700 }}>
       No active sprint
     </Typography>
-    <Typography color="text.secondary" sx={{ mt: 0.5, mb: 2.5, maxWidth: 480, mx: "auto" }}>
+    <Typography sx={{ color: "text.secondary", mt: 0.5, mb: 2.5, maxWidth: 480, mx: "auto" }}>
       The board shows the work of the running sprint. Plan a sprint in the backlog and start it to see its tasks here.
     </Typography>
     <Box sx={{ display: "flex", justifyContent: "center", gap: 1, flexWrap: "wrap" }}>
@@ -70,8 +70,8 @@ const NoActiveSprint = ({ onOpenBacklog, onOpenSettings }) => (
 // People with CONFIGURE_BOARD (Project Manager, workspace admin) configure the columns from their menus
 // (useColumnConfig: add, edit, move, WIP limit, delete), each saved by the backend, then the board reloads.
 // `writable` is false in an archived project or workspace, which makes everything read-only.
-// `taskVersion` goes up when a task is created outside the tab (the page's Create task window);
-// `onCreateTask` opens that window, for the Kanban board's button on top (its quick bar stays).
+// `taskVersion` goes up when a task is created outside the tab (the project header's Create task window). A Kanban board
+// also adds one by title, at the top of its first column (QuickAddCard): new tasks start there.
 // `filters` come from the filter bar (shared with the Backlog): the backend says which tasks match, the board shows
 // only those, while the counts, WIP limits, sprint progress and drop positions keep using every task.
 // `onOpenSettings` opens Settings → Board columns, which also works without an active sprint.
@@ -79,7 +79,6 @@ const BoardTab = ({
   project,
   writable,
   taskVersion = 0,
-  onCreateTask,
   filters,
   onFiltersChange,
   onOpenBacklog,
@@ -165,9 +164,10 @@ const BoardTab = ({
   if (!canView) return <NoWorkAccess />;
 
   if (!data) {
+    if (!boardState.error) return <BoardSkeleton />;
     return (
-      <Paper elevation={0} sx={{ border: 1, borderColor: "divider", ...LOADING_DELAY_SX }}>
-        <LoadState loading={!boardState.error} error={boardState.error} onRetry={boardState.reload} rows={6} />
+      <Paper elevation={0} sx={{ border: 1, borderColor: "divider" }}>
+        <LoadState error={boardState.error} onRetry={boardState.reload} />
       </Paper>
     );
   }
@@ -328,15 +328,13 @@ const BoardTab = ({
           milestones={milestonesState.data?.milestones ?? []}
           shown={visible.length}
           total={tasks.length}
-          // on the filter row's right. Scrum: the active sprint (its details, time left, progress, Complete / Cancel
-          // sprint), like Jira's board. Kanban has no backlog page: new tasks start in the board's first column, so the
-          // button (like the Backlog's) opens the full window, the bar below adds one by title
+          // on the filter row's right, Scrum only: the active sprint (its details, time left, progress, Complete / Cancel
+          // sprint), like Jira's board. Create task is the project header's, on every tab
           actions={
             sprint ? (
               <SprintBoardHeader
                 sprint={sprint}
                 tasks={tasks}
-                columns={columns}
                 overdue={data.board.activeSprint?.overdue}
                 canComplete={canComplete}
                 canCancel={canCancel}
@@ -344,23 +342,9 @@ const BoardTab = ({
                 onCompleteSprint={() => setEnding("complete")}
                 onCancelSprint={() => setEnding("cancel")}
               />
-            ) : (
-              !scrum &&
-              canMove &&
-              onCreateTask && (
-                <Button variant="contained" startIcon={<AddIcon />} onClick={onCreateTask}>
-                  Create task
-                </Button>
-              )
-            )
+            ) : null
           }
         />
-
-        {!scrum && canMove && (
-          <Paper elevation={0} sx={{ mb: 2.5, border: 1, borderColor: "divider", boxShadow: 1 }}>
-            <QuickAddTask projectId={project.id} onCreated={reload} />
-          </Paper>
-        )}
       </Box>
 
       <DndContext
@@ -372,16 +356,18 @@ const BoardTab = ({
         onDragEnd={handleDragEnd}
         onDragCancel={handleDragCancel}
       >
-        {/* the columns keep their width and the board scrolls sideways when they don't fit; they all end at the
-            bottom of the screen and their cards scroll inside them */}
+        {/* the columns share the width, and the board scrolls sideways when they don't fit; they all end at the
+            bottom of the screen and their cards scroll inside them. Their 8px of room hangs out on both sides, so
+            the names and cards sit on the page's edges */}
         <Box
           ref={columnsRef}
           sx={{
             display: "flex",
             alignItems: "stretch",
-            gap: 2,
+            gap: 0.5,
+            mx: -1,
             overflowX: "auto",
-            pb: 1,
+            scrollbarWidth: "thin",
             boxSizing: "border-box",
             height: columnsHeight ?? "auto",
             ...revealChildren(1),
@@ -391,7 +377,8 @@ const BoardTab = ({
             <BoardColumn
               key={column.id}
               column={column}
-              total={board[index].tasks.length}
+              columns={columns}
+              all={board[index].tasks}
               showWip={wipEnabled}
               highlight={Boolean(dragging) && overStatusId === column.id && dragging.fromStatusId !== column.id}
               emptyText={
@@ -401,19 +388,23 @@ const BoardTab = ({
                     ? "Drop tasks here"
                     : "No tasks"
               }
+              dropHint={canMove && board[index].tasks.length === 0}
+              toolbar={!scrum && canMove && index === 0 && <QuickAddCard projectId={project.id} onCreated={reload} />}
               // the unfiltered column: a filter can hide its tasks, not change what it holds
               menu={canConfigure && columnConfig.menu(board[index])}
             >
               {column.tasks.map((task) => (
-                <BoardCard key={task.id} task={task} canDrag={canMove} onOpen={setOpenTaskId} />
+                <BoardCard key={task.id} task={task} estimates={scrum} canDrag={canMove} onOpen={setOpenTaskId} />
               ))}
             </BoardColumn>
           ))}
-          {canConfigure && <AddColumnButton full={columnConfig.full} onClick={columnConfig.add} />}
+          {canConfigure && <AddColumnButton compact full={columnConfig.full} onClick={columnConfig.add} />}
         </Box>
 
         {/* the card that follows the pointer while dragging */}
-        <DragOverlay dropAnimation={dropAnimation}>{draggedTask && <BoardCardContent task={draggedTask} raised lift={!dragging.byKeyboard} draggable />}</DragOverlay>
+        <DragOverlay dropAnimation={dropAnimation}>
+          {draggedTask && <BoardCardContent task={draggedTask} estimates={scrum} raised lift={!dragging.byKeyboard} draggable />}
+        </DragOverlay>
       </DndContext>
 
       <TaskPanel

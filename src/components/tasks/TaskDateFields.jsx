@@ -44,7 +44,7 @@ const DateBox = ({ id, label, value, editable, disabled, error, onChange }) => {
     py: 0.75,
     border: 1,
     borderColor: error ? "error.main" : "divider",
-    borderRadius: 1,
+    borderRadius: 1.5,
   };
 
   if (!editable) return <Box sx={boxSx}>{content}</Box>;

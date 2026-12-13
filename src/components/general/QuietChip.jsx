@@ -18,7 +18,7 @@ const QuietChip = ({ tone, size = "small", children }) => (
       alignItems: "center",
       gap: 0.75,
       flexShrink: 0,
-      borderRadius: 2,
+      borderRadius: 999,
       border: 1,
       borderColor: "divider",
       bgcolor: "action.hover",
