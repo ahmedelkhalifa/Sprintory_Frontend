@@ -49,17 +49,29 @@ Optional filters (AND): `assigneeId`, `statusId`, `statusCategory`, `milestoneId
 - **Tab:** Timeline (`timeline`, members only, Scrum and Kanban): [TimelineTab](../src/components/timeline/TimelineTab.jsx)
   loads the schedule (filters as params) and the members / columns / sprints for the filters.
 - **Chart:** [TimelineChart](../src/components/timeline/TimelineChart.jsx), laid out once per answer and zoom by
-  `timelineLayout`: sticky task list and date header, Day / Week / Month zoom (36 / 14 / 4 px a day, remembered), a
-  Today line and Go to today, one SVG for the arrows (red for a conflict), milestone diamonds with a dashed line, red
-  ring and warning icon on conflict bars, one shared hover card. Each bar only sets its position inline, so 500 rows stay light.
+  `timelineLayout`: it fills the rest of the screen and scrolls inside, with a sticky task list
+  ([TimelineRowList](../src/components/timeline/TimelineRowList.jsx)) and date header, Day / Week / Month zoom (36 / 14 /
+  4 px a day, remembered), a Today line and button, one SVG for the arrows (red for a conflict), milestone diamonds with
+  their names and a dashed line ([TimelineMilestones](../src/components/timeline/TimelineMilestones.jsx)), a red outline
+  on conflict bars and a warning icon on their row in the list, one shared hover card. Each bar
+  ([TimelineBars](../src/components/timeline/TimelineBars.jsx)) only sets its position inline, so 500 rows stay light.
+- **Where it opens:** on today, scrolled down to the first unfinished task whose bar is in that view (`firstRowInView`);
+  the Today button goes back there. A row whose bar is out of view shows its dates at that edge ("← Nov 9 – 11",
+  `offscreenSide`, [OffscreenDates](../src/components/timeline/OffscreenDates.jsx)), and a click scrolls to the bar.
 - **Clicking a bar** opens the task page **in a new browser tab**, and **clicking a diamond** its milestone page
   (`milestonePath`, §4); coming back (the tab shows again, or the window gets the focus) reloads the schedule, so fixed
   dates and conflicts show at once. There is a Refresh button too.
-- **Panels:** [ConflictsPanel](../src/components/timeline/ConflictsPanel.jsx) (pick one to scroll to it: the blocked row,
-  else the blocker) and [UnscheduledPanel](../src/components/timeline/UnscheduledPanel.jsx) (the hint, Set dates / Open).
+- **Lists behind toolbar buttons** ([ToolbarList](../src/components/timeline/ToolbarList.jsx)), there only when they have
+  something: "6 conflicts" ([ConflictsList](../src/components/timeline/ConflictsList.jsx): pick one to scroll to it, the
+  blocked row, else the blocker) and "4 unscheduled" ([UnscheduledList](../src/components/timeline/UnscheduledList.jsx):
+  the hint, Set dates / Open).
 - **Filters:** [TimelineFilters](../src/components/timeline/TimelineFilters.jsx) reuses the Board's Filter window:
-  Assignee, Milestone, Type, Status, Sprint (Scrum), plus Hide done. The Sprint filter lists the active and planned
-  sprints (`GET /projects/{id}/sprints`) and the ended ones, newest first (every page of
+  Assignee, Milestone, Type, Status, plus Hide done.
+- **Sprint (Scrum):** [SprintSelect](../src/components/timeline/SprintSelect.jsx), first on the toolbar, not a filter: the
+  running sprint by default, every sprint when none runs. Another pick goes into the url (`?sprint=<id>` or `all`,
+  `timelineSprint`); the schedule waits for the sprint list, so the first answer is already the right sprint's. The
+  unscheduled list is narrowed to it here (the backend always sends the whole project's), and the Progress report's and
+  the health card's conflict links open `?sprint=all` (or the report's sprint). It lists the active and planned sprints (`GET /projects/{id}/sprints`) and the ended ones, newest first (every page of
   `GET /projects/{id}/sprints/history`, `listAllEndedSprints`), since work finished in a sprint keeps it
   (`sprintFilterSprints`).
 - **The filters' choices** (members, columns, sprints) load apart from the schedule; if they fail, an alert with Try

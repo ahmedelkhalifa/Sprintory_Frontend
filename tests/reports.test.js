@@ -59,10 +59,11 @@ describe("progressReport helpers", () => {
         const scrumLinks = progressRiskLinks(workspace, scrum, { sprintId: "42", milestoneId: "5" });
         assert.equal(scrumLinks.overdue, "/workspaces/acme/projects/3/backlog?sprintId=42&milestoneId=5&overdueOnly=true");
         assert.equal(scrumLinks.blocked, "/workspaces/acme/projects/3/backlog?sprintId=42&milestoneId=5&blockedOnly=true");
-        assert.equal(scrumLinks.conflicts, "/workspaces/acme/projects/3/timeline");
+        assert.equal(scrumLinks.conflicts, "/workspaces/acme/projects/3/timeline?sprint=42");
 
         const kanbanLinks = progressRiskLinks(workspace, kanban, { sprintId: "42", milestoneId: "5" });
         assert.equal(kanbanLinks.overdue, "/workspaces/acme/projects/4/board?milestoneId=5&overdueOnly=true");
+        assert.equal(kanbanLinks.conflicts, "/workspaces/acme/projects/4/timeline");
     });
 });
 

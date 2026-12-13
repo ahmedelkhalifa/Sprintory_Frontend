@@ -1,19 +1,24 @@
-import RadioButtonUncheckedIcon from "@mui/icons-material/RadioButtonUnchecked";
-import TimelapseOutlinedIcon from "@mui/icons-material/TimelapseOutlined";
-import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import { Box } from "@mui/material";
+import StatusIcon from "../tasks/StatusIcon";
 import { TASK_STAGES } from "../../constants/tasks";
+import { statusFill } from "../../utils/task";
 
-const ICONS = { TODO: RadioButtonUncheckedIcon, IN_PROGRESS: TimelapseOutlinedIcon, DONE: CheckCircleIcon };
+const STAGE_FILL = { TODO: 0, IN_PROGRESS: 0.5, DONE: 1 };
+const ICON_SX = { display: "inline-flex", flexShrink: 0 };
 
-// A status category as an icon in its color (to do: an empty circle, in progress: a half one, done: a check), so a
-// status never rests on color alone. `statusName` is the actual column, read out by screen readers and on hover
-const StageIcon = ({ category, statusName, size = 16 }) => {
-  const Icon = ICONS[category] ?? ICONS.TODO;
+// A schedule task's status as the Board's and Backlog's circle (StatusIcon), with the column's name for screen
+// readers and on hover, so a status never rests on color alone. How full it is comes from the board's columns; until
+// they are there (or if they fail to load) the schedule's own category decides
+const StageIcon = ({ task, columns, size }) => {
+  const known = columns?.some((column) => column.id === task.statusId);
   return (
-    <Icon
-      titleAccess={statusName}
-      sx={{ fontSize: size, flexShrink: 0, color: TASK_STAGES[category]?.tone ?? "text.secondary" }}
-    />
+    <Box component="span" role="img" aria-label={task.statusName} title={task.statusName} sx={ICON_SX}>
+      <StatusIcon
+        fill={known ? statusFill(task.statusId, columns) : (STAGE_FILL[task.statusCategory] ?? 0)}
+        tone={TASK_STAGES[task.statusCategory]?.tone ?? "text.secondary"}
+        size={size}
+      />
+    </Box>
   );
 };
 

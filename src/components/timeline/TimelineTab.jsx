@@ -1,17 +1,20 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Alert, Button, Paper, Stack, Typography } from "@mui/material";
 import ViewTimelineOutlinedIcon from "@mui/icons-material/ViewTimelineOutlined";
 import LoadState from "../general/LoadState";
-import ConflictsPanel from "./ConflictsPanel";
+import ConflictsList from "./ConflictsList";
+import SprintSelect from "./SprintSelect";
 import TimelineChart from "./TimelineChart";
 import TimelineFilters, { TimelineFilterChips } from "./TimelineFilters";
 import TimelineToolbar from "./TimelineToolbar";
-import UnscheduledPanel from "./UnscheduledPanel";
+import UnscheduledList from "./UnscheduledList";
 import { getSchedule } from "../../api/scheduleApi";
 import { getBoard, listProjectMembers } from "../../api/projectsApi";
 import { listAllEndedSprints, listSprints } from "../../api/sprintsApi";
 import { useAsync } from "../../hooks/useAsync";
 import {
+  ALL_SPRINTS,
   DEFAULT_ZOOM,
   EMPTY_TIMELINE_FILTERS,
   ZOOMS,
@@ -19,9 +22,13 @@ import {
   hasTimelineFilters,
   scheduleParams,
   sprintFilterSprints,
+  timelineSprint,
 } from "../../utils/schedule";
-import { FADE_IN_SX, reveal } from "../../theme/motion";
+import { FADE_IN_SX } from "../../theme/motion";
 import { ZOOM_STORAGE_KEY } from "./timelineLayout";
+
+// while something loads: one array, so the chart's parts don't draw again for a new empty one
+const NONE = [];
 
 // the most members the backend sends in one page; enough to name every assignee in a course-sized project
 const MEMBERS_SIZE = 100;
@@ -46,17 +53,15 @@ const storedZoom = () => {
 };
 
 // what the chart needs besides the schedule: the members (to show assignees, and the assignee filter), the board's
-// columns (the status filter) and, in Scrum, every sprint for the sprint filter: the planned and active ones plus the
-// ended ones (the history), whose finished tasks keep their sprint
+// columns (the status filter) and, in Scrum, the ended sprints (the history) for the sprint selector, since their
+// finished tasks keep their sprint. The planned and active ones load on their own: the schedule waits for them
 const loadContext = async (project, signal) => {
-  const scrum = project.template === "SCRUM";
-  const [board, members, current, ended] = await Promise.all([
+  const [board, members, ended] = await Promise.all([
     getBoard(project.id, signal),
     listProjectMembers(project.id, { size: MEMBERS_SIZE }, signal),
-    scrum ? listSprints(project.id, signal) : [],
-    scrum ? listAllEndedSprints(project.id, signal) : [],
+    project.template === "SCRUM" ? listAllEndedSprints(project.id, signal) : [],
   ]);
-  return { columns: board.columns, members: members.content, sprints: sprintFilterSprints(current, ended) };
+  return { columns: board.columns, members: members.content, ended };
 };
 
 // a centered message in place of the chart
@@ -66,7 +71,7 @@ const Message = ({ title, text, children }) => (
     <Typography variant="h6" sx={{ mt: 1 }}>
       {title}
     </Typography>
-    <Typography color="text.secondary" sx={{ mt: 0.5, maxWidth: 520, mx: "auto" }}>
+    <Typography sx={{ mt: 0.5, maxWidth: 520, mx: "auto", color: "text.secondary" }}>
       {text}
     </Typography>
     {children}
@@ -75,21 +80,48 @@ const Message = ({ title, text, children }) => (
 
 /**
  * The project's Timeline tab (PMP-48, backend docs/schedule-docs.md), for members, in Scrum and Kanban: one bar per
- * scheduled task on a date axis (TimelineChart), with dependency arrows, milestone diamonds, zoom, Go to today and
- * filters (TimelineFilters, the backend filters). The backend finds the conflicts; they are painted red and listed
- * above the chart (ConflictsPanel), where picking one scrolls to it. Tasks without dates are listed under it
- * (UnscheduledPanel). The chart is view-only for everyone: dates are changed on the task page, which a bar opens in a
- * new tab; coming back to this tab loads the schedule again. `taskVersion` changes when a task is created from the
- * project header, and the schedule loads again too.
+ * scheduled task on a date axis (TimelineChart, which fills the rest of the screen), with dependency arrows, milestone
+ * diamonds, zoom, Today and filters (TimelineFilters, the backend filters). The backend finds the conflicts; they are
+ * painted red and listed behind a toolbar button (ConflictsList), where picking one scrolls to it; so are the tasks
+ * without dates (UnscheduledList). In Scrum it shows the running sprint first (every sprint when none runs), and the
+ * selector on the toolbar (SprintSelect) picks another one or all of them, kept in the url (`?sprint=`, timelineSprint);
+ * the lists behind the buttons follow it. The chart is view-only for everyone: dates are changed on the task page, which a
+ * bar opens in a new tab; coming back to this tab loads the schedule again. `taskVersion` changes when a task is
+ * created from the project header, and the schedule loads again too.
  */
 const TimelineTab = ({ workspace, project, taskVersion }) => {
   const [filters, setFilters] = useState(EMPTY_TIMELINE_FILTERS);
   const [zoom, setZoom] = useState(storedZoom);
   const chart = useRef(null);
-  const params = scheduleParams(filters);
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const context = useAsync((signal) => loadContext(project, signal), [project.id], { fallback: CONTEXT_ERROR });
-  const state = useAsync((signal) => getSchedule(project.id, params, signal), [project.id, params, taskVersion], {
+
+  // the sprint to show: known once the running one is, so the first thing on screen is already the right sprint. If
+  // the sprints fail to load, every sprint
+  const scrum = project.template === "SCRUM";
+  const current = useAsync((signal) => listSprints(project.id, signal), [project.id], { enabled: scrum, fallback: CONTEXT_ERROR });
+  const sprintsReady = !scrum || Boolean(current.data || current.error);
+  const sprints = sprintFilterSprints(current.data ?? NONE, context.data?.ended ?? NONE);
+  const sprintId = scrum ? timelineSprint(searchParams.get("sprint"), sprints, Boolean(current.data && context.data)) : null;
+  // picking the running sprint goes back to the default, so the link stays "the current sprint" when the next one starts
+  const pickSprint = (id) =>
+    setSearchParams(
+      (old) => {
+        const next = new URLSearchParams(old);
+        if (id === null) next.set("sprint", ALL_SPRINTS);
+        else if (id === timelineSprint(null, sprints)) next.delete("sprint");
+        else next.set("sprint", String(id));
+        return next;
+      },
+      { replace: true },
+    );
+
+  const params = scheduleParams({ ...filters, sprintId });
+  // the answer remembers its sprint: the last one stays on screen while the next loads
+  const load = (signal) => getSchedule(project.id, params, signal).then((data) => ({ ...data, sprintId }));
+  const state = useAsync(load, [project.id, params, taskVersion], {
+    enabled: sprintsReady,
     fallback: "Couldn't load the timeline. Please try again.",
     messages: SCHEDULE_MESSAGES,
   });
@@ -102,7 +134,13 @@ const TimelineTab = ({ workspace, project, taskVersion }) => {
   // here (the tab shows again, or the window gets the focus back) loads the schedule again, so the bars and the
   // conflicts are current (AC 21). One return can fire both; the second within a second is skipped, and so is the
   // focus a page gets right after it opens
-  const { reload } = state;
+  const { reload: reloadSchedule } = state;
+  const { reload: reloadSprints } = current;
+  // the sprints too: one may have been started or completed meanwhile
+  const reload = useCallback(() => {
+    reloadSchedule();
+    reloadSprints();
+  }, [reloadSchedule, reloadSprints]);
   useEffect(() => {
     let lastReload = Date.now();
     const comeBack = () => {
@@ -133,6 +171,11 @@ const TimelineTab = ({ workspace, project, taskVersion }) => {
     chart.current?.scrollToRow(taskId);
   };
 
+  const retryChoices = () => {
+    if (context.error) context.reload();
+    if (current.error) current.reload();
+  };
+
   const changeZoom = (value) => {
     setZoom(value);
     try {
@@ -144,12 +187,17 @@ const TimelineTab = ({ workspace, project, taskVersion }) => {
 
   const scheduled = schedule?.tasks.length > 0;
   const filtering = hasTimelineFilters(filters);
+  // the filters with a chip; Hide done shows on its own button
+  const picking = hasTimelineFilters({ ...filters, hideDone: false });
+  const columns = context.data?.columns ?? NONE;
   // what the filter groups are made of; the milestones come with the schedule
   const filterOptions = {
     ...context.data,
     milestones: schedule?.milestones ?? [],
-    scrum: project.template === "SCRUM",
   };
+  // the backend sends the whole project's, whatever the filters (schedule-docs §2); a sprint's own when one is shown
+  const shownSprint = schedule?.sprintId ?? null;
+  const unscheduled = (schedule?.unscheduled ?? NONE).filter((task) => shownSprint === null || task.sprintId === shownSprint);
 
   let content;
   if (!schedule) {
@@ -166,6 +214,17 @@ const TimelineTab = ({ workspace, project, taskVersion }) => {
         </Button>
       </Message>
     );
+  } else if (!scheduled && shownSprint !== null) {
+    content = (
+      <Message
+        title={`Nothing scheduled in ${sprints.find((sprint) => sprint.id === shownSprint)?.name ?? "this sprint"}`}
+        text="None of its tasks have a start and a due date yet. You can also look at every sprint."
+      >
+        <Button variant="outlined" onClick={() => pickSprint(null)} sx={{ mt: 2 }}>
+          Show all sprints
+        </Button>
+      </Message>
+    );
   } else if (!scheduled) {
     content = (
       <Message
@@ -175,23 +234,23 @@ const TimelineTab = ({ workspace, project, taskVersion }) => {
     );
   } else {
     content = (
-      <>
-        <ConflictsPanel conflicts={schedule.conflicts ?? []} onSelect={selectConflict} />
-        <TimelineChart
-          ref={chart}
-          workspace={workspace}
-          project={project}
-          schedule={schedule}
-          zoom={zoom}
-          members={context.data?.members ?? []}
-          highlightId={highlight?.taskId}
-        />
-      </>
+      <TimelineChart
+        // another sprint opens on its own dates
+        key={schedule.sprintId ?? ALL_SPRINTS}
+        ref={chart}
+        workspace={workspace}
+        project={project}
+        schedule={schedule}
+        zoom={zoom}
+        members={context.data?.members ?? NONE}
+        columns={columns}
+        highlightId={highlight?.taskId}
+      />
     );
   }
 
   return (
-    <Stack spacing={1}>
+    <Stack spacing={2}>
       <TimelineToolbar
         zoom={zoom}
         onZoomChange={changeZoom}
@@ -199,16 +258,28 @@ const TimelineTab = ({ workspace, project, taskVersion }) => {
         onRefresh={reload}
         todayDisabled={!scheduled}
         loading={state.loading && Boolean(schedule)}
-        chips={filtering && <TimelineFilterChips filters={filters} onChange={setFilters} options={filterOptions} />}
+        chips={picking && <TimelineFilterChips filters={filters} onChange={setFilters} options={filterOptions} />}
       >
+        {scrum && <SprintSelect value={sprintId} sprints={sprints} loading={!sprintsReady} onChange={pickSprint} />}
         <TimelineFilters filters={filters} onChange={setFilters} options={filterOptions} />
+        {/* nothing is on the chart to scroll to while the filters hide every task */}
+        {scheduled && <ConflictsList conflicts={schedule.conflicts ?? []} onSelect={selectConflict} />}
+        {schedule && (
+          <UnscheduledList
+            workspace={workspace}
+            project={project}
+            tasks={unscheduled}
+            columns={columns}
+            canEditDates={Boolean(schedule.canEditDates)}
+          />
+        )}
       </TimelineToolbar>
       {/* the chart doesn't need them, so it still shows; only the filters and the avatars miss them */}
-      {context.error && (
+      {(context.error || current.error) && (
         <Alert
           severity="error"
           action={
-            <Button color="inherit" size="small" onClick={context.reload}>
+            <Button color="inherit" size="small" onClick={retryChoices}>
               Try again
             </Button>
           }
@@ -216,21 +287,7 @@ const TimelineTab = ({ workspace, project, taskVersion }) => {
           {CONTEXT_ERROR}
         </Alert>
       )}
-      {schedule ? (
-        // the sections come in one after another once the first answer is there
-        <Stack spacing={2} sx={reveal(1)}>
-          {content}
-          {/* project-wide, whatever the filters (backend schedule-docs §2) */}
-          <UnscheduledPanel
-            workspace={workspace}
-            project={project}
-            tasks={schedule.unscheduled ?? []}
-            canEditDates={Boolean(schedule.canEditDates)}
-          />
-        </Stack>
-      ) : (
-        content
-      )}
+      {content}
     </Stack>
   );
 };

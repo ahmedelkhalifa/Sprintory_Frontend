@@ -84,7 +84,7 @@ export const progressSummaryText = (summary) => {
 
 // Builds URLs for the Risks section (reports-docs.md §4.4 & §9.1):
 // overdueOnly / blockedOnly open the project's task list (backlog in Scrum, board in Kanban) with the active filters;
-// scheduleConflicts opens the Timeline.
+// scheduleConflicts opens the Timeline, in Scrum on the same sprint or on all of them (its own default is the running one).
 export const progressRiskLinks = (workspace, project, { sprintId, milestoneId } = {}) => {
     const listBase = projectTabPath(workspace, project, project.template === "SCRUM" ? "backlog" : "board");
     const shared = new URLSearchParams();
@@ -100,6 +100,8 @@ export const progressRiskLinks = (workspace, project, { sprintId, milestoneId } 
     return {
         overdue: buildListUrl("overdueOnly"),
         blocked: buildListUrl("blockedOnly"),
-        conflicts: projectTabPath(workspace, project, "timeline"),
+        conflicts: `${projectTabPath(workspace, project, "timeline")}${
+            project.template === "SCRUM" ? `?sprint=${sprintId || "all"}` : ""
+        }`,
     };
 };

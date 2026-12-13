@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  ALL_SPRINTS,
   EMPTY_TIMELINE_FILTERS,
   ZOOMS,
   arrowPath,
@@ -10,12 +11,17 @@ import {
   conflictTarget,
   dayNumber,
   dayX,
+  firstRowInView,
   hasTimelineFilters,
   isoDay,
+  offscreenSide,
+  openingLeft,
   scheduleParams,
+  shortDates,
   sprintFilterSprints,
   timelineLayout,
   timelineRange,
+  timelineSprint,
   weekday,
   zoomOf,
 } from "../src/utils/schedule.js";
@@ -208,4 +214,57 @@ test("sprintFilterSprints: the running sprint, the planned ones, then the ended 
   assert.deepEqual(sprintFilterSprints(current, ended).map((sprint) => sprint.id), [4, 5, 6, 3, 2]);
   assert.deepEqual(sprintFilterSprints([], ended).map((sprint) => sprint.id), [3, 2, 4]);
   assert.deepEqual(sprintFilterSprints(), []);
+});
+
+test("shortDates: the month is said once when both days share it, and one day is one date", () => {
+  assert.equal(shortDates({ startDate: "2026-11-09", dueDate: "2026-11-11" }), "Nov 9 – 11");
+  assert.equal(shortDates({ startDate: "2026-11-30", dueDate: "2026-12-04" }), "Nov 30 – Dec 4");
+  assert.equal(shortDates({ startDate: "2026-12-07", dueDate: "2026-12-07" }), "Dec 7");
+  // the same month of another year isn't the same month
+  assert.equal(shortDates({ startDate: "2026-12-07", dueDate: "2027-12-09" }), "Dec 7 – Dec 9");
+});
+
+test("offscreenSide says where a bar is when the view doesn't show it", () => {
+  const view = { from: 100, to: 500 };
+  assert.equal(offscreenSide({ box: { left: 0, width: 60 } }, view), "left");
+  assert.equal(offscreenSide({ box: { left: 0, width: 105 } }, view), "left"); // a sliver doesn't count as seen
+  assert.equal(offscreenSide({ box: { left: 0, width: 200 } }, view), null);
+  assert.equal(offscreenSide({ box: { left: 300, width: 900 } }, view), null);
+  assert.equal(offscreenSide({ box: { left: 495, width: 60 } }, view), "right");
+});
+
+test("firstRowInView: the first unfinished task in the view, else a finished one, else none", () => {
+  const row = (id, statusCategory, left) => ({ task: { id, statusCategory }, box: { left, width: 50 } });
+  const view = { from: 100, to: 500 };
+  const old = row(1, "TODO", 0);
+  const done = row(2, "DONE", 120);
+  const open = row(3, "IN_PROGRESS", 200);
+  assert.equal(firstRowInView([old, done, open], view), open);
+  assert.equal(firstRowInView([old, done], view), done);
+  assert.equal(firstRowInView([old], view), null);
+});
+
+test("openingLeft: today in the middle, or the nearest bars when today's view has none", () => {
+  const row = (left, width) => ({ task: { statusCategory: "TODO" }, box: { left, width } });
+  const size = { width: 400, margin: 48 };
+  assert.equal(openingLeft([row(900, 100)], 1000, size), 800);
+  assert.equal(openingLeft([], 1000, size), 800);
+  assert.equal(openingLeft([row(0, 100)], 100, size), 0);
+  // a future sprint starts at the left, an ended one ends at the right
+  assert.equal(openingLeft([row(2000, 100), row(1800, 100)], 1000, size), 1752);
+  assert.equal(openingLeft([row(300, 100), row(400, 150)], 1500, size), 198);
+});
+
+test("timelineSprint: the running sprint unless the url names another one or all", () => {
+  const sprints = [{ id: 4, status: "ACTIVE" }, { id: 5, status: "PLANNED" }, { id: 3, status: "COMPLETED" }];
+  assert.equal(timelineSprint(null, sprints), 4);
+  assert.equal(timelineSprint(ALL_SPRINTS, sprints), null);
+  assert.equal(timelineSprint("3", sprints), 3);
+  // no running sprint: every sprint
+  assert.equal(timelineSprint(null, sprints.slice(1)), null);
+  assert.equal(timelineSprint(null), null);
+  // not a sprint of this project (or not an id): the default, but only once every sprint is there to check
+  assert.equal(timelineSprint("99", sprints), 4);
+  assert.equal(timelineSprint("nonsense", sprints), 4);
+  assert.equal(timelineSprint("99", sprints, false), 99);
 });
