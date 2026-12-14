@@ -48,6 +48,7 @@ export const REPORTS = [
     Illustration: BurndownIllustration,
     View: BurndownView,
     scrumOnly: true,
+    ownTitle: true,
   },
   {
     id: "velocity",
@@ -57,6 +58,7 @@ export const REPORTS = [
     Illustration: VelocityIllustration,
     View: VelocityView,
     scrumOnly: true,
+    ownTitle: true,
   },
   {
     id: "time",
@@ -74,6 +76,7 @@ export const REPORTS = [
     Illustration: WorkloadHistoryIllustration,
     View: WorkloadHistoryView,
     canView: canSeeWorkload,
+    ownTitle: true,
   },
 ];
 

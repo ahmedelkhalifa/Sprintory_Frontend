@@ -4,6 +4,8 @@ import { rangeDays, workloadDay } from "./workload.js";
 
 export const WORKLOAD_HISTORY_MAX_WEEKS = 26;
 export const WORKLOAD_HISTORY_DEFAULT_WEEKS = 8;
+// the lengths offered, the default first
+export const WORKLOAD_HISTORY_PRESETS = [WORKLOAD_HISTORY_DEFAULT_WEEKS, 12, 26];
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 export const WORKLOAD_HISTORY_ERROR_MESSAGES = {
@@ -34,7 +36,7 @@ export const validateWorkloadHistoryRange = ({ from, to }, today) => {
     if (!hasFrom && !hasTo) return "";
     if (hasFrom !== hasTo) return "Provide both from and to, or neither.";
     if (!ISO_DAY.test(from) || !ISO_DAY.test(to)) return "Enter valid dates.";
-    if (from > to) return "'from' must not be after 'to'.";
+    if (from > to) return "The first date is after the last one.";
 
     const snappedFrom = mondayOfWeek(from);
     const snappedTo = sundayOfWeek(to);
@@ -66,19 +68,56 @@ export const presetWorkloadHistoryRange = (weeksCount, today) => {
     return { from, to: lastCompleteSunday };
 };
 
-// Team line above the table when scope === "ALL" (reports-docs.md §9.3)
-export const overallocatedTeamText = (count) => {
-    if (count == null) return "";
-    if (count === 0) return "No one was overallocated in at least one week.";
-    return `${count} ${count === 1 ? "person was" : "people were"} overallocated in at least one week.`;
+// which of the lengths the url's dates are: the default without dates, null for dates of one's own
+export const workloadHistoryPreset = ({ from, to } = {}, today) => {
+    if (!from && !to) return WORKLOAD_HISTORY_DEFAULT_WEEKS;
+    const matches = (weeks) => {
+        const range = presetWorkloadHistoryRange(weeks, today);
+        return range?.from === from && range?.to === to;
+    };
+    return WORKLOAD_HISTORY_PRESETS.find(matches) ?? null;
 };
 
-// Formats a person's highest week summary: "110% (12 Oct – 18 Oct)" or "0%"
-export const formatHighestWeek = (highest) => {
-    if (!highest || !highest.total) return "0%";
-    const period =
-        highest.start && highest.end
-            ? ` (${workloadDay(highest.start)} – ${workloadDay(highest.end)})`
-            : "";
-    return `${highest.total}%${period}`;
+// the report in the Workload page's shape, so its table draws it: a person's weeks are its buckets
+export const historyTable = (report) => ({
+    scope: report.scope,
+    today: report.today,
+    granularity: "week",
+    people: (report.people ?? []).map((person) => ({
+        ...person,
+        former: person.currentMember === false,
+        buckets: person.weeks ?? [],
+    })),
+});
+
+const weeksOver = (count) => `${count} ${count === 1 ? "week" : "weeks"} over`;
+
+// under a person's name: "16% average · 1 week over"; "" for someone who never had an allocation here
+export const historyPersonText = ({ averageWeekly, overallocatedWeeks, highest }) => {
+    if (!highest?.total) return "";
+    return [`${averageWeekly}% average`, overallocatedWeeks > 0 && weeksOver(overallocatedWeeks)].filter(Boolean).join(" · ");
+};
+
+// on hover: "Highest week: 130% (7 Dec – 13 Dec)"; "" without any
+export const highestWeekText = ({ highest }) => {
+    if (!highest?.total) return "";
+    const period = highest.start && highest.end ? ` (${workloadDay(highest.start)} – ${workloadDay(highest.end)})` : "";
+    return `Highest week: ${highest.total}%${period}`;
+};
+
+// the line above the table, { value, text, detail, over }: how many people went over 100% (scope ALL), or the caller's
+// own average with the rest in `detail` (OWN). Every number is the backend's
+export const historyHeadline = ({ scope, overallocatedPeople, people = [] }) => {
+    if (scope !== "OWN" && overallocatedPeople != null) {
+        if (overallocatedPeople === 0) return { value: "", text: "No one went over 100% in these weeks", detail: "", over: false };
+        const who = overallocatedPeople === 1 ? "person" : "people";
+        return { value: String(overallocatedPeople), text: `${who} over 100% in at least one week`, detail: "", over: true };
+    }
+    const me = people[0];
+    return {
+        value: `${me?.averageWeekly ?? 0}%`,
+        text: "of full time on average",
+        detail: me ? [me.overallocatedWeeks > 0 && `${weeksOver(me.overallocatedWeeks)} 100%`, highestWeekText(me)].filter(Boolean).join(" · ") : "",
+        over: false,
+    };
 };

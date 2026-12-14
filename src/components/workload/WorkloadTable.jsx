@@ -1,3 +1,4 @@
+import { useCallback } from "react";
 import { Link as RouterLink } from "react-router-dom";
 import { Box, Link, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tooltip, Typography } from "@mui/material";
 import UserAvatar from "../general/UserAvatar";
@@ -18,8 +19,9 @@ import {
 
 // the name column, narrower on a phone, as a CSS variable: the grid lines and what stays in view need it too
 const NAME_WIDTH = { xs: "136px", sm: "240px" };
-// the narrowest a day / week column may get (the table scrolls sideways below that); 28 days fit a laptop's screen
-const MIN_COLUMN = { day: 40, week: 104 };
+// the narrowest a day / week column may get (the table scrolls sideways below that); 28 days fit a laptop's screen, the
+// sidebar open too
+const MIN_COLUMN = { day: 35, week: 104 };
 const ROW_HEIGHT = 52;
 
 // read only by screen readers
@@ -117,27 +119,40 @@ const ColumnHeading = ({ bucket, granularity, first, current }) => {
   );
 };
 
-// the name column: the face, the name (a link to the person's allocations, for rebalancing) and the open tasks
-const PersonHeading = ({ person, personPath, linkState }) => (
-  <TableCell component="th" scope="row" sx={{ ...STICKY_SX, py: 0, pl: { xs: 1.5, sm: 2 }, pr: 1 }}>
+// the name column: the face, the name (a link to the person's allocations, for rebalancing) and a line under it
+// (`text`: the open tasks, or the history's numbers), with more on hover (`hint`). Someone who left is gray
+const PersonHeading = ({ person, personPath, linkState, text, hint }) => (
+  <TableCell component="th" scope="row" sx={{ ...STICKY_SX, py: { xs: 0.5, sm: 0 }, pl: { xs: 1.5, sm: 2 }, pr: 1 }}>
     <Box sx={{ display: "flex", alignItems: "center", gap: 1.25, minWidth: 0 }}>
       <Box sx={{ display: { xs: "none", sm: "block" } }}>
         <UserAvatar user={avatarUser(person)} size={28} />
       </Box>
-      <Box sx={{ minWidth: 0 }}>
-        <Typography noWrap title={person.name} sx={{ fontWeight: 500 }}>
-          {personPath ? (
-            <Link component={RouterLink} to={personPath(person.userId)} state={linkState} underline="hover" color="inherit">
-              {person.name}
-            </Link>
-          ) : (
-            person.name
+      <Tooltip title={hint ?? ""} describeChild placement="bottom-start">
+        <Box sx={{ minWidth: 0 }}>
+          <Box sx={{ display: "flex", alignItems: "baseline", gap: 0.75 }}>
+            <Typography noWrap title={person.name} sx={{ fontWeight: 500, color: person.former ? "text.secondary" : undefined }}>
+              {personPath ? (
+                <Link component={RouterLink} to={personPath(person.userId)} state={linkState} underline="hover" color="inherit">
+                  {person.name}
+                </Link>
+              ) : (
+                person.name
+              )}
+            </Typography>
+            {person.former && (
+              <Typography variant="caption" component="span" sx={{ flexShrink: 0, color: "text.secondary" }}>
+                (left)
+              </Typography>
+            )}
+          </Box>
+          {text && (
+            // the narrow column of a phone has no room for it on one line
+            <Typography variant="caption" component="p" noWrap sx={{ color: "text.secondary", whiteSpace: { xs: "normal", sm: "nowrap" } }}>
+              {text}
+            </Typography>
           )}
-        </Typography>
-        <Typography variant="caption" component="p" noWrap sx={{ color: "text.secondary" }}>
-          {openTasksText(person.openTasks)}
-        </Typography>
-      </Box>
+        </Box>
+      </Tooltip>
     </Box>
   </TableCell>
 );
@@ -174,6 +189,7 @@ const LoadBar = ({ run, granularity }) => {
             bgcolor: "background.paper",
             backgroundImage: `linear-gradient(${loadTint(theme, bucket)}, ${loadTint(theme, bucket)})`,
             "@container (max-width: 56px)": { px: 0, textAlign: "center", fontSize: 12 },
+            "@container (max-width: 32px)": { px: 0, textAlign: "center", fontSize: 11 },
           })}
         >
           <Box component="span" sx={KEEP_IN_VIEW}>
@@ -200,7 +216,7 @@ const LoadBar = ({ run, granularity }) => {
 
 // a person with nothing in the whole period: one quiet line (no grid behind it), with the way to plan something for
 // those who may
-const NothingPlanned = ({ person, count, granularity, personPath, linkState }) => (
+const NothingPlanned = ({ person, text, count, personPath, linkState }) => (
   <TableCell colSpan={count} sx={{ py: 0, px: 1.5, bgcolor: "background.paper" }}>
     <Typography
       variant="body2"
@@ -212,7 +228,7 @@ const NothingPlanned = ({ person, count, granularity, personPath, linkState }) =
         color: "text.secondary",
       }}
     >
-      {nothingPlannedText(granularity, count)}
+      {text}
       {personPath && (
         <Link
           component={RouterLink}
@@ -234,13 +250,29 @@ const NothingPlanned = ({ person, count, granularity, personPath, linkState }) =
 // bars across them (workloadRuns). Every number and level comes from the server; nothing is added up here.
 // `personPath(userId)`, when given, makes the name a link (to the person's allocations, for rebalancing).
 // `maxHeight` lets a long team scroll under the headings.
-const WorkloadTable = ({ data, personPath, linkState, maxHeight }) => {
+// The Workload history report shows its past weeks here too (historyTable): `label` names the table, `personText` /
+// `personHint` give the line under a name and its tooltip, `emptyText` the row of someone without a bar, and with
+// `latestFirst` a table wider than the screen opens scrolled to its last column.
+const WorkloadTable = ({
+  data,
+  personPath,
+  linkState,
+  maxHeight,
+  label = data.scope === "OWN" ? "My workload" : "Workload per person",
+  personText = (person) => openTasksText(person.openTasks),
+  personHint,
+  emptyText,
+  latestFirst = false,
+}) => {
+  const openAtEnd = useCallback((node) => {
+    if (node) node.scrollLeft = node.scrollWidth;
+  }, []);
   const { people, granularity, today } = data;
   // every person has the same complete list of buckets, so the first one's give the columns
   const columns = people[0]?.buckets ?? [];
 
   return (
-    <TableContainer sx={{ maxHeight, containerType: "inline-size", "--name-width": NAME_WIDTH, scrollbarWidth: "thin" }}>
+    <TableContainer ref={latestFirst ? openAtEnd : undefined} sx={{ maxHeight, containerType: "inline-size", "--name-width": NAME_WIDTH, scrollbarWidth: "thin" }}>
       <Box
         sx={{
           position: "relative",
@@ -251,7 +283,7 @@ const WorkloadTable = ({ data, personPath, linkState, maxHeight }) => {
         <Table
           size="small"
           stickyHeader
-          aria-label={data.scope === "OWN" ? "My workload" : "Workload per person"}
+          aria-label={label}
           // equal columns, so the bars line up with the grid lines behind them
           sx={{ position: "relative", tableLayout: "fixed" }}
         >
@@ -283,12 +315,18 @@ const WorkloadTable = ({ data, personPath, linkState, maxHeight }) => {
           <TableBody>
             {people.map((person) => (
               <TableRow key={person.userId} sx={{ height: ROW_HEIGHT, "&:last-child > *": { borderBottom: 0 } }}>
-                <PersonHeading person={person} personPath={personPath} linkState={linkState} />
+                <PersonHeading
+                  person={person}
+                  personPath={personPath}
+                  linkState={linkState}
+                  text={personText(person)}
+                  hint={personHint?.(person)}
+                />
                 {isWorkloadEmpty(person) ? (
                   <NothingPlanned
                     person={person}
+                    text={emptyText ?? nothingPlannedText(granularity, columns.length)}
                     count={columns.length}
-                    granularity={granularity}
                     personPath={personPath}
                     linkState={linkState}
                   />

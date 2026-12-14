@@ -39,8 +39,8 @@ const LAST_COLUMN_PR = { xs: 2, sm: 3 };
 // ALLOCATION | START | END | STATUS
 const HEAD_SX = { typography: "caption", fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.04em", color: "text.secondary" };
 
-// read only by screen readers
-const HIDDEN_SX = { position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap" };
+// read only by screen readers (px on purpose: in sx a plain 1 means 100%, which made the page scroll)
+const HIDDEN_SX = { position: "absolute", width: "1px", height: "1px", overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap" };
 
 const avatarUser = (user) => ({ userId: user.id, firstName: user.name, lastName: "" });
 
@@ -179,7 +179,7 @@ const PersonAllocationCard = ({ workspace, project, person, today, canManage, ex
               No allocations yet.
             </Typography>
           ) : (
-            <TableContainer sx={{ overflowX: "auto" }}>
+            <TableContainer sx={{ position: "relative", overflowX: "auto" }}>
               <Table size="small" aria-label={`${user.name}'s allocations`}>
                 <TableHead>
                   <TableRow>

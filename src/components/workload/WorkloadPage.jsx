@@ -5,6 +5,7 @@ import ChevronLeftRoundedIcon from "@mui/icons-material/ChevronLeftRounded";
 import ChevronRightRoundedIcon from "@mui/icons-material/ChevronRightRounded";
 import LoadState from "../general/LoadState";
 import PageMessage from "../allocations/PageMessage";
+import WorkloadNotes, { NOTES_HEIGHT } from "./WorkloadNotes";
 import WorkloadTable from "./WorkloadTable";
 import WorkloadWarnings from "./WorkloadWarnings";
 import { useWorkload } from "./useWorkload";
@@ -15,33 +16,13 @@ import { canOpenProjectChat } from "../../utils/chat";
 import { can } from "../../utils/project";
 import { FROM_WORKLOAD, canSeeWorkload, isWorkloadEmpty, workloadRangeLabel } from "../../utils/workload";
 import { hoverTransition, reveal } from "../../theme/motion";
+import { segmentedSx } from "../general/segmentedSx";
 
 // the controls share one height, so the row lines up
 const CONTROL_HEIGHT = 34;
-// the line of notes under the table, kept on the screen with it
-const NOTES_HEIGHT = 36;
 
-// Weekly / Daily: one quiet box, the chosen one filled gray (the blue button of the page is Create task)
-const GRANULARITY_SX = {
-  height: CONTROL_HEIGHT,
-  p: "3px",
-  border: 1,
-  borderColor: "divider",
-  borderRadius: 2,
-  boxSizing: "border-box",
-  "& .MuiToggleButton-root": {
-    m: 0,
-    px: 1.25,
-    py: 0,
-    border: 0,
-    borderRadius: 1,
-    fontSize: 13,
-    fontWeight: 500,
-    textTransform: "none",
-    color: "text.secondary",
-    "&.Mui-selected": { color: "text.primary" },
-  },
-};
+// Weekly / Daily
+const GRANULARITY_SX = segmentedSx(CONTROL_HEIGHT);
 
 const ARROW_SX = { width: CONTROL_HEIGHT, height: CONTROL_HEIGHT, color: "text.secondary" };
 
@@ -70,30 +51,6 @@ const RangeButtons = ({ workload }) => {
     </Box>
   );
 };
-
-// the bars' colors (loadTint)
-const LEGEND = [
-  { label: "Up to 80%", color: "primary.main" },
-  { label: "Near full, 81 – 100%", color: "warning.main" },
-  { label: "Over 100%", color: "error.main" },
-];
-
-// under the table: what the colors mean and what a number counts
-const Notes = ({ granularity }) => (
-  <Box sx={{ display: "flex", flexWrap: "wrap", columnGap: 2.5, rowGap: 0.5, pt: 1.5, px: 0.5 }}>
-    {LEGEND.map(({ label, color }) => (
-      <Typography key={label} variant="caption" sx={{ display: "flex", alignItems: "center", gap: 0.75, color: "text.secondary" }}>
-        {/* a little stronger than the bars, since it's so small */}
-        <Box component="span" aria-hidden sx={{ width: 10, height: 10, borderRadius: 0.5, bgcolor: color, opacity: 0.4 }} />
-        {label}
-      </Typography>
-    ))}
-    <Typography variant="caption" sx={{ ml: { md: "auto" }, color: "text.secondary" }}>
-      {granularity === "week" && "A week shows its busiest day. "}
-      Other active projects count too.
-    </Typography>
-  </Box>
-);
 
 // the page itself, once we know the caller may see it
 const WorkloadView = ({ workspace, project, onBack }) => {
@@ -181,7 +138,7 @@ const WorkloadView = ({ workspace, project, onBack }) => {
         )}
       </Paper>
       {/* nothing to explain while no one has a bar */}
-      {planned && <Notes granularity={data.granularity} />}
+      {planned && <WorkloadNotes granularity={data.granularity} />}
     </Box>
   );
 };

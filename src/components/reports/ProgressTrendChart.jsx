@@ -44,7 +44,7 @@ const Legend = () => (
         {SERIES.map((series) => (
             <Box component="li" key={series.key} sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
                 <Box component="span" sx={{ width: 10, height: 10, borderRadius: 0.5, bgcolor: series.tone }} />
-                <Typography variant="body2" color="text.secondary">
+                <Typography variant="body2" sx={{ color: "text.secondary" }}>
                     {series.label}
                 </Typography>
             </Box>
@@ -61,19 +61,19 @@ const ProgressTrendChart = ({ trend = [] }) => {
     return (
         <>
             <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 1, mb: 2 }}>
-                <Typography variant="subtitle1" component="h3">
+                <Typography variant="h6" component="h3">
                     Created vs completed per week
                 </Typography>
                 {data.length > 0 && <Legend />}
             </Box>
             {data.length === 0 ? (
-                <Typography variant="body2" color="text.secondary" sx={{ py: 3, textAlign: "center" }}>
+                <Typography variant="body2" sx={{ color: "text.secondary", py: 3, textAlign: "center" }}>
                     No activity in this date range.
                 </Typography>
             ) : (
-                <Box sx={{ width: "100%", height: { xs: 200, sm: 220 } }}>
+                <Box sx={{ width: "100%", flex: 1, height: 240, minHeight: 240 }}>
                     <ResponsiveContainer width="100%" height="100%">
-                        <BarChart data={data} margin={{ top: 4, right: 4, left: -24, bottom: 0 }} barGap={4}>
+                        <BarChart data={data} margin={{ top: 4, right: 4, left: -24, bottom: 0 }} barGap={2}>
                             <CartesianGrid vertical={false} stroke={palette.divider} />
                             <XAxis
                                 dataKey="label"

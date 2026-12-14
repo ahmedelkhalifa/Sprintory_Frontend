@@ -8,6 +8,9 @@ import { useTheme } from "@mui/material/styles";
 const VIEW = { width: 240, height: 120 };
 const BASE = 112; // the x axis
 
+// lower on a short screen, so the Reports tab's two rows of cards fit under the project's header without scrolling
+const HEIGHT = "clamp(88px, calc(50vh - 296px), 150px)";
+
 const Frame = ({ children }) => (
   <Box
     component="svg"
@@ -15,7 +18,7 @@ const Frame = ({ children }) => (
     preserveAspectRatio="none"
     aria-hidden="true"
     focusable="false"
-    sx={{ display: "block", width: "100%", height: { xs: 120, sm: 150 } }}
+    sx={{ display: "block", width: "100%", height: { xs: 120, sm: HEIGHT } }}
   >
     {children}
   </Box>

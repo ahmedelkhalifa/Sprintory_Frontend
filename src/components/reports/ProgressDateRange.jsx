@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { Box, Button, Popover, Stack, TextField, Typography } from "@mui/material";
-import ArrowDropDownIcon from "@mui/icons-material/ArrowDropDown";
+import { FilterButton } from "./FilterSelect";
 import { validateProgressRange } from "../../utils/progressReport";
 
-// The Progress report's date filter: one box like the selects beside it ("Nov 11 – Dec 11"), which opens the From
+// The Progress report's date filter: one box like the filters beside it ("Nov 11 – Dec 11"), which opens the From
 // and To fields. Nothing is sent until Apply, so a half-picked range never asks the backend (both dates or neither).
 const ProgressDateRange = ({ from, to, label, custom, onApply, onReset, sx }) => {
     const [anchor, setAnchor] = useState(null);
@@ -31,49 +31,29 @@ const ProgressDateRange = ({ from, to, label, custom, onApply, onReset, sx }) =>
 
     return (
         <>
-            <Button
-                variant="outlined"
-                color="inherit"
+            <FilterButton
+                on={custom}
                 onClick={open}
                 aria-haspopup="dialog"
                 aria-expanded={Boolean(anchor)}
                 aria-label={`Trend dates: ${label}`}
-                endIcon={<ArrowDropDownIcon />}
-                sx={{
-                    height: 32,
-                    justifyContent: "space-between",
-                    typography: "body2",
-                    fontWeight: "fontWeightMedium",
-                    pl: 1.75,
-                    pr: 1,
-                    // soft blue like a selected filter, as the selects beside it (no border); the theme makes outlined
-                    // buttons neutral with this same three-class selector, so the color has to use it too
-                    "&.MuiButton-outlined.MuiButton-colorInherit": {
-                        color: "navActive.text",
-                        borderColor: "transparent",
-                        bgcolor: "navActive.background",
-                        "&:hover": { bgcolor: "navActive.hover", borderColor: "transparent" },
-                    },
-                    ...sx,
-                }}
+                sx={sx}
             >
-                <Box component="span" sx={{ overflow: "hidden", textOverflow: "ellipsis" }}>
-                    {label}
-                </Box>
-            </Button>
+                {label}
+            </FilterButton>
             <Popover
                 open={Boolean(anchor)}
                 anchorEl={anchor}
                 onClose={close}
                 anchorOrigin={{ vertical: "bottom", horizontal: "left" }}
                 transformOrigin={{ vertical: "top", horizontal: "left" }}
-                slotProps={{ paper: { sx: { mt: 0.5, p: 2, width: 300, maxWidth: "calc(100vw - 32px)" } } }}
+                slotProps={{ paper: { sx: { mt: 0.75, p: 2, width: 300, maxWidth: "calc(100vw - 32px)" } } }}
             >
                 <Box component="form" onSubmit={apply} noValidate aria-label="Trend dates">
                     <Typography variant="subtitle1" component="h3" sx={{ mb: 0.5 }}>
                         Trend dates
                     </Typography>
-                    <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+                    <Typography variant="body2" sx={{ mb: 2, color: "text.secondary" }}>
                         The weeks shown in Created vs completed.
                     </Typography>
                     <Stack spacing={2}>

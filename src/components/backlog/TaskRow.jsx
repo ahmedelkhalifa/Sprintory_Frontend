@@ -4,9 +4,8 @@ import { CSS } from "@dnd-kit/utilities";
 import { Box, ButtonBase, IconButton, Menu, MenuItem, Tooltip, Typography } from "@mui/material";
 import DragIndicatorIcon from "@mui/icons-material/DragIndicator";
 import MoreHorizIcon from "@mui/icons-material/MoreHoriz";
-import PersonOutlineIcon from "@mui/icons-material/PersonOutlineOutlined";
 import ReplayRoundedIcon from "@mui/icons-material/ReplayRounded";
-import UserAvatar from "../general/UserAvatar";
+import AssigneeFace from "../tasks/AssigneeFace";
 import StatusIcon from "../tasks/StatusIcon";
 import BlockedMark from "../tasks/dependencies/BlockedMark";
 import WontDoMark from "../tasks/WontDoMark";
@@ -57,31 +56,7 @@ const AssigneeCell = ({ assignee }) => {
 
   return (
     <Box sx={{ display: "flex", alignItems: "center", gap: 1, minWidth: 0 }}>
-      {/* the Box holds the tooltip's ref, which UserAvatar doesn't pass on */}
-      <Tooltip title={name}>
-        <Box sx={{ display: "flex", flexShrink: 0 }}>
-          {assignee ? (
-            <UserAvatar user={assignee} size={24} />
-          ) : (
-            <Box
-              sx={{
-                width: 24,
-                height: 24,
-                borderRadius: "50%",
-                border: 1,
-                borderStyle: "dashed",
-                borderColor: "text.disabled",
-                color: "text.disabled",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              <PersonOutlineIcon sx={{ fontSize: 14 }} />
-            </Box>
-          )}
-        </Box>
-      </Tooltip>
+      <AssigneeFace assignee={assignee} />
       <Box sx={{ ...fromWideSx, minWidth: 0 }}>
         <Typography variant="body2" noWrap color="text.secondary">
           {name}

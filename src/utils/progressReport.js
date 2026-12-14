@@ -25,19 +25,8 @@ export const PRIORITY_LABELS = {
     LOWEST: "Lowest",
 };
 
-// shown as colored words in the Milestones table, so Upcoming stays gray: blue words there would read as a link
-export const MILESTONE_STATUS_META = {
-    REACHED: { label: "Reached", tone: "success.main" },
-    OVERDUE: { label: "Overdue", tone: "error.main" },
-    UPCOMING: { label: "Upcoming", tone: "text.secondary" },
-    EMPTY: { label: "No tasks yet", tone: "text.secondary" },
-};
-
 export const typeLabel = (type) => TYPE_LABELS[type] ?? type;
 export const priorityLabel = (priority) => PRIORITY_LABELS[priority] ?? priority;
-export const milestoneStatusMeta = (status) =>
-    MILESTONE_STATUS_META[status] ?? { label: status, tone: "text.secondary" };
-
 // the Milestones card shows this many open milestones; the full list is on the Overview
 export const MILESTONE_CARD_MAX = 3;
 
@@ -86,12 +75,6 @@ const monthDayYear = new Intl.DateTimeFormat("en-US", { month: "short", day: "nu
 // "Nov 9": a week's label under the trend chart
 export const shortDay = (iso) => (iso ? monthDay.format(asDate(iso)) : "");
 
-// "Dec 20" in `currentYear`, "Jan 31, 2027" in any other (a milestone's target)
-export const calendarDay = (iso, currentYear) => {
-    if (!iso) return "";
-    return (iso.startsWith(String(currentYear)) ? monthDay : monthDayYear).format(asDate(iso));
-};
-
 // the date filter's text, "Nov 11 – Dec 11"; with the years when the range isn't all in `currentYear`
 export const trendRangeLabel = (from, to, currentYear) => {
     if (!from || !to) return "Last 30 days";
@@ -100,7 +83,7 @@ export const trendRangeLabel = (from, to, currentYear) => {
     return `${format.format(asDate(from))} – ${format.format(asDate(to))}`;
 };
 
-// the overall card's rows, keyed like TASK_STAGES so the card takes each stage's color from there
+// the overall card's rows, keyed like TASK_STAGES
 export const progressStatusRows = (summary) => [
     { key: "DONE", label: "Done", tasks: summary?.doneTasks ?? 0, points: summary?.donePoints ?? 0 },
     { key: "IN_PROGRESS", label: "In progress", tasks: summary?.inProgressTasks ?? 0, points: summary?.inProgressPoints ?? 0 },
@@ -114,33 +97,31 @@ export const completionText = (summary) => (summary?.percentComplete == null ? "
 export const completionBasisText = (summary) =>
     summary?.percentBasis === "TASKS" ? "By number of tasks" : "By story points";
 
-// "Attention" (the side card): the three risks always in the same order, each a label, its count and a color of its
-// own (overdue red, blocked orange, conflicts purple); a risk with tasks links to the list that shows them
-// (reports-docs.md §9.1), one at 0 has no link (`to: null`)
-export const progressRiskItems = (risks, links) =>
+// "Needs attention": the three risks always in the same order, as rows of the Overview's Status section (SignalRow): a
+// name, a count and the list that shows them (reports-docs.md §9.1); one at 0 has neither a count nor a link
+export const progressRiskRows = (risks, links) =>
     [
-        { id: "overdue", label: "Overdue tasks", count: risks?.overdueTasks ?? 0, tone: "tint.danger.text", to: links.overdue },
-        { id: "blocked", label: "Blocked tasks", count: risks?.blockedTasks ?? 0, tone: "tint.warning.text", to: links.blocked },
-        {
-            id: "conflicts",
-            label: "Schedule conflicts",
-            count: risks?.scheduleConflicts ?? 0,
-            tone: "tint.discovery.text",
-            to: links.conflicts,
-        },
-    ].map((item) => ({ ...item, to: item.count > 0 ? item.to : null }));
+        { id: "overdue", title: "Overdue tasks", count: risks?.overdueTasks ?? 0, tone: "warning.main", to: links.overdue },
+        { id: "blocked", title: "Blocked tasks", count: risks?.blockedTasks ?? 0, tone: "error.main", to: links.blocked },
+        { id: "conflicts", title: "Schedule conflicts", count: risks?.scheduleConflicts ?? 0, tone: "warning.main", to: links.conflicts },
+    ].map(({ count, to, ...row }) => ({
+        ...row,
+        pill: count > 0 ? String(count) : null,
+        label: String(count),
+        to: count > 0 ? to : null,
+    }));
 
 // done as a whole percent of total, 0 when there's nothing
 export const donePercent = (done, total) => (total > 0 ? Math.round((done * 100) / total) : 0);
 
-// one person's numbers in By assignee: done / total tasks, then done / total points
-export const assigneeProgressText = (row) =>
-    `${row.doneTasks} / ${row.totalTasks} · ${row.donePoints ?? 0} / ${row.totalPoints ?? 0} pts`;
+// a breakdown row's numbers in words, for its donut part and screen readers: "10 of 21 tasks done, 34 of 70 points"
+export const breakdownText = (row) =>
+    `${row.doneTasks} of ${row.totalTasks} ${row.totalTasks === 1 ? "task" : "tasks"} done, ` +
+    `${row.donePoints ?? 0} of ${row.totalPoints ?? 0} points`;
 
-// the same, in words, for the row's tooltip and screen readers
-export const assigneeProgressTitle = (row) =>
-    `${row.doneTasks} of ${row.totalTasks} ${row.totalTasks === 1 ? "task" : "tasks"} and ` +
-    `${row.donePoints ?? 0} of ${row.totalPoints ?? 0} points done`;
+// the donuts' parts: each row's tasks, and how many of them are done (the solid piece of the part)
+export const breakdownSegments = (rows = []) =>
+    rows.map((row) => ({ key: row.key, label: row.label, value: row.totalTasks, done: row.doneTasks, tone: row.tone }));
 
 // By assignee's donut: how many people get a color of their own (the theme's chart.people); the rest share one
 export const ASSIGNEE_COLORS = 8;
@@ -160,17 +141,17 @@ export const assigneeChartRows = (rows = []) => {
     });
 };
 
-// the donut's parts from those rows (tasks each): the colored people, then everyone past the palette as one
-// "Others" part, then Unassigned
+// the donut's parts from those rows: the colored people, then everyone past the palette as one "Others" part, then
+// Unassigned
 export const assigneeSegments = (chartRows = []) => {
-    const part = (row) => ({ key: row.key, label: row.label, value: row.totalTasks, tone: row.tone });
     const others = chartRows.filter((row) => row.other);
+    const sum = (key) => others.reduce((total, row) => total + row[key], 0);
     return [
-        ...chartRows.filter((row) => row.userId != null && !row.other).map(part),
+        ...breakdownSegments(chartRows.filter((row) => row.userId != null && !row.other)),
         ...(others.length
-            ? [{ key: "others", label: "Others", value: others.reduce((sum, row) => sum + row.totalTasks, 0), tone: OTHER_PEOPLE_TONE }]
+            ? [{ key: "others", label: "Others", value: sum("totalTasks"), done: sum("doneTasks"), tone: OTHER_PEOPLE_TONE }]
             : []),
-        ...chartRows.filter((row) => row.userId == null).map(part),
+        ...breakdownSegments(chartRows.filter((row) => row.userId == null)),
     ];
 };
 

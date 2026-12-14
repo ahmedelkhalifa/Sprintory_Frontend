@@ -1,11 +1,13 @@
+import { useState } from "react";
 import { Box, Paper, Typography } from "@mui/material";
 import { useTheme } from "@mui/material/styles";
-import { Bar, BarChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Text, Tooltip, XAxis, YAxis } from "recharts";
 import {
   averageLabel,
   closedText,
   completionRate,
   formatPoints,
+  nameLayout,
   pointsText,
   velocityAxisMax,
   velocityRows,
@@ -35,6 +37,20 @@ const SprintTooltip = ({ active, payload }) => {
   );
 };
 
+// a sprint's name under its bars, wrapped to the width it has ("…" when even that's too short: the tooltip and the
+// table have all of it)
+const NameTick = ({ x, y, payload, width, lines, fill, fontSize }) => (
+  <Text x={x} y={y} width={width ?? undefined} maxLines={lines} textAnchor="middle" verticalAnchor="start" fill={fill} fontSize={fontSize}>
+    {payload.value}
+  </Text>
+);
+
+const Y_AXIS_WIDTH = 40;
+const RIGHT_MARGIN = 16;
+// the names' first line and each one after it
+const NAME_HEIGHT = 30;
+const NAME_LINE_HEIGHT = 13;
+
 // a small key under the chart: Recharts' own legend can't show the average line next to the bars. The line itself
 // carries no label, which would cover the bars of the latest sprints
 const LegendItem = ({ color, label, line = false }) => (
@@ -56,12 +72,14 @@ const LegendItem = ({ color, label, line = false }) => (
 // The velocity chart (PMP-165, burndown-docs §7.3): a pair of bars per completed sprint, Committed and Completed
 // story points, oldest on the left, and a dashed line at the average the backend sends (the same number sprint
 // planning uses for its capacity suggestion). Always story points. It only draws what it gets: the sprints, their
-// order and the average all come from the backend.
-const VelocityChart = ({ velocity }) => {
+// order and the average all come from the backend. `sx` sizes the whole block; the bars take what the key leaves.
+const VelocityChart = ({ velocity, sx }) => {
+  const [chartWidth, setChartWidth] = useState(0);
   const { palette, typography } = useTheme();
   // the theme's caption size, like the burndown chart's axes
   const { fontSize } = typography.caption;
   const rows = velocityRows(velocity);
+  const names = nameLayout(rows, chartWidth - Y_AXIS_WIDTH - RIGHT_MARGIN);
   const average = velocity.averageVelocity;
   const label = averageLabel(velocity);
   const axisProps = { stroke: palette.divider, tick: { fill: palette.text.secondary, fontSize } };
@@ -74,19 +92,26 @@ const VelocityChart = ({ velocity }) => {
     .join("; ");
 
   return (
-    <Box>
+    <Box sx={{ display: "flex", flexDirection: "column", ...sx }}>
       <Box
         role="img"
         aria-label={`Velocity chart. ${description}.${label ? ` ${label} points.` : ""}`}
-        sx={{ height: 360, minWidth: 0 }}
+        sx={{ flex: "1 1 0", minHeight: 0, minWidth: 0 }}
       >
-        <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={rows} margin={{ top: 24, right: 16, bottom: 0, left: 0 }} barGap={4} barCategoryGap="28%">
+        <ResponsiveContainer width="100%" height="100%" onResize={setChartWidth}>
+          <BarChart data={rows} margin={{ top: 12, right: RIGHT_MARGIN, bottom: 0, left: 0 }} barGap={4} barCategoryGap="28%">
             <CartesianGrid stroke={palette.divider} vertical={false} />
-            <XAxis {...axisProps} dataKey="name" interval={0} tickLine={false} />
+            <XAxis
+              {...axisProps}
+              dataKey="name"
+              interval={0}
+              tickLine={false}
+              height={NAME_HEIGHT + (names.lines - 1) * NAME_LINE_HEIGHT}
+              tick={<NameTick width={names.width} lines={names.lines} fill={palette.text.secondary} fontSize={fontSize} />}
+            />
             <YAxis
               {...axisProps}
-              width={40}
+              width={Y_AXIS_WIDTH}
               domain={[0, velocityAxisMax(rows, average)]}
               allowDecimals={false}
               label={{ value: "Story points", angle: -90, position: "insideLeft", fill: palette.text.secondary, fontSize, dy: 40 }}

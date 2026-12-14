@@ -1,4 +1,5 @@
 // Sprint report helpers (R22, PMP-55, backend reports-docs.md §5). Pure, so they can be unit tested.
+import { goalAchievedTone } from "./sprint.js";
 import { formatEstimate } from "./task.js";
 
 export const SPRINT_REPORT_ERROR_MESSAGES = {
@@ -7,25 +8,10 @@ export const SPRINT_REPORT_ERROR_MESSAGES = {
     CONFLICT: "Sprint has not started.",
 };
 
-// the state pill: its soft fill and text (`tint.<tint>`) and its icon's color
-export const SPRINT_REPORT_STATUS = {
-    ACTIVE: { label: "Active", tint: "info", icon: "info.main" },
-    COMPLETED: { label: "Completed", tint: "success", icon: "chart.done" },
-    CANCELLED: { label: "Cancelled", tint: "danger", icon: "error.main" },
-};
+// how the goal went, in words, with the color the Sprints tab gives the same answer
+const GOAL_OUTCOME_LABELS = { YES: "Met", PARTIALLY: "Partly met", NO: "Not met" };
 
-// the goal's outcome under it: a dot and the words in the outcome's color
-export const GOAL_ACHIEVED_META = {
-    YES: { label: "Met", text: "tint.success.text", dot: "chart.done" },
-    PARTIALLY: { label: "Partly met", text: "tint.warning.text", dot: "chart.carried" },
-    NO: { label: "Not met", text: "tint.danger.text", dot: "error.main" },
-};
-
-export const sprintReportStatusMeta = (status) =>
-    SPRINT_REPORT_STATUS[status] ?? { label: status, tint: "neutral", icon: "text.secondary" };
-
-export const goalAchievedMeta = (value) =>
-    GOAL_ACHIEVED_META[value] ?? { label: value, text: "text.secondary", dot: "text.disabled" };
+export const goalAchievedMeta = (value) => ({ label: GOAL_OUTCOME_LABELS[value] ?? value, tone: goalAchievedTone(value) });
 
 // Combines active sprint and paginated ended sprints into selector choices, newest first, excluding PLANNED (AC 16).
 // If a report is loaded for a sprint not yet in the fetched pages, its sprint summary is included so the select stays valid.
@@ -51,12 +37,6 @@ export const buildSprintSelectorOptions = (activeSprints = [], endedSprints = []
         status: sprint.status,
         startDate: sprint.startDate ?? null,
         endDate: sprint.endDate ?? null,
-        label:
-            sprint.status === "ACTIVE"
-                ? `${sprint.name} (Active)`
-                : sprint.status === "CANCELLED"
-                    ? `${sprint.name} (Cancelled)`
-                    : sprint.name,
     }));
 };
 
@@ -159,7 +139,7 @@ export const sprintOutcomeParts = (report) => {
         {
             key: "done",
             label: "Done",
-            tone: "chart.done",
+            tone: "success.main",
             value: done[unit] ?? 0,
             detail: `${points(done.points)} · ${plural(done.tasks ?? 0, "task")}`,
         },
@@ -167,14 +147,14 @@ export const sprintOutcomeParts = (report) => {
             ? {
                 key: "notDone",
                 label: "Not done yet",
-                tone: "info.main",
+                tone: "action.selected", // the bar's track: nothing is wrong with work still to do
                 value: rest[unit] ?? 0,
                 detail: `${points(rest.points)} · ${plural(rest.tasks ?? 0, "task")} still open`,
             }
             : {
                 key: "carriedOver",
                 label: "Carried over",
-                tone: "chart.carried",
+                tone: "warning.main",
                 value: rest[unit] ?? 0,
                 detail: `${points(rest.points)} · ${plural(rest.tasks ?? 0, "task")} didn't make it`,
             },
@@ -195,9 +175,9 @@ export const sprintScopeText = (report) => {
 
 // how each task ended, for the Outcome column: a dot and the words
 export const SPRINT_TASK_OUTCOMES = {
-    completed: { label: "Done", tone: "chart.done" },
-    carriedOver: { label: "Carried over", tone: "chart.carried" },
-    notDone: { label: "Not done yet", tone: "info.main" },
+    completed: { label: "Done", tone: "success.main" },
+    carriedOver: { label: "Carried over", tone: "warning.main" },
+    notDone: { label: "Not done yet", tone: "text.secondary" },
     removed: { label: "Removed", tone: "text.disabled" },
 };
 

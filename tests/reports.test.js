@@ -2,15 +2,14 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
     assigneeChartRows,
-    assigneeProgressText,
-    assigneeProgressTitle,
     assigneeSegments,
-    calendarDay,
+    breakdownSegments,
+    breakdownText,
     completionBasisText,
     completionText,
     donePercent,
-    progressRiskItems,
     progressRiskLinks,
+    progressRiskRows,
     progressStatusRows,
     shortDay,
     trendRangeLabel,
@@ -34,11 +33,15 @@ import {
     sprintTaskTotals,
 } from "../src/utils/sprintReport.js";
 import {
-    formatHighestWeek,
+    highestWeekText,
+    historyHeadline,
+    historyPersonText,
+    historyTable,
     mondayOfWeek,
-    overallocatedTeamText,
+    presetWorkloadHistoryRange,
     sundayOfWeek,
     validateWorkloadHistoryRange,
+    workloadHistoryPreset,
 } from "../src/utils/workloadHistory.js";
 
 describe("progressReport helpers", () => {
@@ -77,13 +80,13 @@ describe("progressReport helpers", () => {
 
     it("lists the three risks in one order, linking only those with tasks", () => {
         const links = { overdue: "/o", blocked: "/b", conflicts: "/c" };
-        assert.deepEqual(progressRiskItems({ overdueTasks: 2, blockedTasks: 0, scheduleConflicts: 1 }, links), [
-            { id: "overdue", label: "Overdue tasks", count: 2, tone: "tint.danger.text", to: "/o" },
-            { id: "blocked", label: "Blocked tasks", count: 0, tone: "tint.warning.text", to: null },
-            { id: "conflicts", label: "Schedule conflicts", count: 1, tone: "tint.discovery.text", to: "/c" },
+        assert.deepEqual(progressRiskRows({ overdueTasks: 2, blockedTasks: 0, scheduleConflicts: 1 }, links), [
+            { id: "overdue", title: "Overdue tasks", tone: "warning.main", pill: "2", label: "2", to: "/o" },
+            { id: "blocked", title: "Blocked tasks", tone: "error.main", pill: null, label: "0", to: null },
+            { id: "conflicts", title: "Schedule conflicts", tone: "warning.main", pill: "1", label: "1", to: "/c" },
         ]);
-        const none = progressRiskItems(null, links);
-        assert.deepEqual(none.map((item) => [item.count, item.to]), [[0, null], [0, null], [0, null]]);
+        const none = progressRiskRows(null, links);
+        assert.deepEqual(none.map((row) => [row.pill, row.to]), [[null, null], [null, null], [null, null]]);
     });
 
     const milestone = (id, status, targetDate, name = `M${id}`) => ({ id, name, status, targetDate });
@@ -114,21 +117,18 @@ describe("progressReport helpers", () => {
         assert.equal(unestimatedTasksText(4), "4 tasks have no estimate and count as 0 points.");
     });
 
-    it("formats days for the chart, the milestones and the date filter", () => {
+    it("formats days for the chart and the date filter", () => {
         assert.equal(shortDay("2026-11-09"), "Nov 9");
-        assert.equal(calendarDay("2026-12-20", 2026), "Dec 20");
-        assert.equal(calendarDay("2027-01-31", 2026), "Jan 31, 2027");
-        assert.equal(calendarDay(null, 2026), "");
         assert.equal(trendRangeLabel("2026-11-11", "2026-12-11", 2026), "Nov 11 – Dec 11");
         assert.equal(trendRangeLabel("2025-12-01", "2026-01-05", 2026), "Dec 1, 2025 – Jan 5, 2026");
         assert.equal(trendRangeLabel("", "", 2026), "Last 30 days");
     });
 
-    it("words a person's progress and its percent", () => {
-        const lina = { name: "Lina Haddad", doneTasks: 4, totalTasks: 8, donePoints: 11, totalPoints: 20 };
-        assert.equal(assigneeProgressText(lina), "4 / 8 · 11 / 20 pts");
-        assert.equal(assigneeProgressTitle(lina), "4 of 8 tasks and 11 of 20 points done");
-        assert.equal(assigneeProgressTitle({ doneTasks: 0, totalTasks: 1 }), "0 of 1 task and 0 of 0 points done");
+    it("words a breakdown row and gives its donut part what's done of it", () => {
+        const bugs = { key: "BUG", label: "Bug", tone: "error.main", doneTasks: 4, totalTasks: 8, donePoints: 11, totalPoints: 20 };
+        assert.equal(breakdownText(bugs), "4 of 8 tasks done, 11 of 20 points");
+        assert.equal(breakdownText({ doneTasks: 0, totalTasks: 1 }), "0 of 1 task done, 0 of 0 points");
+        assert.deepEqual(breakdownSegments([bugs]), [{ key: "BUG", label: "Bug", value: 8, done: 4, tone: "error.main" }]);
         assert.equal(donePercent(4, 8), 50);
         assert.equal(donePercent(0, 0), 0);
     });
@@ -148,8 +148,8 @@ describe("progressReport helpers", () => {
         );
         // people first, Unassigned last
         assert.deepEqual(
-            assigneeSegments(rows).map(({ key, value }) => [key, value]),
-            [["7", 3], ["9", 2], ["unassigned", 4]],
+            assigneeSegments(rows).map(({ key, value, done }) => [key, value, done]),
+            [["7", 3, 0], ["9", 2, 0], ["unassigned", 4, 1]],
         );
 
         const many = assigneeChartRows([...Array.from({ length: 10 }, (_, i) => person(i + 1, i + 1)), unassigned]);
@@ -158,7 +158,7 @@ describe("progressReport helpers", () => {
         assert.equal(many[8].other, true);
         const segments = assigneeSegments(many);
         assert.equal(segments.length, 10);
-        assert.deepEqual(segments[8], { key: "others", label: "Others", value: 9 + 10, tone: "text.secondary" });
+        assert.deepEqual(segments[8], { key: "others", label: "Others", value: 9 + 10, done: 0, tone: "text.secondary" });
         assert.equal(segments[9].key, "unassigned");
         assert.deepEqual(assigneeSegments(assigneeChartRows([])), []);
     });
@@ -253,7 +253,7 @@ describe("sprintReport helpers", () => {
             sprintScopeText({ added: { tasks: 1, points: 3 }, removed: { tasks: 2, points: 1 } }),
             "The plan changed: 1 task (3 pts) added and 2 tasks (1 pt) removed after the start.",
         );
-        assert.equal(goalAchievedMeta("PARTIALLY").label, "Partly met");
+        assert.deepEqual(goalAchievedMeta("PARTIALLY"), { label: "Partly met", tone: "warning.main" });
     });
 
     it("counts tasks when there are no points, says so while live, and shows – without saved numbers", () => {
@@ -323,12 +323,53 @@ describe("workloadHistory helpers", () => {
         );
     });
 
-    it("formats team line and highest week labels (AC 25)", () => {
-        assert.equal(overallocatedTeamText(1), "1 person was overallocated in at least one week.");
-        assert.equal(overallocatedTeamText(3), "3 people were overallocated in at least one week.");
-        assert.equal(
-            formatHighestWeek({ total: 110, start: "2026-10-12", end: "2026-10-18" }),
-            "110% (12 Oct – 18 Oct)",
-        );
+    const person = {
+        userId: 7,
+        name: "Damir",
+        currentMember: true,
+        averageWeekly: 16,
+        overallocatedWeeks: 1,
+        highest: { total: 110, start: "2026-10-12", end: "2026-10-18" },
+        weeks: [{ start: "2026-10-12", end: "2026-10-18", total: 110, level: "OVERALLOCATED" }],
+    };
+    const idle = { ...person, averageWeekly: 0, overallocatedWeeks: 0, highest: { total: 0 } };
+
+    it("says a person's average, weeks over and highest week (AC 25)", () => {
+        assert.equal(historyPersonText(person), "16% average · 1 week over");
+        assert.equal(historyPersonText({ ...person, overallocatedWeeks: 3 }), "16% average · 3 weeks over");
+        assert.equal(historyPersonText({ ...person, overallocatedWeeks: 0 }), "16% average");
+        assert.equal(historyPersonText(idle), "");
+        assert.equal(highestWeekText(person), "Highest week: 110% (12 Oct – 18 Oct)");
+        assert.equal(highestWeekText(idle), "");
+    });
+
+    it("heads the team's history with the people over 100%, one's own with their average (AC 24, 26)", () => {
+        const team = (overallocatedPeople) => historyHeadline({ scope: "ALL", overallocatedPeople, people: [person] });
+        assert.deepEqual(team(1), { value: "1", text: "person over 100% in at least one week", detail: "", over: true });
+        assert.equal(team(3).text, "people over 100% in at least one week");
+        assert.deepEqual(team(0), { value: "", text: "No one went over 100% in these weeks", detail: "", over: false });
+        assert.deepEqual(historyHeadline({ scope: "OWN", overallocatedPeople: null, people: [person] }), {
+            value: "16%",
+            text: "of full time on average",
+            detail: "1 week over 100% · Highest week: 110% (12 Oct – 18 Oct)",
+            over: false,
+        });
+        assert.equal(historyHeadline({ scope: "OWN", overallocatedPeople: null, people: [idle] }).detail, "");
+    });
+
+    it("knows which length the url's dates are", () => {
+        const today = "2026-12-14";
+        assert.equal(workloadHistoryPreset({}, today), 8);
+        assert.equal(workloadHistoryPreset(presetWorkloadHistoryRange(12, today), today), 12);
+        assert.equal(workloadHistoryPreset(presetWorkloadHistoryRange(26, today), today), 26);
+        assert.equal(workloadHistoryPreset({ from: "2026-11-02", to: "2026-11-15" }, today), null);
+        assert.equal(workloadHistoryPreset({ from: "2026-11-02", to: "2026-11-15" }, undefined), null);
+    });
+
+    it("gives the Workload table a person's weeks as buckets", () => {
+        const table = historyTable({ scope: "ALL", today: "2026-12-14", people: [person, { ...idle, currentMember: false }] });
+        assert.equal(table.granularity, "week");
+        assert.equal(table.people[0].buckets, person.weeks);
+        assert.deepEqual(table.people.map((p) => p.former), [false, true]);
     });
 });

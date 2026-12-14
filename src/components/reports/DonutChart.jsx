@@ -1,12 +1,16 @@
-import { Box, Tooltip } from "@mui/material";
+import { Box } from "@mui/material";
+import { hoverTransition } from "../../theme/motion";
 
-const GAP_PX = 2; // the surface gap between two segments
+const GAP_PX = 2; // the surface gap between two parts
+const OPEN_OPACITY = 0.28; // the part of a color that is still open
 
-// A donut of `segments` ({ key, label, value, tone }; tone is a theme color such as "success.main") with `children`
-// in its hole, `size` px wide with a `thickness` px ring, drawn clockwise from 12 o'clock. Each segment has its own
-// tooltip; `label` names the whole chart for screen readers, and the legend beside it carries the numbers, so a
-// color is never the only way to tell the parts apart.
-const DonutChart = ({ segments, label, size = 88, thickness = 10, children }) => {
+// A donut of `segments` ({ key, label, value, done, tone }; tone is a theme color such as "success.main") with
+// `children` in its hole, `size` px wide with a `thickness` px ring, drawn clockwise from 12 o'clock. A part's length is
+// its `value`; with `done` only that much of it is solid and the rest is a light tint of the same color, so the ring
+// shows how far each part is, not only how big. `activeKey` / `onActive(key | null)` tie the parts to the rows beside
+// them: the part under the pointer stays, the others fade, and the caller puts its numbers in the hole. `label` names the
+// whole chart for screen readers, and the table beside it carries the numbers, so a color never says it alone.
+const DonutChart = ({ segments, label, size = 176, thickness = 22, activeKey = null, onActive, children }) => {
     // the drawing is in viewBox units (100 × 100), so the ring and the gap are converted from px
     const ring = (thickness / size) * 100;
     const radius = 50 - ring / 2;
@@ -20,8 +24,12 @@ const DonutChart = ({ segments, label, size = 88, thickness = 10, children }) =>
     const arcs = shown.reduce((list, segment) => {
         const start = list.length ? list[list.length - 1].end : 0;
         const end = start + (segment.value / total) * circumference;
-        return [...list, { ...segment, start, end, length: Math.max(end - start - gap, 0.5) }];
+        const length = Math.max(end - start - gap, 0.5);
+        const share = segment.done == null ? 1 : segment.done / segment.value;
+        return [...list, { ...segment, start, end, length, solid: length * share }];
     }, []);
+
+    const arcProps = { cx: 50, cy: 50, r: radius, fill: "none", stroke: "currentColor", strokeWidth: ring };
 
     return (
         <Box sx={{ position: "relative", width: size, height: size, flexShrink: 0 }}>
@@ -30,33 +38,40 @@ const DonutChart = ({ segments, label, size = 88, thickness = 10, children }) =>
                 viewBox="0 0 100 100"
                 role="img"
                 aria-label={label}
+                onMouseLeave={onActive && (() => onActive(null))}
                 sx={{ display: "block", width: "100%", height: "100%", transform: "rotate(-90deg)" }}
             >
                 {/* the empty ring: shows when there's nothing to draw */}
-                {total === 0 && (
-                    <Box component="circle" cx="50" cy="50" r={radius} fill="none" stroke="currentColor" strokeWidth={ring} sx={{ color: "divider" }} />
-                )}
+                {total === 0 && <Box component="circle" {...arcProps} sx={{ color: "action.selected" }} />}
                 {arcs.map((arc) => (
-                    <Tooltip key={arc.key} title={`${arc.label}: ${arc.value}`} followCursor>
-                        <Box
-                            component="circle"
-                            cx="50"
-                            cy="50"
-                            r={radius}
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth={ring}
-                            strokeDasharray={`${arc.length} ${circumference}`}
-                            strokeDashoffset={-arc.start}
-                            sx={{ color: arc.tone }}
-                        />
-                    </Tooltip>
+                    <Box
+                        component="g"
+                        key={arc.key}
+                        onMouseEnter={onActive && (() => onActive(arc.key))}
+                        sx={{
+                            color: arc.tone,
+                            opacity: activeKey === null || activeKey === arc.key ? 1 : 0.35,
+                            transition: hoverTransition("opacity"),
+                        }}
+                    >
+                        {arc.solid < arc.length && (
+                            <circle
+                                {...arcProps}
+                                strokeOpacity={OPEN_OPACITY}
+                                strokeDasharray={`${arc.length} ${circumference}`}
+                                strokeDashoffset={-arc.start}
+                            />
+                        )}
+                        {arc.solid > 0 && (
+                            <circle {...arcProps} strokeDasharray={`${arc.solid} ${circumference}`} strokeDashoffset={-arc.start} />
+                        )}
+                    </Box>
                 ))}
             </Box>
             <Box
                 sx={{
                     position: "absolute",
-                    inset: 0,
+                    inset: `${thickness + 6}px`,
                     display: "flex",
                     flexDirection: "column",
                     alignItems: "center",
@@ -70,5 +85,14 @@ const DonutChart = ({ segments, label, size = 88, thickness = 10, children }) =>
         </Box>
     );
 };
+
+// the small square that ties a row to its part of the ring; `open` is the light tint of what's still to do
+export const Swatch = ({ tone, open = false }) => (
+    <Box
+        component="span"
+        aria-hidden="true"
+        sx={{ width: 10, height: 10, borderRadius: 0.75, bgcolor: tone, opacity: open ? OPEN_OPACITY : 1, flexShrink: 0 }}
+    />
+);
 
 export default DonutChart;
