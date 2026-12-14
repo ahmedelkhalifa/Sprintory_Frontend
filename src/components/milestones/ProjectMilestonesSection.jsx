@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Link as RouterLink } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { Link as RouterLink, useLocation } from "react-router-dom";
 import {
     Alert,
     Box,
@@ -26,7 +26,8 @@ import { useAsync } from "../../hooks/useAsync";
 import { useLatched } from "../../hooks/useLatched";
 import { useSubmit } from "../../hooks/useSubmit";
 import { MILESTONE_ERROR_MESSAGES, MILESTONE_STATUS } from "../../constants/tasks";
-import { milestonePath } from "../../utils/project";
+import { MILESTONES_SECTION_ID, milestonePath } from "../../utils/project";
+import { HEADER_HEIGHT } from "../../theme/layout";
 import { deleteMilestoneText, progressLabel } from "../../utils/milestone";
 import { errorMessage } from "../../utils/apiError";
 import { formatDate } from "../../utils/format";
@@ -146,6 +147,17 @@ const ProjectMilestonesSection = ({ workspace, project, writable }) => {
     const canManage = writable && Boolean(data?.canManage);
     const limitReached = milestones.length >= limit;
 
+    // "View all milestones" (the Progress report) opens the Overview at this section: the router doesn't scroll to an
+    // anchor, and the list only has its height once loaded, so scroll then, once
+    const { hash } = useLocation();
+    const sectionRef = useRef(null);
+    const scrolled = useRef(false);
+    useEffect(() => {
+        if (hash !== `#${MILESTONES_SECTION_ID}` || !data || scrolled.current) return;
+        scrolled.current = true;
+        sectionRef.current?.scrollIntoView({ block: "start" });
+    }, [hash, data]);
+
     const afterSaved = () => {
         setDialog(null);
         state.reload();
@@ -182,7 +194,13 @@ const ProjectMilestonesSection = ({ workspace, project, writable }) => {
 
     return (
         <>
-            <Paper elevation={0} sx={{ border: 1, borderColor: "divider", borderRadius: 2, overflow: "hidden" }}>
+            <Paper
+                ref={sectionRef}
+                id={MILESTONES_SECTION_ID}
+                elevation={0}
+                // clear of the fixed top bar when scrolled to
+                sx={{ border: 1, borderColor: "divider", borderRadius: 2, overflow: "hidden", scrollMarginTop: HEADER_HEIGHT + 16 }}
+            >
                 <Box
                     sx={{
                         display: "flex",

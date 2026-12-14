@@ -15,8 +15,10 @@ import {
     shortDay,
     trendRangeLabel,
     unestimatedTasksText,
+    urgentMilestones,
     validateProgressRange,
 } from "../src/utils/progressReport.js";
+import { projectMilestonesPath } from "../src/utils/project.js";
 import {
     adjacentSprintIds,
     buildSprintSelectorOptions,
@@ -73,17 +75,38 @@ describe("progressReport helpers", () => {
         assert.deepEqual(progressStatusRows({}).map((row) => row.tasks), [0, 0, 0]);
     });
 
-    it("keeps only the risks there are, each with its link", () => {
+    it("lists the three risks in one order, linking only those with tasks", () => {
         const links = { overdue: "/o", blocked: "/b", conflicts: "/c" };
-        assert.deepEqual(progressRiskItems({ overdueTasks: 1, blockedTasks: 1, scheduleConflicts: 1 }, links), [
-            { id: "overdue", text: "1 overdue", to: "/o" },
-            { id: "blocked", text: "1 blocked", to: "/b" },
-            { id: "conflicts", text: "1 schedule conflict", to: "/c" },
+        assert.deepEqual(progressRiskItems({ overdueTasks: 2, blockedTasks: 0, scheduleConflicts: 1 }, links), [
+            { id: "overdue", label: "Overdue tasks", count: 2, tone: "tint.danger.text", to: "/o" },
+            { id: "blocked", label: "Blocked tasks", count: 0, tone: "tint.warning.text", to: null },
+            { id: "conflicts", label: "Schedule conflicts", count: 1, tone: "tint.discovery.text", to: "/c" },
         ]);
-        assert.deepEqual(progressRiskItems({ overdueTasks: 0, blockedTasks: 0, scheduleConflicts: 3 }, links), [
-            { id: "conflicts", text: "3 schedule conflicts", to: "/c" },
-        ]);
-        assert.deepEqual(progressRiskItems(null, links), []);
+        const none = progressRiskItems(null, links);
+        assert.deepEqual(none.map((item) => [item.count, item.to]), [[0, null], [0, null], [0, null]]);
+    });
+
+    const milestone = (id, status, targetDate, name = `M${id}`) => ({ id, name, status, targetDate });
+
+    it("keeps the three most urgent open milestones: overdue first, then the nearest target", () => {
+        const list = [
+            milestone(1, "UPCOMING", "2026-12-30"),
+            milestone(2, "REACHED", "2026-12-01"),
+            milestone(3, "OVERDUE", "2026-12-10"),
+            milestone(4, "EMPTY", "2026-12-20"),
+            milestone(5, "OVERDUE", "2026-12-02"),
+            milestone(6, "UPCOMING", "2026-12-18"),
+        ];
+        assert.deepEqual(urgentMilestones(list).map((m) => m.id), [5, 3, 6]);
+        assert.deepEqual(urgentMilestones(list, 10).map((m) => m.id), [5, 3, 6, 4, 1]);
+        // the report's own list isn't reordered
+        assert.deepEqual(list.map((m) => m.id), [1, 2, 3, 4, 5, 6]);
+        assert.deepEqual(urgentMilestones([milestone(7, "REACHED", "2026-12-01")]), []);
+        assert.deepEqual(urgentMilestones(), []);
+    });
+
+    it("links to the Overview's Milestones section", () => {
+        assert.equal(projectMilestonesPath({ slug: "acme" }, { id: 7 }), "/workspaces/acme/projects/7#milestones");
     });
 
     it("words the unestimated tasks, one or many", () => {

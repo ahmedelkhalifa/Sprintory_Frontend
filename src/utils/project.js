@@ -88,3 +88,8 @@ export const projectSettingsPath = (workspace, project, section = "general") => 
 export const projectTabOf = (pathname, basePath) => pathname.slice(basePath.length).split("/")[1] || "overview";
 export const milestonePath = (workspace, project, milestoneId) =>
     `${projectPath(workspace, project)}/milestones/${milestoneId}`;
+
+// the Overview's Milestones section, which scrolls into view when the url ends with its id (ProjectMilestonesSection)
+export const MILESTONES_SECTION_ID = "milestones";
+export const projectMilestonesPath = (workspace, project) =>
+  `${projectPath(workspace, project)}#${MILESTONES_SECTION_ID}`;

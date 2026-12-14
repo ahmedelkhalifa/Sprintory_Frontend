@@ -50,11 +50,16 @@ focus (`useReloadOnFocus`).
   keeps `from`, `to`, `sprintId` and `milestoneId` in the URL query string; the date box sends a range only on Apply,
   both dates or neither. The cards (redesigned 11 Dec 2026; since 12 Dec a grid from `lg`: overall | Milestones,
   By type and By priority | By assignee, Created vs completed at full width; one column below `lg`): the overall donut
-  (`percentComplete` in the middle, its `percentBasis` under it; To do in amber, `chart.todo`) with the status table; a "Risks:" line whose links go to the Backlog (Scrum) or Board
+  (`percentComplete` in the middle, its `percentBasis` under it; To do in amber, `chart.todo`) with the status table.
+  Under the filters (since 14 Dec 2026), "Needs attention": each risk a colored dot and link ("1 overdue task" red,
+  "1 blocked task" orange, "1 schedule conflict" purple; a green "No risks found" when there are none). The links go to the Backlog (Scrum) or Board
   (Kanban) with `?overdueOnly=true` / `?blockedOnly=true` plus active sprint/milestone filters (resetting any prior
   filters via `EMPTY_TASK_FILTERS`), and to `…/timeline` for schedule conflicts (a risk at 0 isn't listed); By type and
-  By priority donuts (done / total tasks); Created vs completed. The side cards: Milestones as a list (name and
-  status, then target date and done / total tasks, the points in a tooltip) and By assignee as a donut of each
+  By priority donuts (done / total tasks); Created vs completed. The side cards: Milestones, kept short (since 14 Dec
+  2026): a summary line ("10 milestones · 2 overdue · 5 on track · 3 done"; `UPCOMING` counts as on track, `EMPTY` as
+  "without tasks"), the three most urgent open milestones (overdue first, then the nearest target; reached ones left
+  out; the backend has no "at risk" for a milestone), one line each (name, status · target date, done / total in a
+  tooltip), and "View all N milestones →" to the Overview's Milestones section (`…/projects/:id#milestones`); and By assignee as a donut of each
   person's tasks (colors from `chart.people` in the backend's order, Unassigned gray, people past the eighth folded
   into one "Others" part) beside done / total tasks · done / total points. Upcoming milestones are gray words, not blue, so they don't
   look like links.

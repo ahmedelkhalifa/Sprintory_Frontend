@@ -38,6 +38,20 @@ export const priorityLabel = (priority) => PRIORITY_LABELS[priority] ?? priority
 export const milestoneStatusMeta = (status) =>
     MILESTONE_STATUS_META[status] ?? { label: status, tone: "text.secondary" };
 
+// the Milestones card shows this many open milestones; the full list is on the Overview
+export const MILESTONE_CARD_MAX = 3;
+
+// the card's milestones, most urgent first: overdue ones (the longest overdue first), then the rest by nearest target
+// date; reached ones are left out (a milestone has no "at risk" status in the backend)
+export const urgentMilestones = (milestones = [], max = MILESTONE_CARD_MAX) => {
+    const rank = (milestone) => (milestone.status === "OVERDUE" ? 0 : 1);
+    const day = (milestone) => milestone.targetDate ?? "9999-12-31";
+    return milestones
+        .filter((milestone) => milestone.status !== "REACHED")
+        .sort((a, b) => rank(a) - rank(b) || day(a).localeCompare(day(b)) || String(a.name).localeCompare(String(b.name)))
+        .slice(0, max);
+};
+
 // Validates { from, to } for the trend range (reports-docs.md §4.1).
 export const validateProgressRange = ({ from, to }) => {
     const hasFrom = Boolean(from);
@@ -100,20 +114,21 @@ export const completionText = (summary) => (summary?.percentComplete == null ? "
 export const completionBasisText = (summary) =>
     summary?.percentBasis === "TASKS" ? "By number of tasks" : "By story points";
 
-// the risks line under the overall table: only the risks there are, each a link to its list (reports-docs.md §9.1)
-export const progressRiskItems = (risks, links) => {
-    const items = [
-        { id: "overdue", count: risks?.overdueTasks ?? 0, text: (n) => `${n} overdue`, to: links.overdue },
-        { id: "blocked", count: risks?.blockedTasks ?? 0, text: (n) => `${n} blocked`, to: links.blocked },
+// "Attention" (the side card): the three risks always in the same order, each a label, its count and a color of its
+// own (overdue red, blocked orange, conflicts purple); a risk with tasks links to the list that shows them
+// (reports-docs.md §9.1), one at 0 has no link (`to: null`)
+export const progressRiskItems = (risks, links) =>
+    [
+        { id: "overdue", label: "Overdue tasks", count: risks?.overdueTasks ?? 0, tone: "tint.danger.text", to: links.overdue },
+        { id: "blocked", label: "Blocked tasks", count: risks?.blockedTasks ?? 0, tone: "tint.warning.text", to: links.blocked },
         {
             id: "conflicts",
+            label: "Schedule conflicts",
             count: risks?.scheduleConflicts ?? 0,
-            text: (n) => `${n} schedule ${n === 1 ? "conflict" : "conflicts"}`,
+            tone: "tint.discovery.text",
             to: links.conflicts,
         },
-    ];
-    return items.filter((item) => item.count > 0).map(({ id, count, text, to }) => ({ id, text: text(count), to }));
-};
+    ].map((item) => ({ ...item, to: item.count > 0 ? item.to : null }));
 
 // done as a whole percent of total, 0 when there's nothing
 export const donePercent = (done, total) => (total > 0 ? Math.round((done * 100) / total) : 0);
