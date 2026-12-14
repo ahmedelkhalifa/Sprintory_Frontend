@@ -140,6 +140,8 @@ export const describeTasks = (tasks, { members = [], columns = [] }) => {
     ...task,
     assignee: task.assigneeId == null ? null : (people.get(task.assigneeId) ?? { userId: task.assigneeId }),
     stage: taskStage(task.statusId, columns),
+    // how full its status circle is (StatusIcon), for the lists that show the status as one
+    fill: statusFill(task.statusId, columns),
   }));
 };
 

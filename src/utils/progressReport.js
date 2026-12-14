@@ -25,17 +25,21 @@ export const PRIORITY_LABELS = {
     LOWEST: "Lowest",
 };
 
-export const MILESTONE_STATUS_META = {
-    REACHED: { label: "Reached", tone: "success.main" },
-    OVERDUE: { label: "Overdue", tone: "error.main" },
-    UPCOMING: { label: "Upcoming", tone: "info.main" },
-    EMPTY: { label: "Empty", tone: "text.secondary" },
-};
-
 export const typeLabel = (type) => TYPE_LABELS[type] ?? type;
 export const priorityLabel = (priority) => PRIORITY_LABELS[priority] ?? priority;
-export const milestoneStatusMeta = (status) =>
-    MILESTONE_STATUS_META[status] ?? { label: status, tone: "text.secondary" };
+// the Milestones card shows this many open milestones; the full list is on the Overview
+export const MILESTONE_CARD_MAX = 3;
+
+// the card's milestones, most urgent first: overdue ones (the longest overdue first), then the rest by nearest target
+// date; reached ones are left out (a milestone has no "at risk" status in the backend)
+export const urgentMilestones = (milestones = [], max = MILESTONE_CARD_MAX) => {
+    const rank = (milestone) => (milestone.status === "OVERDUE" ? 0 : 1);
+    const day = (milestone) => milestone.targetDate ?? "9999-12-31";
+    return milestones
+        .filter((milestone) => milestone.status !== "REACHED")
+        .sort((a, b) => rank(a) - rank(b) || day(a).localeCompare(day(b)) || String(a.name).localeCompare(String(b.name)))
+        .slice(0, max);
+};
 
 // Validates { from, to } for the trend range (reports-docs.md §4.1).
 export const validateProgressRange = ({ from, to }) => {
@@ -59,32 +63,101 @@ export const progressReportParams = ({ from, to, sprintId, milestoneId } = {}) =
 });
 
 export const unestimatedTasksText = (count) =>
-    `${count} ${count === 1 ? "task has" : "tasks have"} no estimate and count as 0 points.`;
+    count === 1
+        ? "1 task has no estimate and counts as 0 points."
+        : `${count} tasks have no estimate and count as 0 points.`;
 
-// Formats the headline & secondary line for the summary card (AC 7, AC 8)
-export const progressSummaryText = (summary) => {
-    if (!summary) return { headline: "—", subline: "", percent: 0 };
-    const percent = summary.percentComplete ?? 0;
-    const tasksText = `${summary.doneTasks} / ${summary.totalTasks} tasks`;
-    const pointsText = `${summary.donePoints} / ${summary.totalPoints} points`;
+// dates are calendar days, read in UTC so a time zone never moves them
+const asDate = (iso) => new Date(`${iso}T00:00:00Z`);
+const monthDay = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+const monthDayYear = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 
-    if (summary.percentBasis === "TASKS") {
-        return {
-            headline: summary.percentComplete == null ? tasksText : `${tasksText} (${percent}%)`,
-            subline: pointsText,
-            percent,
-        };
-    }
-    return {
-        headline: summary.percentComplete == null ? pointsText : `${pointsText} (${percent}%)`,
-        subline: tasksText,
-        percent,
-    };
+// "Nov 9": a week's label under the trend chart
+export const shortDay = (iso) => (iso ? monthDay.format(asDate(iso)) : "");
+
+// the date filter's text, "Nov 11 – Dec 11"; with the years when the range isn't all in `currentYear`
+export const trendRangeLabel = (from, to, currentYear) => {
+    if (!from || !to) return "Last 30 days";
+    const year = String(currentYear);
+    const format = from.startsWith(year) && to.startsWith(year) ? monthDay : monthDayYear;
+    return `${format.format(asDate(from))} – ${format.format(asDate(to))}`;
+};
+
+// the overall card's rows, keyed like TASK_STAGES
+export const progressStatusRows = (summary) => [
+    { key: "DONE", label: "Done", tasks: summary?.doneTasks ?? 0, points: summary?.donePoints ?? 0 },
+    { key: "IN_PROGRESS", label: "In progress", tasks: summary?.inProgressTasks ?? 0, points: summary?.inProgressPoints ?? 0 },
+    { key: "TODO", label: "To do", tasks: summary?.todoTasks ?? 0, points: summary?.todoPoints ?? 0 },
+];
+
+// the middle of the overall donut; the backend's percent, "–" when it has none
+export const completionText = (summary) => (summary?.percentComplete == null ? "–" : `${summary.percentComplete}%`);
+
+// what the percent counts (AC 7, AC 8): story points when any task has them, else tasks
+export const completionBasisText = (summary) =>
+    summary?.percentBasis === "TASKS" ? "By number of tasks" : "By story points";
+
+// "Needs attention": the three risks always in the same order, as rows of the Overview's Status section (SignalRow): a
+// name, a count and the list that shows them (reports-docs.md §9.1); one at 0 has neither a count nor a link
+export const progressRiskRows = (risks, links) =>
+    [
+        { id: "overdue", title: "Overdue tasks", count: risks?.overdueTasks ?? 0, tone: "warning.main", to: links.overdue },
+        { id: "blocked", title: "Blocked tasks", count: risks?.blockedTasks ?? 0, tone: "error.main", to: links.blocked },
+        { id: "conflicts", title: "Schedule conflicts", count: risks?.scheduleConflicts ?? 0, tone: "warning.main", to: links.conflicts },
+    ].map(({ count, to, ...row }) => ({
+        ...row,
+        pill: count > 0 ? String(count) : null,
+        label: String(count),
+        to: count > 0 ? to : null,
+    }));
+
+// done as a whole percent of total, 0 when there's nothing
+export const donePercent = (done, total) => (total > 0 ? Math.round((done * 100) / total) : 0);
+
+// a breakdown row's numbers in words, for its donut part and screen readers: "10 of 21 tasks done, 34 of 70 points"
+export const breakdownText = (row) =>
+    `${row.doneTasks} of ${row.totalTasks} ${row.totalTasks === 1 ? "task" : "tasks"} done, ` +
+    `${row.donePoints ?? 0} of ${row.totalPoints ?? 0} points`;
+
+// the donuts' parts: each row's tasks, and how many of them are done (the solid piece of the part)
+export const breakdownSegments = (rows = []) =>
+    rows.map((row) => ({ key: row.key, label: row.label, value: row.totalTasks, done: row.doneTasks, tone: row.tone }));
+
+// By assignee's donut: how many people get a color of their own (the theme's chart.people); the rest share one
+export const ASSIGNEE_COLORS = 8;
+export const UNASSIGNED_TONE = "text.disabled";
+export const OTHER_PEOPLE_TONE = "text.secondary";
+
+// By assignee's rows, each with its key, label and color: the people, in the backend's order, take chart.people's
+// colors in turn (that order keeps neighbouring parts apart for color-blind readers), Unassigned stays gray and is
+// muted, and anyone past the palette shares one neutral (`other`)
+export const assigneeChartRows = (rows = []) => {
+    const people = rows.filter((row) => row.userId != null);
+    return rows.map((row) => {
+        if (row.userId == null) return { ...row, key: "unassigned", label: row.name, tone: UNASSIGNED_TONE, muted: true };
+        const slot = people.indexOf(row);
+        const other = slot >= ASSIGNEE_COLORS;
+        return { ...row, key: String(row.userId), label: row.name, tone: other ? OTHER_PEOPLE_TONE : `chart.people.${slot}`, other };
+    });
+};
+
+// the donut's parts from those rows: the colored people, then everyone past the palette as one "Others" part, then
+// Unassigned
+export const assigneeSegments = (chartRows = []) => {
+    const others = chartRows.filter((row) => row.other);
+    const sum = (key) => others.reduce((total, row) => total + row[key], 0);
+    return [
+        ...breakdownSegments(chartRows.filter((row) => row.userId != null && !row.other)),
+        ...(others.length
+            ? [{ key: "others", label: "Others", value: sum("totalTasks"), done: sum("doneTasks"), tone: OTHER_PEOPLE_TONE }]
+            : []),
+        ...breakdownSegments(chartRows.filter((row) => row.userId == null)),
+    ];
 };
 
 // Builds URLs for the Risks section (reports-docs.md §4.4 & §9.1):
 // overdueOnly / blockedOnly open the project's task list (backlog in Scrum, board in Kanban) with the active filters;
-// scheduleConflicts opens the Timeline.
+// scheduleConflicts opens the Timeline, in Scrum on the same sprint or on all of them (its own default is the running one).
 export const progressRiskLinks = (workspace, project, { sprintId, milestoneId } = {}) => {
     const listBase = projectTabPath(workspace, project, project.template === "SCRUM" ? "backlog" : "board");
     const shared = new URLSearchParams();
@@ -100,6 +173,8 @@ export const progressRiskLinks = (workspace, project, { sprintId, milestoneId } 
     return {
         overdue: buildListUrl("overdueOnly"),
         blocked: buildListUrl("blockedOnly"),
-        conflicts: projectTabPath(workspace, project, "timeline"),
+        conflicts: `${projectTabPath(workspace, project, "timeline")}${
+            project.template === "SCRUM" ? `?sprint=${sprintId || "all"}` : ""
+        }`,
     };
 };

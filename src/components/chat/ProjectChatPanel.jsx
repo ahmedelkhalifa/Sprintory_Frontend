@@ -69,7 +69,7 @@ const ChatSession = ({ project, workspace, embedded }) => {
         </Alert>
       )}
 
-      <Paper variant="outlined" sx={{ borderRadius: 2, overflow: "hidden", flex: "1 1 auto", minHeight: { xs: 280, md: 160 }, display: "flex", flexDirection: "column" }}>
+      <Paper variant="outlined" sx={{ overflow: "hidden", flex: "1 1 auto", minHeight: { xs: 280, md: 160 }, display: "flex", flexDirection: "column" }}>
         <ChatMessageList
           messages={chat.messages}
           project={project}

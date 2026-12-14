@@ -51,6 +51,18 @@ export const closedText = (completedAt) => {
   return Number.isNaN(time) ? "" : `Closed ${closedFormat.format(new Date(time))}`;
 };
 
+// a caption letter's width on average, and the free space kept between two names
+const LETTER_WIDTH = 6.5;
+const NAME_GAP = 6;
+
+// the room for the sprint names under the bars: the width each one has and how many lines it may take (three when the
+// longest doesn't fit on one, e.g. six sprints on a phone); `plotWidth` is the bars' area, 0 until it's measured
+export const nameLayout = (rows, plotWidth) => {
+  const width = rows.length && plotWidth > 0 ? Math.floor(plotWidth / rows.length) - NAME_GAP : null;
+  const longest = Math.max(0, ...rows.map((row) => row.name.length));
+  return { width, lines: width !== null && longest * LETTER_WIDTH > width ? 3 : 1 };
+};
+
 // a y-axis top a little above the tallest bar and the average line, so neither touches the frame
 export const velocityAxisMax = (rows, averageVelocity = null) => {
   const highest = Math.max(0, averageVelocity ?? 0, ...rows.flatMap((row) => [row.committed, row.completed]));
@@ -59,12 +71,31 @@ export const velocityAxisMax = (rows, averageVelocity = null) => {
   return Math.ceil((highest * 1.1) / step) * step;
 };
 
-// the line under the chart: how many sprints are shown and what the average is based on
-export const velocityCaption = (velocity) => {
+// under the title, which sprints the report is about: "Last 3 completed sprints, in story points"; "" without any
+export const velocityScopeText = (velocity) => {
   const shown = velocityRows(velocity).length;
   if (shown === 0) return "";
-  const sprints = `${shown} completed ${shown === 1 ? "sprint" : "sprints"}, oldest first`;
-  const of = velocity.averageOf ?? 0;
-  if (velocity.averageVelocity == null || of === 0) return `${sprints}.`;
-  return `${sprints}. The average uses the last ${of === 1 ? "sprint" : `${of} sprints`}; sprint planning suggests capacity from the same number.`;
+  return `${shown === 1 ? "Last completed sprint" : `Last ${shown} completed sprints`}, in story points`;
 };
+
+// the summary's big number and its words: "21 pts per sprint on average", with how many sprints it covers when the
+// chart shows more; null without an average
+export const averageSummary = (velocity) => {
+  const value = velocity?.averageVelocity;
+  if (value == null) return null;
+  const shown = velocityRows(velocity).length;
+  const of = velocity.averageOf ?? AVERAGE_WINDOW;
+  const unit = Number(value) === 1 ? "pt" : "pts";
+  if (shown === 1) return { value: formatPoints(value), text: `${unit} in one sprint so far` };
+  return { value: formatPoints(value), text: `${unit} per sprint on average${of < shown ? `, over the last ${of}` : ""}` };
+};
+
+// the latest sprint against its commitment: "SP Sprint 3: 18 of 27 pts done"; "" without one
+export const lastSprintText = (velocity) => {
+  const last = velocityRows(velocity).at(-1);
+  return last ? `${last.name}: ${formatPoints(last.completed)} of ${pointsText(last.committed)} done` : "";
+};
+
+// the line under the chart: what the average is for; "" without one
+export const velocityCaption = (velocity) =>
+  velocity?.averageVelocity == null ? "" : "Sprint planning suggests this average as the capacity.";

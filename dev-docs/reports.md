@@ -45,13 +45,42 @@ focus (`useReloadOnFocus`).
 - **Report cards** ([reportList.js](../src/components/reports/reportList.js), [ReportsTab.jsx](../src/components/reports/ReportsTab.jsx)):
   `reportsFor(project.template, project)` filters out `scrumOnly` reports (`sprint`, `burndown`, `velocity`) in Kanban
   and hides `workload-history` when `canSeeWorkload(project)` is false.
-- **Progress** ([ProgressView.jsx](../src/components/reports/ProgressView.jsx), [ProgressTrendChart.jsx](../src/components/reports/ProgressTrendChart.jsx)):
-  keeps `from`, `to`, `sprintId` and `milestoneId` in the URL query string. Risk cards link to the Backlog (Scrum) or
-  Board (Kanban) with `?overdueOnly=true` / `?blockedOnly=true` plus active sprint/milestone filters (resetting any
-  prior filters via `EMPTY_TASK_FILTERS`), and to `…/timeline` for schedule conflicts.
+- **Progress** ([ProgressView.jsx](../src/components/reports/ProgressView.jsx), [ProgressTrendChart.jsx](../src/components/reports/ProgressTrendChart.jsx),
+  [DonutChart.jsx](../src/components/reports/DonutChart.jsx), [ProgressDateRange.jsx](../src/components/reports/ProgressDateRange.jsx)):
+  keeps `from`, `to`, `sprintId` and `milestoneId` in the URL query string; the date box sends a range only on Apply,
+  both dates or neither. Laid out in three rows (14 Dec 2026), one column on phones:
+  1. [ProgressSummary.jsx](../src/components/reports/ProgressSummary.jsx): the overall donut (`percentComplete` in the
+     middle, its `percentBasis` under it) with the status table, and "Needs attention", the three risks with their
+     counts ("None" at 0). The links go to the Backlog (Scrum) or Board (Kanban) with `?overdueOnly=true` /
+     `?blockedOnly=true` plus active sprint/milestone filters (resetting any prior filters via `EMPTY_TASK_FILTERS`),
+     and to `…/timeline` for schedule conflicts.
+  2. By type, By priority and By assignee ([BreakdownCard.jsx](../src/components/reports/BreakdownCard.jsx)): a part is
+     as long as its `totalTasks` and solid up to its `doneTasks`; the table has done / total tasks, the percent and,
+     where there's room, done / total points. Pointing at a part or a row shows its numbers in the middle. People's
+     colors come from `chart.people` in the backend's order, Unassigned is gray, people past the eighth share one
+     "Others" part, and a table of more than nine rows folds to eight behind "Show all N".
+  3. Created vs completed, beside the three most urgent open milestones (overdue first, then the nearest target;
+     reached ones left out) and "View all N milestones" to the Overview's Milestones section
+     (`…/projects/:id#milestones`).
 - **Sprint** ([SprintView.jsx](../src/components/reports/SprintView.jsx)): loads active sprints (`listSprints`) and
   paginated ended sprints (`listEndedSprints`, newest first, with a "Load older sprints" option), defaults to the
-  last ended sprint (else the active sprint), and keeps `?sprintId=` in the URL.
-- **Workload history** ([WorkloadHistoryView.jsx](../src/components/reports/WorkloadHistoryView.jsx)): defaults to the
-  last 8 complete weeks with presets for 8 / 12 / 26 weeks, blocks dates beyond the current week's Sunday, shows the
-  "Based on allocations as they are now." notice with a link to `…/workload`, and dims `(former member)` rows.
+  last ended sprint (else the active sprint), and keeps `?sprintId=` in the URL. The sprint's name is the title and the
+  picker ([SprintPicker.jsx](../src/components/reports/SprintPicker.jsx); ‹ › go to the older / newer sprint), with its
+  state, dates and how it ended ("Ended Dec 11, 13 days early", or the days left) under it and Burndown, Velocity and
+  Export beside it. Then one panel ([SprintOutcome.jsx](../src/components/reports/SprintOutcome.jsx)): the goal with its
+  outcome (Met / Partly met / Not met) or the cancel reason beside the completion (big percent, done / carried-over bar
+  and legend, one line on scope changes); then the tasks as tabs (All, Done, Carried over or Not done yet, Removed,
+  Added after start) over a table ([SprintTasks.jsx](../src/components/reports/SprintTasks.jsx)), three short lines per
+  task when it's narrow. The table has the **Assignee** but no status at the end and no type: the report's
+  `Item` carries neither a task's final status nor its type. Wording in [sprintReport.js](../src/utils/sprintReport.js)
+  (`sprintEndText`, `sprintCompletion`, `sprintOutcomeParts`, `sprintScopeText`, `sprintTaskTabs`).
+- **Workload history** ([WorkloadHistoryView.jsx](../src/components/reports/WorkloadHistoryView.jsx)): the title with the
+  weeks, Workload and Export on its line, and the dates shown with "from the allocations as they are now" under it. The
+  weeks ([WeeksRange.jsx](../src/components/reports/WeeksRange.jsx)) are one button: the last 8 complete weeks (the
+  server's default, no dates in the url), 12 or 26, or custom dates sent on Apply, none after the current week's Sunday.
+  Then one line (`overallocatedPeople`: "1 person over 100% in at least one week"; with scope `OWN` the caller's
+  average, weeks over and highest week) and the Workload page's table
+  ([WorkloadTable.jsx](../src/components/workload/WorkloadTable.jsx), fed by `historyTable`): bars per run of equal weeks,
+  `averageWeekly` and `overallocatedWeeks` under each name and `highest` on hover, "(left)" and gray for a former
+  member. More than about eight weeks scroll sideways inside the table, which opens on the latest; a long team scrolls in
+  it too.

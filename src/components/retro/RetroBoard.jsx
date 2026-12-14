@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link as RouterLink } from "react-router-dom";
 import {
-  Alert, Box, Button, IconButton, Snackbar, Stack, ToggleButton, ToggleButtonGroup, Tooltip, Typography,
+  Alert, Box, Button, IconButton, Link, Snackbar, Stack, ToggleButton, ToggleButtonGroup, Tooltip, Typography,
 } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
 import RefreshIcon from "@mui/icons-material/Refresh";
@@ -14,7 +14,74 @@ import { useRetroBoard } from "./useRetroBoard";
 import { useLatched } from "../../hooks/useLatched";
 import { RETRO_COLUMNS } from "../../constants/retro";
 import { actionCreatedText, columnItems, retroPath } from "../../utils/retro";
+import { HEADER_HEIGHT } from "../../theme/layout";
 import { revealChildren } from "../../theme/motion";
+
+// the three columns stack below the first width, and the actions go beside them from the second one on. By the page's
+// own width, not the screen's, because the sidebar can take 240px of it
+const COLUMNS = "@container (min-width: 720px)";
+const BESIDE = "@container (min-width: 1080px)";
+
+const layoutSx = {
+  display: "grid",
+  gridTemplateColumns: "minmax(0, 1fr)",
+  columnGap: 5,
+  alignItems: "start",
+  [BESIDE]: { gridTemplateColumns: "minmax(0, 1fr) clamp(260px, 22cqi, 320px)" },
+};
+
+const columnsSx = {
+  gridColumn: 1,
+  display: "grid",
+  gridTemplateColumns: "minmax(0, 1fr)",
+  columnGap: 3,
+  rowGap: 3,
+  alignItems: "start",
+  [COLUMNS]: { gridTemplateColumns: "repeat(3, minmax(0, 1fr))" },
+};
+
+// under the cards the two lists share a row; beside them they stay in view while a long board scrolls
+const actionsSx = {
+  mt: 4,
+  display: "grid",
+  gridTemplateColumns: "minmax(0, 1fr)",
+  columnGap: 3,
+  rowGap: 3,
+  alignItems: "start",
+  [COLUMNS]: { gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))" },
+  [BESIDE]: {
+    gridColumn: 2,
+    gridTemplateColumns: "minmax(0, 1fr)",
+    mt: 0,
+    // room for the focus rings, which a scrolling box would cut off
+    mx: -0.5,
+    px: 0.5,
+    position: "sticky",
+    top: HEADER_HEIGHT + 16,
+    maxHeight: `calc(100dvh - ${HEADER_HEIGHT + 32}px)`,
+    overflowY: "auto",
+    scrollbarWidth: "thin",
+  },
+};
+
+// the order of the cards as two quiet words, the chosen one on gray
+const orderSx = {
+  ml: "auto",
+  gap: 0.5,
+  "& .MuiToggleButton-root": {
+    m: 0,
+    px: 1.25,
+    py: 0.5,
+    border: 0,
+    borderRadius: 1.5,
+    fontSize: 13,
+    lineHeight: 1.5,
+    fontWeight: 500,
+    textTransform: "none",
+    color: "text.secondary",
+    "&.Mui-selected": { color: "text.primary" },
+  },
+};
 
 // the caller's votes as pips (filled = still to give) plus the count, which is what screen readers hear
 const VotesLeft = ({ left, total }) => (
@@ -32,7 +99,7 @@ const VotesLeft = ({ left, total }) => (
         />
       ))}
     </Box>
-    <Typography variant="body2" color="text.secondary" sx={{ fontVariantNumeric: "tabular-nums" }}>
+    <Typography variant="body2" sx={{ color: "text.secondary", fontVariantNumeric: "tabular-nums" }}>
       <Box component="span" sx={{ color: "text.primary", fontWeight: 600 }}>
         {left}
       </Box>{" "}
@@ -41,8 +108,8 @@ const VotesLeft = ({ left, total }) => (
   </Box>
 );
 
-// The loaded retro: how the sprint ended, what the retro before it left unfinished, the three columns with their cards,
-// and the actions. It keeps the retro from here on (useRetroBoard), so a saved card shows without loading the page again.
+// The loaded retro: how the sprint ended, the three columns with their cards and, beside them, the actions with what the
+// retro before it left unfinished. It keeps the retro from here on (useRetroBoard), so a saved card shows without loading the page again.
 const RetroBoard = ({ loaded, workspace, project }) => {
   const { retro, addItem, editItem, deleteItem, toggleVote, createAction, close, reload } = useRetroBoard(loaded);
   const [byVotes, setByVotes] = useState(false);
@@ -113,10 +180,12 @@ const RetroBoard = ({ loaded, workspace, project }) => {
   };
 
   const previous = retro.previousActions;
+  // with one card there's nothing to order
+  const sortable = retro.items.length > 1;
 
   return (
     <>
-      <Stack spacing={2} sx={revealChildren(0)}>
+      <Stack spacing={2.5} sx={revealChildren(0)}>
         <RetroHeader
           retro={retro}
           workspace={workspace}
@@ -137,82 +206,118 @@ const RetroBoard = ({ loaded, workspace, project }) => {
             </>
           }
         />
-        {previous && (
-          <RetroActions
-            title={`Unfinished actions from ${previous.sprintName}`}
-            actions={previous.actions}
-            workspace={workspace}
-            project={project}
-            action={
-              <Button
-                component={RouterLink}
-                to={retroPath(workspace, project, previous.retroId)}
-                variant="outlined"
-                size="small"
-                aria-label={`Open retro: ${previous.sprintName}`}
+        {/* the cards and, where there's room for a fourth column, what comes out of them */}
+        <Box sx={{ containerType: "inline-size" }}>
+          <Box sx={layoutSx}>
+            {(sortable || retro.canContribute) && (
+              <Box
+                sx={{
+                  gridColumn: 1,
+                  display: "flex",
+                  flexWrap: "wrap",
+                  alignItems: "center",
+                  columnGap: 2,
+                  rowGap: 1,
+                  minHeight: 30,
+                  mb: 0.5,
+                }}
               >
-                Open retro
-              </Button>
-            }
-          />
-        )}
-        {/* the board: its toolbar (order, the caller's votes) right over the three columns */}
-        <Box>
-          <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", columnGap: 2, rowGap: 1, mb: 1.5 }}>
-            <ToggleButtonGroup
-              exclusive
-              size="small"
-              value={byVotes ? "votes" : "oldest"}
-              onChange={(_, next) => next && setByVotes(next === "votes")}
-              aria-label="Order the cards"
-            >
-              <ToggleButton value="oldest" sx={{ px: 1.5, textTransform: "none", fontWeight: 600 }}>
-                Oldest first
-              </ToggleButton>
-              <ToggleButton value="votes" sx={{ px: 1.5, textTransform: "none", fontWeight: 600 }}>
-                Most votes
-              </ToggleButton>
-            </ToggleButtonGroup>
-            {retro.canContribute && <VotesLeft left={retro.votesLeft} total={retro.votesPerMember} />}
-          </Box>
-          <Box
-            sx={{
-              display: "grid",
-              gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "repeat(3, minmax(0, 1fr))" },
-              gap: 2,
-              alignItems: "start",
-            }}
-          >
-            {RETRO_COLUMNS.map(({ value, label }) => (
-              <RetroColumn
-                key={value}
-                value={value}
-                label={label}
-              items={columnItems(retro.items, value, { byVotes })}
-              retro={retro}
-              onAdd={(body) => addItem(value, body)}
-              onEdit={editItem}
-              onDelete={askDelete}
-              onVote={vote}
-                onMakeAction={startAction}
+                {retro.canContribute && <VotesLeft left={retro.votesLeft} total={retro.votesPerMember} />}
+                {sortable && (
+                  <ToggleButtonGroup
+                    exclusive
+                    size="small"
+                    value={byVotes ? "votes" : "oldest"}
+                    onChange={(_, next) => next && setByVotes(next === "votes")}
+                    aria-label="Order the cards"
+                    sx={orderSx}
+                  >
+                    <ToggleButton value="oldest">Oldest first</ToggleButton>
+                    <ToggleButton value="votes">Most votes</ToggleButton>
+                  </ToggleButtonGroup>
+                )}
+              </Box>
+            )}
+            <Box sx={columnsSx}>
+              {RETRO_COLUMNS.map(({ value, label, question }) => (
+                <RetroColumn
+                  key={value}
+                  label={label}
+                  question={question}
+                  items={columnItems(retro.items, value, { byVotes })}
+                  retro={retro}
+                  workspace={workspace}
+                  project={project}
+                  onAdd={(body) => addItem(value, body)}
+                  onEdit={editItem}
+                  onDelete={askDelete}
+                  onVote={vote}
+                  onMakeAction={startAction}
+                />
+              ))}
+            </Box>
+            <Box sx={actionsSx}>
+              <RetroActions
+                title="Actions"
+                actions={retro.actions}
+                workspace={workspace}
+                project={project}
+                action={
+                  retro.canManage &&
+                  retro.actions.length > 0 && (
+                    <Tooltip title="Create action">
+                      <IconButton size="small" aria-label="Create action" onClick={() => startAction(null)}>
+                        <AddIcon fontSize="small" />
+                      </IconButton>
+                    </Tooltip>
+                  )
+                }
+                empty={
+                  <>
+                    <Typography variant="body2" sx={{ color: "text.secondary", maxWidth: "60ch" }}>
+                      {retro.canManage
+                        ? "What the team agrees to change. Each action is a task in the Backlog or a planned sprint."
+                        : retro.closedAt
+                          ? "No actions"
+                          : "No actions yet"}
+                    </Typography>
+                    {retro.canManage && (
+                      <Button
+                        variant="outlined"
+                        size="small"
+                        startIcon={<AddIcon />}
+                        onClick={() => startAction(null)}
+                        sx={{ mt: 1.5 }}
+                      >
+                        Create action
+                      </Button>
+                    )}
+                  </>
+                }
               />
-            ))}
+              {previous && (
+                <RetroActions
+                  title={`Still open from ${previous.sprintName}`}
+                  actions={previous.actions}
+                  workspace={workspace}
+                  project={project}
+                  action={
+                    <Link
+                      component={RouterLink}
+                      to={retroPath(workspace, project, previous.retroId)}
+                      variant="body2"
+                      underline="hover"
+                      aria-label={`Open retro: ${previous.sprintName}`}
+                      sx={{ flexShrink: 0 }}
+                    >
+                      Open retro
+                    </Link>
+                  }
+                />
+              )}
+            </Box>
           </Box>
         </Box>
-        <RetroActions
-          title="Actions"
-          actions={retro.actions}
-          emptyText={retro.canManage ? "No actions yet. Turn a card into one, or create one here." : "No actions yet"}
-          workspace={workspace}
-          project={project}
-          action={
-            retro.canManage && (
-              <Button variant="outlined" size="small" startIcon={<AddIcon />} onClick={() => startAction(null)}>
-                Create action
-              </Button>
-            )
-          }
-        />
       </Stack>
 
       {shownDeleting && (

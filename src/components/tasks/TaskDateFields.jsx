@@ -4,7 +4,7 @@ import CalendarTodayOutlinedIcon from "@mui/icons-material/CalendarTodayOutlined
 import { formatDate } from "../../utils/format";
 import { scheduleSummary } from "../../utils/task";
 import { localIsoDate } from "../../utils/timeLog";
-import { hoverTransition } from "../../theme/motion";
+import { hoverTransition, pressable } from "../../theme/motion";
 
 // the backend takes years 0001–9999
 const DATE_MIN = "0001-01-01";
@@ -44,7 +44,7 @@ const DateBox = ({ id, label, value, editable, disabled, error, onChange }) => {
     py: 0.75,
     border: 1,
     borderColor: error ? "error.main" : "divider",
-    borderRadius: 1,
+    borderRadius: 1.5,
   };
 
   if (!editable) return <Box sx={boxSx}>{content}</Box>;
@@ -58,7 +58,7 @@ const DateBox = ({ id, label, value, editable, disabled, error, onChange }) => {
         aria-label={`${label}: ${formatDate(value) || "not set"}`}
         sx={{
           ...boxSx,
-          transition: hoverTransition("border-color"),
+          ...pressable(0.98, hoverTransition("border-color")),
           "&:hover": { borderColor: error ? "error.main" : "text.disabled" },
           "&:focus-visible": { borderColor: "primary.main", outline: 1, outlineColor: "primary.main" },
         }}

@@ -1,30 +1,22 @@
-import { useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { Navigate, Outlet, useLocation, useNavigate, useOutletContext } from "react-router-dom";
 import { Alert, Box, Button, Snackbar } from "@mui/material";
 import PageLayout from "../../components/layouts/PageLayout";
-import AddPeopleDialog from "../../components/projects/AddPeopleDialog";
-import AddTeamDialog from "../../components/projects/AddTeamDialog";
-import RemoveMemberDialog from "../../components/projects/RemoveMemberDialog";
-import ProjectRolesDialog from "../../components/projects/ProjectRolesDialog";
-import EditProjectDialog from "../../components/projects/EditProjectDialog";
-import ProjectStatusDialog from "../../components/projects/ProjectStatusDialog";
+import ProjectDialogs from "../../components/projects/ProjectDialogs";
+import AddIcon from "@mui/icons-material/Add";
 import ProjectStateBanner from "../../components/projects/ProjectStateBanner";
-import CreateTaskDialog from "../../components/tasks/CreateTaskDialog";
 import ProjectOverviewHeader from "../../components/projects/overview/ProjectOverviewHeader";
-import QuickActionsMenu from "../../components/projects/overview/QuickActionsMenu";
-import ProjectSettingsMenu from "../../components/projects/overview/ProjectSettingsMenu";
+import ProjectActionsMenu from "../../components/projects/overview/ProjectActionsMenu";
 import ProjectTabs from "../../components/projects/overview/ProjectTabs";
 import { projectActionsFor } from "../../components/projects/projectActions";
 import { tabsFor } from "../../components/projects/overview/tabList";
 
-// pages opened from the Overview that aren't tabs of their own (a milestone, the allocations, the workload): Overview
-// stays selected
-const LIFECYCLE_ACTIONS = ["complete", "archive", "restore", "reopen"];
+// pages opened from the Overview that aren't tabs of their own (a milestone, the allocations, the workload, the closure
+// summary): Overview stays selected
 const OVERVIEW_PAGES = ["milestones", "allocations", "workload", "closure"];
 import { canOpenProjectChat } from "../../utils/chat";
 import { listProjectMembers } from "../../api/projectsApi";
 import { useAsync } from "../../hooks/useAsync";
-import { useLatched } from "../../hooks/useLatched";
 import { slideIn } from "../../theme/motion";
 import { useProjectAccess, useWorkspaceAccess } from "../../hooks/useResourceAccess";
 import { useTasksChanged } from "../../hooks/useTasksChanged";
@@ -59,14 +51,12 @@ const ProjectPage = () => {
   const parent = useOutletContext();
   const { workspace } = useWorkspaceAccess();
   const { project, reloadProject } = useProjectAccess();
-  // which window is open: create-task / add-people / add-team / remove (+ member) / roles (+ member) / edit /
-  // complete / reopen / archive / restore
-  const [dialog, setDialog] = useState(null);
-  const shown = useLatched(dialog);
-  const isOpen = (type) => dialog?.type === type;
+  // the page's windows keep their own state (ProjectDialogs), so opening one doesn't render this page and its tab
+  const dialogs = useRef(null);
+  const openDialog = useCallback((dialog) => dialogs.current?.open(dialog), []);
   // bumped after every membership change, so member lists load again
   const [version, setVersion] = useState(0);
-  // bumped after a task is created from Quick actions or restored, so the Backlog / Board tab loads again
+  // bumped after a task is created from the header or restored, so the Backlog / Board tab loads again
   const [taskVersion, setTaskVersion] = useState(0);
   const [createdTask, setCreatedTask] = useState(null);
   // the Board and Backlog's filter bar: kept here (this layout stays mounted while the tab changes),
@@ -101,25 +91,28 @@ const ProjectPage = () => {
     setTabMove({ tab, direction: from < 0 || to < 0 ? 0 : Math.sign(to - from) });
   }
 
-  const closeDialog = () => setDialog(null);
-  const afterChange = () => {
-    closeDialog();
+  // after a change made in one of the windows (which have closed themselves) or in a tab
+  const reloadAfterChange = () => {
     setVersion((v) => v + 1);
     reloadProject(); // roles, name or status may have changed (or the user removed themselves)
   };
+  const afterChange = () => {
+    dialogs.current?.close();
+    reloadAfterChange();
+  };
   const afterTaskCreated = (task) => {
-    closeDialog();
     setCreatedTask(task);
     setTaskVersion((v) => v + 1);
   };
   // after complete / archive / restore / reopen the project (status, readOnly, permissions) loads again; the open tab
   // reloads with it through its new `project`
-  const afterStatusChange = () => {
-    afterChange();
+  const reloadAfterStatusChange = () => {
+    reloadAfterChange();
     setTaskVersion((v) => v + 1);
   };
 
   const settingsPath = (section) => projectSettingsPath(workspace, project, section);
+  const openInvite = () => openDialog({ type: "add-people" });
 
   // the members used to be their own tab: old links land on Settings → People and access
   if (tab === "members") return <Navigate to={settingsPath("people")} replace />;
@@ -137,7 +130,7 @@ const ProjectPage = () => {
     canManage,
     canEditRoles: can(project, PERMISSIONS.MANAGE_ROLES) && writable,
     canEdit: can(project, PERMISSIONS.EDIT_SETTINGS) && writable,
-    openDialog: setDialog,
+    openDialog,
     afterChange,
     goToTab: (id) => navigate(tabPath(id)),
     goToSettings: (section) => navigate(settingsPath(section)),
@@ -148,19 +141,23 @@ const ProjectPage = () => {
       <ProjectOverviewHeader
         project={project}
         preview={previewState.data}
+        peoplePath={settingsPath("people")}
+        canInvite={canManage}
+        onInvite={openInvite}
         actions={
           <>
-            <QuickActionsMenu
-              template={project.template}
-              canCreateTask={canCreateTask}
-              onCreateTask={() => setDialog({ type: "create-task" })}
-              canInvite={canManage}
-              onInvite={() => setDialog({ type: "add-people" })}
-            />
+            {canCreateTask && (
+              <Button variant="contained" startIcon={<AddIcon />} onClick={() => openDialog({ type: "create-task" })}>
+                Create task
+              </Button>
+            )}
             {/* in an archived workspace only its links are left: nothing can be edited, archived or deleted */}
-            <ProjectSettingsMenu
+            <ProjectActionsMenu
+              canInvite={canManage}
+              onInvite={openInvite}
+              backlogPath={scrum ? tabPath("backlog") : null}
               actions={workspaceArchived ? [] : projectActionsFor(project)}
-              onAction={(type) => setDialog({ type })}
+              onAction={(type) => openDialog({ type })}
               peoplePath={settingsPath("people")}
               settingsPath={settingsPath("general")}
               closurePath={
@@ -171,9 +168,10 @@ const ProjectPage = () => {
         }
       />
 
-      <ProjectStateBanner workspace={workspace} project={project} />
-
       <ProjectTabs value={OVERVIEW_PAGES.includes(tab) ? "overview" : tab} tabs={tabs} pathFor={tabPath} />
+
+      {/* under the tabs, so the header and its tabs stay one block */}
+      <ProjectStateBanner workspace={workspace} project={project} />
 
       {/* a new tab follows the underline: it comes in from the side the underline went to (keyed on the tab, so
           Settings sections and a sprint's page don't move) */}
@@ -181,47 +179,14 @@ const ProjectPage = () => {
         <Outlet context={{ ...parent, page }} />
       </Box>
 
-      {/* rendered from `shown` (kept a moment after closing, so the window can play its close), open from `dialog` */}
-      {shown?.type === "create-task" && (
-        <CreateTaskDialog open={isOpen("create-task")} project={project} onClose={closeDialog} onCreated={afterTaskCreated} />
-      )}
-      {shown?.type === "add-people" && (
-        <AddPeopleDialog open={isOpen("add-people")} project={project} onClose={closeDialog} onAdded={afterChange} />
-      )}
-      {shown?.type === "add-team" && (
-        <AddTeamDialog open={isOpen("add-team")} project={project} onClose={closeDialog} onAdded={afterChange} />
-      )}
-      {shown?.type === "remove" && (
-        <RemoveMemberDialog
-          open={isOpen("remove")}
-          project={project}
-          member={shown.member}
-          onClose={closeDialog}
-          onRemoved={afterChange}
-        />
-      )}
-      {shown?.type === "roles" && (
-        <ProjectRolesDialog
-          open={isOpen("roles")}
-          project={project}
-          member={shown.member}
-          onClose={closeDialog}
-          onSaved={afterChange}
-        />
-      )}
-      {shown?.type === "edit" && (
-        <EditProjectDialog open={isOpen("edit")} project={project} onClose={closeDialog} onSaved={afterChange} />
-      )}
-      {LIFECYCLE_ACTIONS.includes(shown?.type) && (
-        <ProjectStatusDialog
-          open={isOpen(shown.type)}
-          action={shown.type}
-          project={project}
-          onClose={closeDialog}
-          onDone={afterStatusChange}
-          onStale={reloadProject}
-        />
-      )}
+      <ProjectDialogs
+        ref={dialogs}
+        project={project}
+        onChanged={reloadAfterChange}
+        onTaskCreated={afterTaskCreated}
+        onStatusChanged={reloadAfterStatusChange}
+        onStale={reloadProject}
+      />
 
       <Snackbar
         open={Boolean(createdTask)}

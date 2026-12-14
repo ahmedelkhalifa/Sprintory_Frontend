@@ -11,6 +11,7 @@ import { useSubmit } from "../../hooks/useSubmit";
 import { errorMessage, isAbort } from "../../utils/apiError";
 import { timeAgo } from "../../utils/format";
 import { mergeNotifications, notificationWhere } from "../../utils/notification";
+import { TOP_BAR_BUTTON_SX } from "../../theme/layout";
 
 const PAGE_SIZE = 10;
 // failedMore: the error is from "Load more" (retry that) rather than from loading page 0
@@ -109,8 +110,15 @@ const NotificationBell = () => {
         aria-expanded={open}
         color="inherit"
         onClick={handleOpen}
+        sx={TOP_BAR_BUTTON_SX}
       >
-        <Badge badgeContent={unreadCount} max={99} color="error">
+        {/* a small count, sized for the 20px icon */}
+        <Badge
+          badgeContent={unreadCount}
+          max={99}
+          color="error"
+          sx={{ "& .MuiBadge-badge": { height: 16, minWidth: 16, px: 0.5, fontSize: 10, fontWeight: 600 } }}
+        >
           <NotificationsNoneOutlined />
         </Badge>
       </IconButton>

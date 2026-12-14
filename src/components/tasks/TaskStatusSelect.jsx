@@ -6,7 +6,6 @@ import { columnOptions } from "./columnOptions";
 const filledSx = {
   "& .MuiOutlinedInput-root": {
     bgcolor: "primary.main",
-    borderRadius: 1,
     "&:hover": { bgcolor: "primary.dark" },
   },
   "& .MuiSelect-select, & .MuiSelect-select.Mui-disabled": {

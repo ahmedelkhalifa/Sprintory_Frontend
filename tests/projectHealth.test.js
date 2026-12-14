@@ -193,7 +193,7 @@ test("healthSignalRows: most serious first, each with a short pill, its color an
   });
   assert.equal(row(rows, "scheduleConflicts").pill, "2 conflicts");
   assert.equal(row(rows, "scheduleConflicts").tone, "warning.main");
-  assert.equal(row(rows, "scheduleConflicts").to, `${base}/timeline`);
+  assert.equal(row(rows, "scheduleConflicts").to, `${base}/timeline?sprint=all`);
   assert.equal(row(rows, "overallocatedPeople").pill, "2 people");
   assert.equal(row(rows, "overallocatedPeople").label, "2 people overallocated in the next 8 weeks");
   assert.equal(row(rows, "overallocatedPeople").to, `${base}/workload`);

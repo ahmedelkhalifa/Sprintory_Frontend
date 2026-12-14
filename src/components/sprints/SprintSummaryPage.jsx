@@ -21,7 +21,7 @@ import { revealChildren } from "../../theme/motion";
 const NOT_FOUND = "This sprint doesn't exist, or you no longer have access to it.";
 
 const NotFound = () => (
-  <Paper elevation={0} sx={{ p: { xs: 3, sm: 4 }, border: 1, borderColor: "divider", borderRadius: 2 }}>
+  <Paper elevation={0} sx={{ p: { xs: 3, sm: 4 }, border: 1, borderColor: "divider" }}>
     <Typography variant="h6" sx={{ fontWeight: 700 }}>
       Sprint not found
     </Typography>
@@ -74,7 +74,7 @@ const SprintSummaryPage = ({ workspace, project, sprintId, writable, onBack }) =
     content = missing ? (
       <NotFound />
     ) : (
-      <Paper elevation={0} sx={{ border: 1, borderColor: "divider", borderRadius: 2 }}>
+      <Paper elevation={0} sx={{ border: 1, borderColor: "divider" }}>
         <LoadState loading={!state.error} error={state.error} onRetry={state.reload} rows={3} />
       </Paper>
     );

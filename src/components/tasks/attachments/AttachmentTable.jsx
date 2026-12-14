@@ -120,7 +120,7 @@ const AttachmentTable = ({ attachments, canEdit, downloadingId, onView, onDownlo
               <TableCell sx={{ ...cellSx, pl: 0 }}>
                 <ButtonBase
                   onClick={() => (attachment.image ? onView(attachment) : onDownload(attachment))}
-                  sx={{ display: "flex", justifyContent: "flex-start", gap: 1.5, width: "100%", borderRadius: 1, textAlign: "left", ...pressable(0.98) }}
+                  sx={{ display: "flex", justifyContent: "flex-start", gap: 1.5, width: "100%", borderRadius: 1.5, textAlign: "left", ...pressable(0.98) }}
                 >
                   <Box
                     sx={{

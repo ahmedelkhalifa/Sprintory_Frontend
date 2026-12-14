@@ -1,5 +1,6 @@
 import { doneColumnIds } from "./board.js";
-import { columnCategory, taskStage } from "./task.js";
+import { formatDate } from "./format.js";
+import { columnCategory, statusFill, taskStage } from "./task.js";
 
 // highest first; a task without a priority counts as MEDIUM (the backend's default)
 export const PRIORITY_ORDER = ["HIGHEST", "HIGH", "MEDIUM", "LOW", "LOWEST"];
@@ -9,12 +10,18 @@ const priorityRank = (priority) => {
   return index === -1 ? PRIORITY_ORDER.indexOf("MEDIUM") : index;
 };
 
-// one project's share of "Assigned to me": its tasks that aren't in a done column, each with its project and stage
+// one project's share of "Assigned to me": its tasks that aren't in a done column, each with its project, its stage
+// and how full its status circle is (StatusIcon)
 export const openAssigned = (project, columns, tasks) => {
   const done = doneColumnIds(columns);
   return tasks
     .filter((task) => !done.has(task.statusId))
-    .map((task) => ({ task, project, stage: taskStage(task.statusId, columns) }));
+    .map((task) => ({
+      task,
+      project,
+      stage: taskStage(task.statusId, columns),
+      fill: statusFill(task.statusId, columns),
+    }));
 };
 
 // most urgent first, then the most recently changed (ISO dates compare as text)
@@ -33,6 +40,67 @@ const utcDay = (iso) => {
 };
 const todayUtc = (today) => Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
 
+// days from today to a task's due day: 0 today, negative once it's late; null without a due date
+export const daysToDue = (dueDate, today = new Date()) =>
+  dueDate ? Math.round((utcDay(dueDate) - todayUtc(today)) / DAY_MS) : null;
+
+// a due day in a list: "2 days late", "Today", "Tomorrow", a date without this year's year; "" without one
+export const dueText = (dueDate, today = new Date()) => {
+  const days = daysToDue(dueDate, today);
+  if (days === null) return "";
+  if (days < 0) return `${-days} ${days === -1 ? "day" : "days"} late`;
+  if (days === 0) return "Today";
+  if (days === 1) return "Tomorrow";
+  return formatDate(dueDate).replace(`, ${today.getFullYear()}`, "");
+};
+
+// how far ahead a due date counts as soon
+const SOON_DAYS = 7;
+const isDueSoon = (task, today) => {
+  const days = daysToDue(task.dueDate, today);
+  return days !== null && days <= SOON_DAYS;
+};
+
+/**
+ * "Assigned to me" in the order to look at it: late or due within a week (the earliest first), then what's in
+ * progress, then the rest, both as sorted by sortMyWork. [{ id, label, items }], only the groups with tasks.
+ */
+export const workGroups = (items, today = new Date()) => {
+  const soon = items.filter(({ task }) => isDueSoon(task, today));
+  const rest = items.filter(({ task }) => !isDueSoon(task, today));
+  return [
+    { id: "soon", label: "Due soon", items: [...soon].sort((a, b) => a.task.dueDate.localeCompare(b.task.dueDate)) },
+    { id: "progress", label: "In progress", items: rest.filter((item) => item.stage === "IN_PROGRESS") },
+    { id: "todo", label: "To do", items: rest.filter((item) => item.stage !== "IN_PROGRESS") },
+  ].filter((group) => group.items.length > 0);
+};
+
+// the first `count` tasks of the groups, for the list that starts short
+export const firstOfGroups = (groups, count) => {
+  let left = count;
+  return groups
+    .map((group) => {
+      const items = group.items.slice(0, left);
+      left -= items.length;
+      return { ...group, items };
+    })
+    .filter((group) => group.items.length > 0);
+};
+
+// the line under the home page's title: ["9 tasks assigned to you", "1 late", "2 due soon", "1 blocked"], leaving out the zeros
+export const workFacts = (items, today = new Date()) => {
+  if (items.length === 0) return ["Nothing assigned to you"];
+  const late = items.filter(({ task }) => (daysToDue(task.dueDate, today) ?? 0) < 0).length;
+  const soon = items.filter(({ task }) => isDueSoon(task, today)).length - late;
+  const blocked = items.filter(({ task }) => task.blocked).length;
+  return [
+    `${items.length} ${items.length === 1 ? "task" : "tasks"} assigned to you`,
+    late > 0 && `${late} late`,
+    soon > 0 && `${soon} due soon`,
+    blocked > 0 && `${blocked} blocked`,
+  ].filter(Boolean);
+};
+
 /**
  * A sprint's days for the day-strip, from its start and end date ("2026-11-03"), both counted:
  * { total, current, overdue } where `current` is today's 0-based day (-1 before the start, `total` once it's past)
@@ -48,7 +116,7 @@ export const sprintDays = (sprint, today = new Date()) => {
 };
 
 /**
- * A board at a glance, for the home page's project cards: its top-level tasks per stage (each column's `taskCount`
+ * A board at a glance, for the home page's project rows: its top-level tasks per stage (each column's `taskCount`
  * by category) and the names of the columns over their WIP limit.
  * { TODO, IN_PROGRESS, DONE, total, subtasks, overLimit: [names] }. The counts are project-wide (the backlog too),
  * top-level tasks only; `subtasks` is the subtasks in all columns.
@@ -76,6 +144,29 @@ export const sprintPoints = (sprint) => {
   return { done: sprint.completedPoints ?? 0, total };
 };
 
+// A project's progress for its home page row, as the numbers and the bar (StageBar's `board`): the running sprint's
+// points, else its tasks (no sprint, a Kanban project, or nothing estimated). null for a project without tasks
+export const projectProgress = ({ board, sprint }) => {
+  const points = sprintPoints(sprint);
+  if (points) {
+    // work added after the start can bring it past the commitment: the bar just stays full
+    const todo = Math.max(0, points.total - points.done);
+    return { ...points, unit: "pts", bar: { TODO: todo, IN_PROGRESS: 0, DONE: points.done, total: points.total } };
+  }
+  return board.total > 0 ? { done: board.DONE, total: board.total, unit: "tasks", bar: board } : null;
+};
+
+// the projects in the order their tasks come up in the caller's list (workGroups), so a short list keeps the ones that
+// need the caller now; the ones without a task for them follow in their own order
+export const projectsByWork = (projects, items, today = new Date()) => {
+  const order = workGroups(items, today).flatMap((group) => group.items.map((item) => item.project.id));
+  const rank = ({ project }) => {
+    const index = order.indexOf(project.id);
+    return index === -1 ? order.length : index;
+  };
+  return [...projects].sort((a, b) => rank(a) - rank(b));
+};
+
 // the home page's "Set up your workspace" steps, in order, from the workspace's totals
 export const setupSteps = ({ projects = 0, members = 0, teams = 0, tasks = 0 }) => [
   { id: "project", label: "Create a project", done: projects > 0 },
@@ -84,11 +175,11 @@ export const setupSteps = ({ projects = 0, members = 0, teams = 0, tasks = 0 }) 
   { id: "task", label: "Add the first task", done: tasks > 0 },
 ];
 
-// "Day 4 of 10 · 7 days left", "Starts tomorrow", or "2 days past the end date"
+// "7 days left", "last day", "not started yet" or "2 days past the end date", after a sprint's name
 export const sprintDaysText = (days) => {
   if (!days) return "";
   if (days.overdue > 0) return `${days.overdue} ${days.overdue === 1 ? "day" : "days"} past the end date`;
-  if (days.current < 0) return "Not started yet";
+  if (days.current < 0) return "not started yet";
   const left = days.total - days.current;
-  return `Day ${days.current + 1} of ${days.total} · ${left === 1 ? "last day" : `${left} days left`}`;
+  return left === 1 ? "last day" : `${left} days left`;
 };

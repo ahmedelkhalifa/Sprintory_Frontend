@@ -47,7 +47,7 @@ const createBody = (values) => ({
   ...(values.description.trim() && { description: values.description.trim() }),
 });
 
-// "Create task" window from the project page's Quick actions (EDIT_TASKS): title, type, priority, estimate,
+// "Create task" window from the project header's Create task button (EDIT_TASKS): title, type, priority, estimate,
 // assignee, optional start and due dates for the Timeline (both or neither) and description (rich text with
 // @mentions; `description` holds richTextValue's string). Labels and the status are set later in the task's drawer.
 // `onCreated(task)` gets the TaskResponse.

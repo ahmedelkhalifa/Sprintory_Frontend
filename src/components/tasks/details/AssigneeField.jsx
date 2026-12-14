@@ -45,7 +45,7 @@ const AssigneeField = ({ id, projectId, value, people, disabled, onChange }) => 
           px: 1,
           py: 0.75,
           mx: -1,
-          borderRadius: 1,
+          borderRadius: 1.5,
           ...pressable(0.98, hoverTransition("background-color")),
           "&:hover": { bgcolor: "action.hover" },
           "&:focus-visible": { outline: 2, outlineColor: "primary.main" },

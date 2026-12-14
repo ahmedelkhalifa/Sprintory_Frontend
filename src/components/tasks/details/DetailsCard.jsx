@@ -8,7 +8,10 @@ const DetailsCard = ({ children }) => (
     defaultExpanded
     disableGutters
     elevation={0}
-    sx={{ border: 1, borderColor: "divider", borderRadius: 2, "&:before": { display: "none" } }}
+    sx={{
+      border: 1,
+      borderColor: "divider",
+    }}
   >
     <AccordionSummary
       expandIcon={<ExpandMoreIcon />}

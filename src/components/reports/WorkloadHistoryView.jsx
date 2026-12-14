@@ -1,434 +1,175 @@
-import { useState } from "react";
 import { Link as RouterLink, useSearchParams } from "react-router-dom";
-import {
-    Alert,
-    Box,
-    Button,
-    Paper,
-    Stack,
-    Table,
-    TableBody,
-    TableCell,
-    TableContainer,
-    TableHead,
-    TableRow,
-    TextField,
-    Tooltip,
-    Typography,
-} from "@mui/material";
-import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
+import { Alert, Box, Button, Paper, Typography } from "@mui/material";
 import LoadState from "../general/LoadState";
-import ToneChip from "../general/ToneChip";
-import UserAvatar from "../general/UserAvatar";
-import WorkloadLevelIcon from "../workload/WorkloadLevelIcon";
-import { getWorkloadHistoryReport } from "../../api/reportsApi";
+import WorkloadNotes, { NOTES_HEIGHT } from "../workload/WorkloadNotes";
+import WorkloadTable from "../workload/WorkloadTable";
 import ExportButton from "./ExportButton";
+import { FILTER_HEIGHT } from "./FilterSelect";
+import ReportHeader from "./ReportHeader";
+import WeeksRange from "./WeeksRange";
 import { exportProjectReport } from "../../api/exportsApi";
+import { getWorkloadHistoryReport } from "../../api/reportsApi";
 import { useAsync } from "../../hooks/useAsync";
+import { useFillViewport } from "../../hooks/useFillViewport";
 import { useKeptData } from "../../hooks/useKeptData";
-import { allocationPeriod } from "../../utils/allocation";
+import { hoverTransition, reveal } from "../../theme/motion";
+import { workloadPath, workloadRangeLabel } from "../../utils/workload";
 import {
-    isCurrentBucket,
-    peakDayText,
-    workloadColumnLabel,
-    workloadLevel,
-    workloadPath,
-    workloadSplit,
-} from "../../utils/workload";
-import {
-    WORKLOAD_HISTORY_ERROR_MESSAGES,
-    formatHighestWeek,
-    overallocatedTeamText,
-    presetWorkloadHistoryRange,
-    sundayOfWeek,
-    validateWorkloadHistoryRange,
-    workloadHistoryParams,
+  WORKLOAD_HISTORY_DEFAULT_WEEKS,
+  WORKLOAD_HISTORY_ERROR_MESSAGES,
+  highestWeekText,
+  historyHeadline,
+  historyPersonText,
+  historyTable,
+  presetWorkloadHistoryRange,
+  validateWorkloadHistoryRange,
+  workloadHistoryParams,
+  workloadHistoryPreset,
 } from "../../utils/workloadHistory";
-import { reveal } from "../../theme/motion";
 import { useReloadOnFocus } from "./useReloadOnFocus";
 
-const NAME_WIDTH = 230;
-const SUMMARY_WIDTH = 112;
-const WEEK_WIDTH = 96;
-
-const STICKY_SX = {
-    position: "sticky",
-    left: 0,
-    zIndex: 2,
-    bgcolor: "background.paper",
-    borderRight: 1,
-    borderRightColor: "divider",
+// One line above the table. For managers how many people went over 100% (red when any); for a person's own history
+// their average, with the weeks over and the highest one in gray
+const HistorySummary = ({ report }) => {
+  const { value, text, detail, over } = historyHeadline(report);
+  return (
+    <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", columnGap: 2.5, rowGap: 0.5 }}>
+      <Typography variant="h4" component="p">
+        {value && (
+          <Box component="span" sx={{ color: over ? "error.main" : undefined }}>
+            {value}{" "}
+          </Box>
+        )}
+        <Box component="span" sx={value ? { typography: "body1", fontWeight: 500 } : { typography: "h6" }}>
+          {text}
+        </Box>
+      </Typography>
+      {detail && (
+        <Typography variant="body2" sx={{ ml: { md: "auto" }, color: "text.secondary" }}>
+          {detail}
+        </Typography>
+      )}
+    </Box>
+  );
 };
 
-const HIDDEN_SX = {
-    position: "absolute",
-    width: 1,
-    height: 1,
-    overflow: "hidden",
-    clip: "rect(0 0 0 0)",
-    whiteSpace: "nowrap",
-};
+// Reports → Workload history (R22, PMP-55, backend reports-docs.md §6): past weeks of the allocations as they are now,
+// the last 8 complete weeks by default, 26 at most, none after the current one (AC 27). The weeks are in the url.
+// Headed like the other reports; under one line of numbers the Workload page's own table, its bars and colors, with a
+// person's average and weeks over 100% under their name. On a desktop a long team scrolls inside the table.
+const WorkloadHistoryView = ({ workspace, project, projectId, title }) => {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const from = searchParams.get("from") ?? "";
+  const to = searchParams.get("to") ?? "";
+  const [tableRef, room] = useFillViewport();
 
-const FIELD_SX = { minWidth: { xs: "100%", sm: 170 }, "& .MuiOutlinedInput-root": { bgcolor: "background.paper" } };
+  const params = workloadHistoryParams({ from, to });
+  const invalid = validateWorkloadHistoryRange({ from, to });
+  const state = useAsync((signal) => getWorkloadHistoryReport(projectId, params, signal), [projectId, JSON.stringify(params)], {
+    enabled: !invalid,
+    fallback: "Couldn't load workload history. Please try again.",
+    messages: WORKLOAD_HISTORY_ERROR_MESSAGES,
+  });
+  // the last answer stays, dimmed, while other weeks load
+  const report = useKeptData(state, String(projectId));
+  useReloadOnFocus(state.reload);
 
-const avatarUser = (person) => ({ userId: person.userId, firstName: person.name, lastName: "" });
+  const today = report?.today;
+  const preset = workloadHistoryPreset({ from, to }, today);
 
-const weekTooltipLines = (week) => {
-    const period = allocationPeriod({ startDate: week.start, endDate: week.end });
-    if (week.level === "NOT_ALLOCATED") return [period, "Not allocated (0%)"];
-    return [
-        period,
-        workloadLevel(week.level).label,
-        workloadSplit(week),
-        peakDayText(week),
-    ].filter(Boolean);
-};
+  const show = (range) =>
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      next.delete("from");
+      next.delete("to");
+      if (range) {
+        next.set("from", range.from);
+        next.set("to", range.to);
+      }
+      return next;
+    });
+  // the default is the server's own (no dates in the url, so it moves on every week)
+  const showPreset = (weeks) => show(weeks === WORKLOAD_HISTORY_DEFAULT_WEEKS ? null : presetWorkloadHistoryRange(weeks, today));
 
-// One weekly cell: shows total % with level color + icon + tooltip with thisProject/otherProjects split & peakDates
-const HistoryWeekCell = ({ week, current }) => {
-    const level = workloadLevel(week.level);
-    const lines = weekTooltipLines(week);
+  const own = report?.scope === "OWN";
+  const table = report && !invalid ? historyTable(report) : null;
+  const weeks = table ? (table.people[0]?.buckets.length ?? 0) : 0;
 
-    return (
-        <TableCell
-            align="center"
-            sx={{
-                px: 0.75,
-                py: 1.25,
-                bgcolor: current ? "navActive.background" : undefined,
-                fontVariantNumeric: "tabular-nums",
-            }}
+  const renderHistory = () => {
+    if (invalid) {
+      return (
+        <Alert
+          severity="warning"
+          action={
+            <Button color="inherit" size="small" onClick={() => show(null)}>
+              Show the last {WORKLOAD_HISTORY_DEFAULT_WEEKS} weeks
+            </Button>
+          }
         >
-            <Tooltip
-                title={lines.map((line) => (
-                    <Box key={line}>{line}</Box>
-                ))}
-            >
-                <Box
-                    component="span"
-                    sx={{
-                        display: "inline-flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        gap: 0.25,
-                        color: level.tone,
-                        cursor: "default",
-                    }}
-                >
-                    <WorkloadLevelIcon level={week.level} />
-                    {week.total}%
-                    {level.label && <Box component="span" sx={HIDDEN_SX}>{`, ${level.label}`}</Box>}
-                </Box>
-            </Tooltip>
-        </TableCell>
-    );
-};
-
-// Reports → Workload history (R22, PMP-55, backend reports-docs.md §6).
-// Defaults to the last 8 complete weeks; maximum 26 weeks; future weeks cannot be chosen (AC 27).
-const WorkloadHistoryView = ({ workspace, project, projectId }) => {
-    const [searchParams, setSearchParams] = useSearchParams();
-    const fromParam = searchParams.get("from") ?? "";
-    const toParam = searchParams.get("to") ?? "";
-
-    const [draftDates, setDraftDates] = useState(null);
-    const [activePreset, setActivePreset] = useState(!fromParam && !toParam ? 8 : null);
-    const effectiveFrom = draftDates ? draftDates.from : fromParam;
-    const effectiveTo = draftDates ? draftDates.to : toParam;
-
-    const queryParams = workloadHistoryParams({ from: fromParam, to: toParam });
-    const queryKey = JSON.stringify(queryParams);
-
-    // First validate syntax/span without `today`, then validate against server `today` once loaded
-    const initialRangeError = validateWorkloadHistoryRange({ from: effectiveFrom, to: effectiveTo });
-
-    const reportState = useAsync(
-        (signal) => getWorkloadHistoryReport(projectId, queryParams, signal),
-        [projectId, queryKey],
-        {
-            enabled: !initialRangeError,
-            fallback: "Couldn't load workload history. Please try again.",
-            messages: WORKLOAD_HISTORY_ERROR_MESSAGES,
-        },
-    );
-    const report = useKeptData(reportState, queryKey);
-
-    useReloadOnFocus(reportState.reload);
-
-    const serverToday = report?.today;
-    const rangeError = validateWorkloadHistoryRange({ from: effectiveFrom, to: effectiveTo }, serverToday);
-    const maxSelectableDate = serverToday ? sundayOfWeek(serverToday) : undefined;
-
-    const applyRange = (nextFrom, nextTo) => {
-        setDraftDates(null);
-        setSearchParams((prev) => {
-            const next = new URLSearchParams(prev);
-            if (nextFrom && nextTo) {
-                next.set("from", nextFrom);
-                next.set("to", nextTo);
-            } else {
-                next.delete("from");
-                next.delete("to");
-            }
-            return next;
-        });
-    };
-
-    const handleDateChange = (field, value) => {
-        setActivePreset(null);
-        const baseFrom = effectiveFrom || report?.from || "";
-        const baseTo = effectiveTo || report?.to || "";
-        const nextFrom = field === "from" ? value : baseFrom;
-        const nextTo = field === "to" ? value : baseTo;
-
-        if (!nextFrom && !nextTo) {
-            applyRange("", "");
-            return;
-        }
-        if (!nextFrom || !nextTo) {
-            setDraftDates({ from: nextFrom, to: nextTo });
-            return;
-        }
-        applyRange(nextFrom, nextTo);
-    };
-
-    const handlePreset = (weeksCount) => {
-        setActivePreset(weeksCount);
-        if (weeksCount === 8) {
-            applyRange("", "");
-            return;
-        }
-        const preset = presetWorkloadHistoryRange(weeksCount, serverToday);
-        if (preset) applyRange(preset.from, preset.to);
-    };
-
-    const displayedFrom = draftDates ? draftDates.from : (fromParam || report?.from || "");
-    const displayedTo = draftDates ? draftDates.to : (toParam || report?.to || "");
-    const people = report?.people ?? [];
-    const weekColumns = people[0]?.weeks ?? [];
-
+          {invalid}
+        </Alert>
+      );
+    }
+    if (!report) return <LoadState loading={!state.error} error={state.error} onRetry={state.reload} rows={6} />;
+    if (table.people.length === 0) {
+      return (
+        <Paper variant="outlined" sx={{ p: 4, textAlign: "center", ...reveal(0) }}>
+          <Typography sx={{ color: "text.secondary" }}>No allocation history in this period.</Typography>
+        </Paper>
+      );
+    }
     return (
-        <Stack spacing={2.5}>
-            {/* Filters & presets */}
-            <Stack direction="row" useFlexGap spacing={1.5} sx={{ flexWrap: "wrap", alignItems: "flex-start" }}>
-                <TextField
-                    type="date"
-                    size="small"
-                    label="From"
-                    value={displayedFrom}
-                    onChange={(e) => handleDateChange("from", e.target.value)}
-                    error={Boolean(rangeError)}
-                    slotProps={{
-                        inputLabel: { shrink: true },
-                        htmlInput: maxSelectableDate ? { max: maxSelectableDate } : undefined,
-                    }}
-                    sx={FIELD_SX}
-                />
-                <TextField
-                    type="date"
-                    size="small"
-                    label="To"
-                    value={displayedTo}
-                    onChange={(e) => handleDateChange("to", e.target.value)}
-                    error={Boolean(rangeError)}
-                    helperText={rangeError}
-                    slotProps={{
-                        inputLabel: { shrink: true },
-                        htmlInput: maxSelectableDate ? { max: maxSelectableDate } : undefined,
-                    }}
-                    sx={FIELD_SX}
-                />
-                <Stack direction="row" spacing={1} sx={{ flexWrap: "wrap", alignItems: "center" }}>
-                    <Button size="small" variant={activePreset === 8 ? "contained" : "outlined"} onClick={() => handlePreset(8)}>
-                        Last 8 weeks
-                    </Button>
-                    {serverToday && (
-                        <>
-                            <Button size="small" variant={activePreset === 12 ? "contained" : "outlined"} onClick={() => handlePreset(12)}>
-                                Last 12 weeks
-                            </Button>
-                            <Button size="small" variant={activePreset === 26 ? "contained" : "outlined"} onClick={() => handlePreset(26)}>
-                                Last 26 weeks
-                            </Button>
-                        </>
-                    )}
-                </Stack>
-                {/* a Developer's file has only their own row, like the screen (the backend decides) */}
-                <ExportButton
-                    onExport={(format) => exportProjectReport(project, "workload-history", format, queryParams)}
-                    disabled={Boolean(initialRangeError)}
-                    sx={{ ml: "auto", height: 40 }}
-                />
-            </Stack>
-
-            {/* Notice & link to upcoming Workload page (AC 30) */}
-            <Alert
-                severity="info"
-                icon={<InfoOutlinedIcon fontSize="inherit" />}
-                action={
-                    <Button component={RouterLink} to={workloadPath(workspace, project)} size="small" color="inherit">
-                        Upcoming workload
-                    </Button>
-                }
-            >
-                Based on allocations as they are now.
-            </Alert>
-
-            {!report ? (
-                <LoadState loading={!reportState.error} error={reportState.error} onRetry={reportState.reload} rows={6} />
-            ) : (
-                <Stack spacing={2} sx={{ opacity: reportState.loading ? 0.65 : 1 }}>
-                    {/* Team line (managers only, AC 24 & AC 26) */}
-                    {report.overallocatedPeople != null && (
-                        <Typography variant="body2" color={report.overallocatedPeople > 0 ? "error.main" : "text.secondary"}>
-                            {overallocatedTeamText(report.overallocatedPeople)}
-                        </Typography>
-                    )}
-
-                    {people.length === 0 ? (
-                        <Paper variant="outlined" elevation={0} sx={{ p: 4, textAlign: "center", borderRadius: 2 }}>
-                            <Typography color="text.secondary">No allocation history in this period.</Typography>
-                        </Paper>
-                    ) : (
-                        <Paper variant="outlined" elevation={0} sx={{ borderRadius: 2, overflow: "hidden", ...reveal(0) }}>
-                            <TableContainer sx={{ overflowX: "auto" }}>
-                                <Table
-                                    size="small"
-                                    aria-label={report.scope === "OWN" ? "My workload history" : "Team workload history"}
-                                    sx={{
-                                        tableLayout: "fixed",
-                                        minWidth: NAME_WIDTH + SUMMARY_WIDTH * 3 + weekColumns.length * WEEK_WIDTH,
-                                    }}
-                                >
-                                    <colgroup>
-                                        <col style={{ width: NAME_WIDTH }} />
-                                        <col style={{ width: SUMMARY_WIDTH }} />
-                                        <col style={{ width: SUMMARY_WIDTH }} />
-                                        <col style={{ width: SUMMARY_WIDTH + 36 }} />
-                                        {weekColumns.map((week) => (
-                                            <col key={week.start} style={{ width: WEEK_WIDTH }} />
-                                        ))}
-                                    </colgroup>
-                                    <TableHead>
-                                        <TableRow>
-                                            <TableCell scope="col" sx={{ ...STICKY_SX, zIndex: 3, py: 1.25 }}>
-                                                Person
-                                            </TableCell>
-                                            <TableCell align="right" scope="col" sx={{ py: 1.25 }}>
-                                                Overallocated weeks
-                                            </TableCell>
-                                            <TableCell align="right" scope="col" sx={{ py: 1.25 }}>
-                                                Average
-                                            </TableCell>
-                                            <TableCell align="right" scope="col" sx={{ py: 1.25, borderRight: 1, borderRightColor: "divider" }}>
-                                                Highest
-                                            </TableCell>
-                                            {weekColumns.map((week) => {
-                                                const current = isCurrentBucket(week, report.today);
-                                                const { title, subtitle } = workloadColumnLabel(week, "week");
-                                                return (
-                                                    <TableCell
-                                                        key={week.start}
-                                                        align="center"
-                                                        scope="col"
-                                                        sx={{
-                                                            px: 0.5,
-                                                            py: 1.25,
-                                                            bgcolor: current ? "navActive.background" : undefined,
-                                                            verticalAlign: "top",
-                                                        }}
-                                                    >
-                                                        <Typography
-                                                            variant="subtitle2"
-                                                            component="div"
-                                                            sx={{ whiteSpace: "nowrap", color: current ? "navActive.text" : "text.primary" }}
-                                                        >
-                                                            {title}
-                                                        </Typography>
-                                                        {current ? (
-                                                            <ToneChip tag label="This week" tone="navActive.text" />
-                                                        ) : (
-                                                            <Typography variant="caption" color="text.secondary" component="div" sx={{ whiteSpace: "nowrap" }}>
-                                                                {subtitle}
-                                                            </Typography>
-                                                        )}
-                                                    </TableCell>
-                                                );
-                                            })}
-                                        </TableRow>
-                                    </TableHead>
-                                    <TableBody>
-                                        {people.map((person) => {
-                                            const former = person.currentMember === false;
-                                            return (
-                                                <TableRow
-                                                    key={person.userId}
-                                                    sx={{
-                                                        "&:last-child > *": { borderBottom: 0 },
-                                                        ...(former && { opacity: 0.72 }),
-                                                    }}
-                                                >
-                                                    <TableCell component="th" scope="row" sx={{ ...STICKY_SX, py: 1.25 }}>
-                                                        <Box sx={{ display: "flex", alignItems: "center", gap: 1.25, minWidth: 0 }}>
-                                                            <UserAvatar user={avatarUser(person)} size={32} />
-                                                            <Box sx={{ minWidth: 0 }}>
-                                                                <Typography
-                                                                    variant="body2"
-                                                                    noWrap
-                                                                    sx={{ color: former ? "text.secondary" : "text.primary" }}
-                                                                >
-                                                                    {person.name}
-                                                                </Typography>
-                                                                {former && (
-                                                                    <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>
-                                                                        (former member)
-                                                                    </Typography>
-                                                                )}
-                                                            </Box>
-                                                        </Box>
-                                                    </TableCell>
-                                                    <TableCell
-                                                        align="right"
-                                                        sx={{
-                                                            fontVariantNumeric: "tabular-nums",
-                                                            color: person.overallocatedWeeks > 0 ? "error.main" : "text.primary",
-                                                        }}
-                                                    >
-                                                        {person.overallocatedWeeks}
-                                                    </TableCell>
-                                                    <TableCell align="right" sx={{ fontVariantNumeric: "tabular-nums" }}>
-                                                        {person.averageWeekly}%
-                                                    </TableCell>
-                                                    <TableCell
-                                                        align="right"
-                                                        sx={{
-                                                            fontVariantNumeric: "tabular-nums",
-                                                            whiteSpace: "nowrap",
-                                                            borderRight: 1,
-                                                            borderRightColor: "divider",
-                                                        }}
-                                                    >
-                                                        {formatHighestWeek(person.highest)}
-                                                    </TableCell>
-                                                    {(person.weeks ?? []).map((week) => (
-                                                        <HistoryWeekCell
-                                                            key={week.start}
-                                                            week={week}
-                                                            current={isCurrentBucket(week, report.today)}
-                                                        />
-                                                    ))}
-                                                </TableRow>
-                                            );
-                                        })}
-                                    </TableBody>
-                                </Table>
-                            </TableContainer>
-                        </Paper>
-                    )}
-                </Stack>
-            )}
-        </Stack>
+      <Box aria-busy={state.loading} sx={{ opacity: state.loading ? 0.55 : 1, transition: hoverTransition("opacity") }}>
+        <Box sx={reveal(0)}>
+          <HistorySummary report={report} />
+        </Box>
+        <Box ref={tableRef} sx={{ mt: 2 }}>
+          <Paper variant="outlined" sx={{ overflow: "hidden", ...reveal(1) }}>
+            <WorkloadTable
+              // other weeks start at their own latest one
+              key={`${report.from}-${report.to}`}
+              data={table}
+              label={own ? "My workload history" : "Workload history per person"}
+              // a person's own numbers are in the line above
+              personText={own ? () => "" : historyPersonText}
+              personHint={highestWeekText}
+              emptyText={`Not allocated in ${weeks === 1 ? "this week" : `these ${weeks} weeks`}`}
+              latestFirst
+              maxHeight={room ? { md: `${room - NOTES_HEIGHT}px` } : undefined}
+            />
+          </Paper>
+          <WorkloadNotes granularity="week" />
+        </Box>
+      </Box>
     );
+  };
+
+  return (
+    <Box>
+      <ReportHeader title={title} facts={table && `${workloadRangeLabel(report)} · from the allocations as they are now`}>
+        <WeeksRange
+          label={preset ? `Last ${preset} weeks` : workloadRangeLabel({ from, to })}
+          preset={preset}
+          from={from || report?.from}
+          to={to || report?.to}
+          today={today}
+          onPreset={showPreset}
+          onApply={show}
+        />
+        {/* the weeks from now on (AC 30) */}
+        <Button component={RouterLink} to={workloadPath(workspace, project)} variant="outlined" color="inherit" sx={{ height: FILTER_HEIGHT }}>
+          Workload
+        </Button>
+        {/* a Developer's file has only their own row, like the screen (the backend decides) */}
+        <ExportButton
+          onExport={(format) => exportProjectReport(project, "workload-history", format, params)}
+          disabled={Boolean(invalid)}
+          sx={{ height: FILTER_HEIGHT }}
+        />
+      </ReportHeader>
+      <Box sx={{ mt: 3 }}>{renderHistory()}</Box>
+    </Box>
+  );
 };
 
 export default WorkloadHistoryView;

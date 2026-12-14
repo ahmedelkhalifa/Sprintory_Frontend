@@ -204,6 +204,7 @@ test("describeTasks names the assignee from the members and adds the stage", () 
   );
   assert.equal(mine.assignee.firstName, "Ada");
   assert.equal(mine.stage, "DONE");
+  assert.equal(mine.fill, 1);
   assert.deepEqual(unknown.assignee, { userId: 8 });
   assert.equal(nobody.assignee, null);
 });

@@ -4,25 +4,31 @@ import { Box, ButtonBase, Divider, Menu, MenuItem, Tooltip, Typography } from "@
 import { CheckRounded, UnfoldMoreRounded } from "@mui/icons-material";
 import { useWorkspaces } from "../../context/WorkspaceContext";
 import { initials } from "../../utils/people";
-import { ROLE_LABEL, workspacePath } from "../../utils/workspace";
+import { workspacePath } from "../../utils/workspace";
 import { hoverTransition, pressable } from "../../theme/motion";
 
-const badgeSx = (size) => ({
-  width: size,
-  height: size,
-  borderRadius: size > 30 ? 1.5 : 1,
+// a small tile with the initials: only an outline and gray letters, as quiet as the outlined icons under it
+const badgeSx = {
+  width: 24,
+  height: 24,
+  borderRadius: 1.5,
   flexShrink: 0,
-  bgcolor: "primary.main",
-  color: "primary.contrastText",
+  boxSizing: "border-box",
+  border: 1,
+  borderColor: "text.disabled",
+  color: "text.secondary",
   display: "flex",
   alignItems: "center",
   justifyContent: "center",
-  fontWeight: 700,
-  fontSize: size > 30 ? 14 : 12,
-});
+  // a button does not pass the page's font on
+  fontFamily: "fontFamily",
+  fontWeight: 600,
+  fontSize: 11,
+};
 
-// sidebar dropdown that shows the current workspace and switches to another one.
-// compact: the collapsed sidebar's version, only the badge (the name moves to a tooltip)
+// sidebar dropdown that shows the current workspace and switches to another one: a plain row like the nav items.
+// compact: the collapsed sidebar's version, only the badge (the name moves to a tooltip).
+// px 1.5 inside the sidebar's px 1 puts the tile's centre at 32px, the middle of the rail, so it doesn't move
 const WorkspaceSwitcher = ({ compact = false }) => {
   const navigate = useNavigate();
   const { workspaces, current } = useWorkspaces();
@@ -43,31 +49,24 @@ const WorkspaceSwitcher = ({ compact = false }) => {
           aria-haspopup="menu"
           aria-expanded={Boolean(anchor)}
           sx={{
-            width: compact ? "auto" : "100%",
-            p: compact ? 0.5 : 1,
+            width: "100%",
+            minHeight: 36,
+            px: 1.5,
+            py: 0.5,
             borderRadius: 2,
             textAlign: "left",
             justifyContent: "flex-start",
-            gap: 1.5,
+            gap: 1.25,
             color: "text.primary",
-            // white on the gray sidebar
-            bgcolor: compact ? "transparent" : "background.paper",
-            border: 1,
-            borderColor: compact ? "transparent" : "divider",
-            ...pressable(0.98, hoverTransition("border-color")),
-            "&:hover, &[aria-expanded='true']": { borderColor: "primary.main" },
+            ...pressable(0.98, hoverTransition("background-color")),
+            "&:hover, &[aria-expanded='true']": { bgcolor: "action.hover" },
           }}
         >
-          <Box sx={badgeSx(compact ? 32 : 36)}>{current ? initials(current.name) : "?"}</Box>
+          <Box sx={badgeSx}>{current ? initials(current.name) : "?"}</Box>
           {!compact && (
             <>
-              <Box sx={{ minWidth: 0, flexGrow: 1 }}>
-                <Typography noWrap sx={{ fontWeight: 600, lineHeight: 1.3 }}>{name}</Typography>
-                <Typography variant="caption" color="text.secondary" noWrap sx={{ display: "block", lineHeight: 1.2 }}>
-                  {current ? ROLE_LABEL[current.role] : "Choose where to work"}
-                </Typography>
-              </Box>
-              <UnfoldMoreRounded fontSize="small" sx={{ color: "text.secondary" }} />
+              <Typography noWrap sx={{ minWidth: 0, flexGrow: 1, fontSize: 14, fontWeight: 600 }}>{name}</Typography>
+              <UnfoldMoreRounded sx={{ fontSize: 16, color: "text.secondary" }} />
             </>
           )}
         </ButtonBase>
@@ -83,7 +82,7 @@ const WorkspaceSwitcher = ({ compact = false }) => {
       >
         {workspaces.map((w) => (
           <MenuItem key={w.id} onClick={() => go(workspacePath(w))} sx={{ gap: 1.5 }}>
-            <Box sx={badgeSx(28)}>{initials(w.name)}</Box>
+            <Box sx={badgeSx}>{initials(w.name)}</Box>
             <Typography noWrap sx={{ flexGrow: 1 }}>{w.name}</Typography>
             {w.id === current?.id && <CheckRounded fontSize="small" color="primary" />}
           </MenuItem>

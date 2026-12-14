@@ -97,7 +97,7 @@ const LabelField = ({ id, value, options, disabled = false, busy = false, error,
         </Button>
       ) : (
         <Tooltip title="Add label">
-          <IconButton id={id} size="small" aria-label="Add label" onClick={() => setAdding(true)} sx={{ ...addSx, borderRadius: 13, width: 28, height: 26 }}>
+          <IconButton id={id} size="small" aria-label="Add label" onClick={() => setAdding(true)} sx={{ ...addSx, borderRadius: 999, width: 28, height: 26 }}>
             <AddIcon sx={{ fontSize: 16 }} />
           </IconButton>
         </Tooltip>

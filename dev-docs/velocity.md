@@ -47,12 +47,16 @@ Errors: `400 BAD_REQUEST` (bad `limit`, Kanban project), `401`, `403 ACCESS_DENI
 - **Full report** (`…/reports/velocity`, [VelocityView](../src/components/reports/VelocityView.jsx)):
   - loads with `limit=6` and again when the window regains focus (`useReloadOnFocus`, not real-time), keeping the
     chart on screen;
-  - a summary: average velocity and how many sprints it uses, the last sprint's "completed of committed", and how
-    many sprints are shown;
+  - headed like the burndown: the title with Export on its line and which sprints it covers under it ("Last 3
+    completed sprints, in story points"), then one line of numbers over the chart: the average ("21 pts per sprint on
+    average", "over the last 3" when the chart shows more sprints) and, in gray, the latest sprint ("SP Sprint 3: 18
+    of 27 pts done");
+  - on a desktop the chart, its key and the note fill what's left of the screen (`useFillViewport`, 280 to 560px), so
+    the page doesn't scroll until the table is opened, which then scrolls into view;
   - no sprints: "Velocity appears after the first completed sprint.";
   - `403`, `404` and `400` as a plain message (a retry wouldn't change them), anything else with Try again.
 - **Chart** ([VelocityChart](../src/components/reports/VelocityChart.jsx), Recharts): a Committed (grey) and a
-  Completed (primary) bar per sprint, oldest left, the sprint name under each pair; a dashed line at the average,
+  Completed (primary) bar per sprint, oldest left, the sprint name under each pair (wrapped to its width when they don't fit on one line, `nameLayout`); a dashed line at the average,
   named in the key under the chart ("Average (last 3): 30"). The tooltip shows the closing day (UTC), both values and
   how much of the commitment was done. The chart has an `aria-label` with every sprint's numbers.
 - **Table** ([VelocityTable](../src/components/reports/VelocityTable.jsx)): "Show as table" under the chart gives the

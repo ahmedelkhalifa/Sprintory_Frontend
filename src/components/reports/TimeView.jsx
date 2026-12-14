@@ -118,7 +118,7 @@ const PersonRow = ({ user, totalMinutes, onPick }) => (
 
 // one group of a person's entries (a task or a day): its full total, then the entries this page holds of it
 const TimeGroup = ({ group, byTask, workspace, project, ownActions, userId }) => (
-    <Paper variant="outlined" elevation={0} sx={{ borderRadius: 2, overflow: "hidden" }}>
+    <Paper variant="outlined" elevation={0} sx={{ overflow: "hidden" }}>
       <Box sx={{ display: "flex", alignItems: "baseline", gap: 1, px: 2, py: 1.25, bgcolor: "background.default" }}>
         <Typography sx={{ flexGrow: 1, minWidth: 0, overflowWrap: "anywhere" }}>
           {byTask ? (
@@ -254,7 +254,7 @@ const TimeView = ({ workspace, project }) => {
 
     if (isEmptyReport(report)) {
       return (
-          <Paper elevation={0} sx={{ border: 1, borderColor: "divider", borderRadius: 2, textAlign: "center", p: 4 }}>
+          <Paper elevation={0} sx={{ border: 1, borderColor: "divider", textAlign: "center", p: 4 }}>
             <Typography color="text.secondary">{EMPTY_TEXT}</Typography>
             {filtering && (
                 <Button onClick={clearFilters} sx={{ mt: 1.5 }}>
@@ -268,7 +268,7 @@ const TimeView = ({ workspace, project }) => {
     // managers, nobody chosen yet: a total per person
     if (overviewing) {
       return (
-          <Paper variant="outlined" elevation={0} sx={{ borderRadius: 2, overflow: "hidden", ...reveal(0) }}>
+          <Paper variant="outlined" elevation={0} sx={{ overflow: "hidden", ...reveal(0) }}>
             <Box sx={{ display: "flex", alignItems: "baseline", gap: 1, px: 2, py: 1.5 }}>
               <Typography variant="h6" component="h3" sx={{ flexGrow: 1 }}>
                 Time per person
@@ -343,7 +343,7 @@ const TimeView = ({ workspace, project }) => {
               />
           ))}
 
-          <Paper variant="outlined" elevation={0} sx={{ borderRadius: 2 }}>
+          <Paper variant="outlined" elevation={0}>
             <Pager
                 page={page}
                 size={size}

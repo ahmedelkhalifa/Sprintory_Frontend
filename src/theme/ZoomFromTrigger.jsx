@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import Fade from "@mui/material/Fade";
 import { DIALOG_EXIT_MS, EASE_IN_OUT, EASE_OUT, SPRING, prefersReducedMotion, recentTrigger } from "./motion";
 
@@ -12,22 +12,47 @@ const towards = (rect, box) => {
 
 const paperOf = (node) => node.querySelector(".MuiDialog-paper");
 
+// the button's box, if it is still on screen (a closed menu's item, a row's hidden action or a removed row has
+// none: a dialog sent there would fly into the page's corner)
+const visibleRect = (element) => {
+  if (!element?.isConnected) return null;
+  const rect = element.getBoundingClientRect();
+  return rect.width > 0 && rect.height > 0 ? rect : null;
+};
+
+// the container's fade: quick on the way in, so the paper is already visible while it grows out of the button;
+// an even fade on the way out, so the paper is seen going back into the button (or settling out) as it fades
+const FADE_EASING = { enter: EASE_OUT, exit: EASE_IN_OUT };
+// the paper's way back: fast at first, so the move reads before the fade takes it
+const EXIT_EASING = "cubic-bezier(0.3, 0, 0.2, 1)";
+
 // A dialog's transition (the theme's MuiDialog slot): the container fades (MUI's Fade, which also keeps the
 // timing and focus handling), the paper grows out of the button that was just clicked, like iOS / macOS, and
-// goes back into it on close. Opened from the keyboard or on its own, it only settles in from 96% (and out to
-// it). Reduced motion: the fade alone.
+// goes back into it on close (a menu item is gone by then: the button that opened the menu). Opened from the
+// keyboard or on its own, it only settles in from 96% (and out to it). Reduced motion: the fade alone.
 const ZoomFromTrigger = ({ onEnter, onExit, ref, ...props }) => {
-  const trigger = useRef(null); // the button it came out of, so it can go back in
+  const trigger = useRef(null); // the buttons it came out of, so it can go back in: { element, opener }
   const motion = useRef(null);
+  // The click that opened it, read when the dialog starts to mount, not when its transition starts: the first
+  // time a dialog opens (a cold page, a big form, development mode) mounting it can take longer than a click
+  // stays fresh, and then it would neither grow out of the button nor go back into it.
+  const [openedBy] = useState(recentTrigger);
+  const firstEnter = useRef(true);
 
   const enter = (node, isAppearing) => {
     onEnter?.(node, isAppearing);
     const paper = paperOf(node);
-    trigger.current = recentTrigger()?.element ?? null;
+    const clicked = recentTrigger() ?? (firstEnter.current ? openedBy : null);
+    firstEnter.current = false;
+    trigger.current = clicked ? { element: clicked.element, opener: clicked.opener } : null;
+    // reopened while still closing: drop the close, which holds the paper small at the button
+    motion.current?.cancel();
+    motion.current = null;
     if (!paper || prefersReducedMotion()) return;
     const box = paper.getBoundingClientRect();
-    const from = trigger.current && box.width > 0 ? towards(trigger.current.getBoundingClientRect(), box) : "scale(0.96)";
-    const timing = trigger.current ? { duration: SPRING.duration, easing: SPRING.easing } : { duration: 200, easing: EASE_OUT };
+    const rect = visibleRect(trigger.current?.element) ?? visibleRect(trigger.current?.opener);
+    const from = rect && box.width > 0 ? towards(rect, box) : "scale(0.96)";
+    const timing = rect ? { duration: SPRING.duration, easing: SPRING.easing } : { duration: 200, easing: EASE_OUT };
     motion.current = paper.animate([{ transform: from }, { transform: "none" }], timing);
   };
 
@@ -39,17 +64,16 @@ const ZoomFromTrigger = ({ onEnter, onExit, ref, ...props }) => {
     const current = getComputedStyle(paper).transform;
     motion.current?.cancel();
     const box = paper.getBoundingClientRect();
-    // the button can be gone by now (a menu item, a row that was deleted): then just settle out in place
-    const button = trigger.current?.isConnected ? trigger.current : null;
-    const to = button && box.width > 0 ? towards(button.getBoundingClientRect(), box) : "scale(0.96)";
+    const rect = visibleRect(trigger.current?.element) ?? visibleRect(trigger.current?.opener);
+    const to = rect && box.width > 0 ? towards(rect, box) : "scale(0.96)";
     motion.current = paper.animate([{ transform: current === "none" ? "none" : current }, { transform: to }], {
       duration: DIALOG_EXIT_MS,
-      easing: button ? EASE_IN_OUT : EASE_OUT,
+      easing: rect ? EXIT_EASING : EASE_OUT,
       fill: "forwards",
     });
   };
 
-  return <Fade ref={ref} {...props} onEnter={enter} onExit={exit} />;
+  return <Fade ref={ref} {...props} easing={FADE_EASING} onEnter={enter} onExit={exit} />;
 };
 
 export default ZoomFromTrigger;

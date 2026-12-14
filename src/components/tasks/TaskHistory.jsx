@@ -22,9 +22,9 @@ const ColumnName = ({ children }) => (
     <Box
         component="span"
         sx={{
-            px: 0.75,
+            px: 1,
             py: 0.25,
-            borderRadius: 1,
+            borderRadius: 999,
             bgcolor: "action.selected",
             fontSize: 12,
             fontWeight: 600,

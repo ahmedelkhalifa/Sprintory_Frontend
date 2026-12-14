@@ -7,7 +7,7 @@ import { can, isProjectReadOnly, projectStatus } from "../../utils/project";
 import { PERMISSIONS, PROJECT_STATUS } from "../../constants/projects";
 
 // The project actions this user may use, by permission and status (PMP-63). Shared by the ⋮ menu in the projects list
-// and the "Project settings" menu on the project page, so both always agree:
+// and the ⋯ menu in the project header, so both always agree:
 // - Edit: EDIT_SETTINGS, while the project is writable;
 // - Complete: ACTIVE -> COMPLETED; Reopen: COMPLETED -> ACTIVE;
 // - Archive: ACTIVE or COMPLETED; Restore: ARCHIVED -> where it came from.

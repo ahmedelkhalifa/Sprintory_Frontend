@@ -8,9 +8,13 @@ import {
   goalAchievedLabel,
   goalAchievedTone,
   isSprintEnded,
+  sprintDayCount,
   sprintEndedText,
+  sprintFacts,
   sprintPath,
   sprintRequest,
+  sprintResult,
+  workByStage,
 } from "../src/utils/sprint.js";
 import { fieldErrorsAs, SPRINT_END_FIELD_TEXTS, validateCancelSprint, validateCompleteSprint } from "../src/utils/validation.js";
 
@@ -18,6 +22,53 @@ const values = (extra = {}) => ({ name: "", goal: "", capacity: "", startDate: "
 
 test("countUnestimated counts tasks without points, and 0 is an estimate", () => {
   assert.equal(countUnestimated([{ estimate: null }, { estimate: 0 }, { estimate: 3 }, { estimate: "" }]), 2);
+});
+
+test("workByStage adds up points per stage, or counts tasks while none has points", () => {
+  const tasks = [
+    { stage: "DONE", estimate: 3 },
+    { stage: "DONE", estimate: 8 },
+    { stage: "IN_PROGRESS", estimate: 5 },
+    { stage: "TODO", estimate: null },
+  ];
+  assert.deepEqual(workByStage(tasks), { TODO: 0, IN_PROGRESS: 5, DONE: 11, total: 16, byPoints: true });
+  assert.deepEqual(
+    workByStage(tasks.map((task) => ({ ...task, estimate: null }))),
+    { TODO: 1, IN_PROGRESS: 1, DONE: 2, total: 4, byPoints: false },
+  );
+  assert.equal(workByStage([]).total, 0);
+});
+
+test("sprintResult: done against carried over, null when an imported sprint doesn't have both", () => {
+  assert.deepEqual(sprintResult({ completedPoints: 18, unfinishedPoints: 8 }), { DONE: 18, IN_PROGRESS: 0, TODO: 8, total: 26 });
+  assert.equal(sprintResult({ completedPoints: 18, unfinishedPoints: null }), null);
+  assert.equal(sprintResult({}), null);
+});
+
+test("sprintFacts: only the numbers that say something", () => {
+  const sprint = { committedPoints: 35, selectedPoints: 38, capacity: null, unestimatedTaskIds: [] };
+  assert.deepEqual(sprintFacts(sprint), ["35 pts committed at the start", "+3 pts since"]);
+  assert.deepEqual(sprintFacts({ ...sprint, selectedPoints: 35, capacity: 40 }), ["35 pts committed at the start", "Capacity 40 pts"]);
+  assert.deepEqual(sprintFacts({ ...sprint, selectedPoints: 30 }).at(-1), "−5 pts since");
+
+  const [over, unestimated] = sprintFacts({ ...sprint, committedPoints: null, capacity: 36, unestimatedTaskIds: [4, 9] });
+  assert.deepEqual([over.text, over.warn], ["2 pts over capacity", true]);
+  assert.deepEqual([unestimated.text, unestimated.warn], ["2 not estimated", true]);
+
+  // nothing in it has points
+  assert.equal(sprintFacts({ committedPoints: 0, selectedPoints: 0, unestimatedTaskIds: [4] }).length, 1);
+  assert.deepEqual(sprintFacts({}), []);
+});
+
+test("sprintDayCount words the day, the last one and a sprint past its end", () => {
+  const days = (current, overdue = 0) => ({ total: 14, current, overdue });
+  assert.deepEqual(sprintDayCount(days(3)), { strong: "Day 4", rest: "of 14 · 11 left", late: false });
+  assert.equal(sprintDayCount(days(13)).rest, "of 14 · last day");
+  assert.equal(sprintDayCount(days(-1)).strong, "Not started yet");
+  assert.deepEqual(sprintDayCount(days(14, 1)), { strong: "1 day", rest: "past the end date", late: true });
+  // the backend's day can be ahead of the browser's
+  assert.deepEqual(sprintDayCount(days(13), true), { strong: "Past end date", rest: "", late: true });
+  assert.equal(sprintDayCount(null), null);
 });
 
 test("sprintRequest on create sends nulls so the backend names and dates the sprint", () => {

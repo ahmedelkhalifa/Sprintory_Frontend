@@ -21,7 +21,11 @@ const ColumnMenu = ({ column, rules, onEdit, onMoveLeft, onMoveRight, onEditWip,
   return (
     <>
       <Tooltip title="Column actions">
-        <IconButton size="small" aria-label={`Actions for ${column.name}`} onClick={(event) => setAnchor(event.currentTarget)}>
+        <IconButton size="small" aria-label={`Actions for ${column.name}`}
+          aria-haspopup="menu"
+          aria-expanded={Boolean(anchor)}
+          sx={{ width: 28, height: 28, p: 0 }}
+          onClick={(event) => setAnchor(event.currentTarget)}>
           <MoreHorizIcon fontSize="small" />
         </IconButton>
       </Tooltip>

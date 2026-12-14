@@ -1,55 +1,43 @@
-import { useState } from "react";
 import { Link as RouterLink } from "react-router-dom";
-import { Box, Button, Paper, Typography } from "@mui/material";
+import { Box, Button, Typography } from "@mui/material";
+import ToolbarList from "../general/ToolbarList";
 import WorkloadLevelIcon from "./WorkloadLevelIcon";
-import { WORKLOAD_WARNINGS_SHOWN, namedWarnings } from "../../utils/workload";
+import { namedWarnings } from "../../utils/workload";
 
-// The overallocation warnings of the period shown (PMP-53 §2): the backend merges a person's days over 100% into one
-// warning with its highest total, so nothing is worked out here. With `rebalancePath(userId)` (only for `canManage`)
-// each one links to that person's allocations; `linkState` lets that page lead back here. Nothing when there are none.
-const WorkloadWarnings = ({ data, rebalancePath, linkState }) => {
-  const [showAll, setShowAll] = useState(false);
+// The overallocation warnings of the period shown (PMP-53 §2) behind a "2 over 100%" button on the toolbar, like the
+// Timeline's conflicts: the backend merges a person's days over 100% into one warning with its highest total, so
+// nothing is worked out here. With `rebalancePath(userId)` (only for `canManage`) each one links to that person's
+// allocations; `linkState` lets that page lead back here. No warnings, no button.
+const WorkloadWarnings = ({ data, rebalancePath, linkState, height }) => {
   const warnings = namedWarnings(data);
   if (warnings.length === 0) return null;
-  const shown = showAll ? warnings : warnings.slice(0, WORKLOAD_WARNINGS_SHOWN);
-  const count = warnings.length;
 
   return (
-    <Paper elevation={0} component="section" aria-labelledby="workload-warnings" sx={{ border: 1, borderColor: "divider", borderRadius: 2 }}>
-      <Box sx={{ display: "flex", alignItems: "center", gap: 1, px: { xs: 1.5, sm: 2.5 }, py: 1.5, borderBottom: 1, borderColor: "divider" }}>
-        <Box sx={{ display: "flex", color: "error.main" }}>
+    <ToolbarList
+      icon={
+        <Box component="span" sx={{ display: "flex", color: "error.main" }}>
           <WorkloadLevelIcon level="OVERALLOCATED" size={18} />
         </Box>
-        <Typography id="workload-warnings" variant="subtitle2" component="h2">
-          {count === 1 ? "1 overallocation" : `${count} overallocations`} in this period
-        </Typography>
-      </Box>
-      <Box component="ul" sx={{ m: 0, p: 0 }}>
-        {shown.map((warning) => (
+      }
+      label={`${warnings.length} over 100%`}
+      hint="Planned for more than full time in the dates shown."
+      height={height}
+    >
+      {() =>
+        warnings.map((warning) => (
           <Box
             component="li"
             key={`${warning.userId}-${warning.from}`}
-            sx={{
-              listStyle: "none",
-              display: "flex",
-              alignItems: "center",
-              gap: 1.5,
-              px: { xs: 1.5, sm: 2.5 },
-              py: 1,
-              borderTop: 1,
-              borderColor: "divider",
-              "&:first-of-type": { borderTop: 0 },
-            }}
+            sx={{ display: "flex", alignItems: "center", gap: 1.5, px: 2, py: 1 }}
           >
-            <Typography variant="body2" sx={{ flex: 1, minWidth: 0 }}>
-              <Box component="span" sx={{ fontWeight: 600 }}>
+            <Box sx={{ flex: 1, minWidth: 0 }}>
+              <Typography variant="body2" sx={{ fontWeight: 600, overflowWrap: "anywhere" }}>
                 {warning.name}
-              </Box>
-              <Box component="span" sx={{ color: "text.secondary" }}>
-                {" · "}
+              </Typography>
+              <Typography variant="caption" component="p" sx={{ color: "text.secondary" }}>
                 {warning.text}
-              </Box>
-            </Typography>
+              </Typography>
+            </Box>
             {rebalancePath && (
               <Button
                 size="small"
@@ -62,16 +50,9 @@ const WorkloadWarnings = ({ data, rebalancePath, linkState }) => {
               </Button>
             )}
           </Box>
-        ))}
-      </Box>
-      {count > WORKLOAD_WARNINGS_SHOWN && (
-        <Box sx={{ px: { xs: 1, sm: 2 }, py: 1, borderTop: 1, borderColor: "divider" }}>
-          <Button size="small" color="inherit" onClick={() => setShowAll((all) => !all)}>
-            {showAll ? "Show fewer" : `Show all ${count}`}
-          </Button>
-        </Box>
-      )}
-    </Paper>
+        ))
+      }
+    </ToolbarList>
   );
 };
 

@@ -6,11 +6,28 @@ import { can, projectTabPath } from "../../utils/project";
 import NoWorkAccess from "../tasks/NoWorkAccess";
 import { reportsFor } from "./reportList";
 
+// the grid follows its own width, so an open sidebar counts too: one, two, then three cards to a row
+const TWO = "@container (min-width: 560px)";
+const THREE = "@container (min-width: 960px)";
+
+// six tracks, so every row is filled whatever the number of reports (a Viewer has five, Kanban three or two):
+// a card takes two of them (three to a row), and the last ones share what would be a half-empty row
+const cardSpan = (index, count) => {
+    const last = index === count - 1;
+    const over = count % 3;
+    const shared = over > 0 && index >= count - over;
+    return {
+        gridColumn: "span 6",
+        [TWO]: { gridColumn: last && count % 2 === 1 ? "span 6" : "span 3" },
+        [THREE]: { gridColumn: shared ? `span ${6 / over}` : "span 2" },
+    };
+};
+
 // one report: its schematic picture on top, then the name and what it's for; the whole card opens the report
-const ReportCard = ({ report, to }) => {
+const ReportCard = ({ report, to, sx }) => {
     const { title, description, Illustration } = report;
     return (
-        <Card variant="outlined" sx={{ minWidth: 0, ...pressableCard(".MuiCardActionArea-root") }}>
+        <Card variant="outlined" sx={{ minWidth: 0, ...pressableCard(".MuiCardActionArea-root"), ...sx }}>
             <CardActionArea
                 component={RouterLink}
                 to={to}
@@ -26,7 +43,7 @@ const ReportCard = ({ report, to }) => {
                     <Typography variant="h6" component="h2">
                         {title}
                     </Typography>
-                    <Typography variant="body2" color="text.secondary" sx={{ mt: 0.75 }}>
+                    <Typography variant="body2" sx={{ mt: 0.75, color: "text.secondary" }}>
                         {description}
                     </Typography>
                 </CardContent>
@@ -35,7 +52,7 @@ const ReportCard = ({ report, to }) => {
     );
 };
 
-// .../reports: a card per report, two to a row; .../reports/:view: that report in full. Scrum gets all six reports;
+// .../reports: a card per report, three to a row when there's room; .../reports/:view: that report in full. Scrum gets all six reports;
 // Kanban hides Sprint, Burndown and Velocity (`scrumOnly`), and Viewers don't see Workload history (`canView`).
 const ReportsTab = ({ workspace, project, view }) => {
     const base = projectTabPath(workspace, project, "reports");
@@ -46,28 +63,30 @@ const ReportsTab = ({ workspace, project, view }) => {
     if (!can(project, PERMISSIONS.VIEW_WORK)) return <NoWorkAccess />;
 
     if (report) {
-        const { title, View } = report;
+        const { title, View, ownTitle } = report;
+        const view = <View key={project.id} projectId={project.id} workspace={workspace} project={project} title={title} />;
+        // a report with `ownTitle` puts the title in its own header (Progress: on one line with its filters)
+        if (ownTitle) return view;
         return (
             <Stack spacing={2}>
-                <Typography variant="h6" component="h2">{title}</Typography>
-                <View key={project.id} projectId={project.id} workspace={workspace} project={project} />
+                <Typography variant="h5" component="h2">{title}</Typography>
+                {view}
             </Stack>
         );
     }
 
     return (
-        <Box
-            sx={{
-                display: "grid",
-                gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "repeat(2, minmax(0, 1fr))" },
-                gap: 3,
-                maxWidth: 1100,
-                ...reveal(),
-            }}
-        >
-            {reports.map((item) => (
-                <ReportCard key={item.id} report={item} to={`${base}/${item.id}`} />
-            ))}
+        <Box sx={{ containerType: "inline-size", ...reveal() }}>
+            <Box sx={{ display: "grid", gridTemplateColumns: "repeat(6, minmax(0, 1fr))", gap: 3 }}>
+                {reports.map((item, index) => (
+                    <ReportCard
+                        key={item.id}
+                        report={item}
+                        to={`${base}/${item.id}`}
+                        sx={cardSpan(index, reports.length)}
+                    />
+                ))}
+            </Box>
         </Box>
     );
 };

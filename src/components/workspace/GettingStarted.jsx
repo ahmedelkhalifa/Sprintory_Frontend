@@ -47,7 +47,7 @@ const GettingStarted = ({ workspaceId, steps, actions, sx }) => {
       title="Set up your workspace"
       toolbar={
         <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
-          <Typography variant="body2" color="text.secondary">
+          <Typography variant="body2" sx={{ color: "text.secondary" }}>
             {doneCount} of {steps.length} done
           </Typography>
           <Button size="small" variant="text" color="inherit" onClick={hide}>
@@ -86,7 +86,7 @@ const GettingStarted = ({ workspaceId, steps, actions, sx }) => {
                 <Typography sx={{ fontWeight: 600, color: step.done ? "text.secondary" : "text.primary" }}>
                   {step.label}
                 </Typography>
-                <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25 }}>
+                <Typography variant="body2" sx={{ mt: 0.25, color: "text.secondary" }}>
                   {DESCRIPTIONS[step.id]}
                 </Typography>
                 {!step.done && action && (

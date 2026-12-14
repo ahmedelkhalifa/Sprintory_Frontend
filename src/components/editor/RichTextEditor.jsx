@@ -1,4 +1,4 @@
-import { useEffect, useImperativeHandle, useRef, useState } from "react";
+import { Fragment, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { useLatched } from "../../hooks/useLatched";
 import { EditorContent, useEditor, useEditorState } from "@tiptap/react";
 import { alpha } from "@mui/material/styles";
@@ -10,9 +10,9 @@ import {
   DialogContent,
   DialogTitle,
   IconButton,
-  Paper,
   TextField,
   Tooltip,
+  Typography,
 } from "@mui/material";
 import FormatBoldIcon from "@mui/icons-material/FormatBold";
 import FormatItalicIcon from "@mui/icons-material/FormatItalic";
@@ -26,17 +26,42 @@ import LinkIcon from "@mui/icons-material/Link";
 import { richTextExtensions } from "./richTextExtensions";
 import { richTextSx } from "./richTextSx";
 import { safeHref, toDoc } from "../../utils/richText";
+import { IS_MAC } from "../../utils/platform";
+import { hoverTransition, pressable } from "../../theme/motion";
+import Key from "../general/Key";
 
-const TOOLS = [
-  { mark: "bold", label: "Bold", Icon: FormatBoldIcon, run: (chain) => chain.toggleBold() },
-  { mark: "italic", label: "Italic", Icon: FormatItalicIcon, run: (chain) => chain.toggleItalic() },
-  { mark: "underline", label: "Underline", Icon: FormatUnderlinedIcon, run: (chain) => chain.toggleUnderline() },
-  { mark: "strike", label: "Strikethrough", Icon: StrikethroughSIcon, run: (chain) => chain.toggleStrike() },
-  { mark: "code", label: "Inline code", Icon: CodeIcon, run: (chain) => chain.toggleCode() },
-  { mark: "bulletList", label: "Bulleted list", Icon: FormatListBulletedIcon, run: (chain) => chain.toggleBulletList() },
-  { mark: "orderedList", label: "Numbered list", Icon: FormatListNumberedIcon, run: (chain) => chain.toggleOrderedList() },
-  { mark: "blockquote", label: "Quote", Icon: FormatQuoteIcon, run: (chain) => chain.toggleBlockquote() },
+// the toolbar in three groups: text, inline, blocks. "link" has no `run`: it opens the link window.
+const TOOL_GROUPS = [
+  [
+    { mark: "bold", label: "Bold", Icon: FormatBoldIcon, run: (chain) => chain.toggleBold() },
+    { mark: "italic", label: "Italic", Icon: FormatItalicIcon, run: (chain) => chain.toggleItalic() },
+    { mark: "underline", label: "Underline", Icon: FormatUnderlinedIcon, run: (chain) => chain.toggleUnderline() },
+    { mark: "strike", label: "Strikethrough", Icon: StrikethroughSIcon, run: (chain) => chain.toggleStrike() },
+  ],
+  [
+    { mark: "code", label: "Inline code", Icon: CodeIcon, run: (chain) => chain.toggleCode() },
+    { mark: "link", label: "Link", Icon: LinkIcon },
+  ],
+  [
+    { mark: "bulletList", label: "Bulleted list", Icon: FormatListBulletedIcon, run: (chain) => chain.toggleBulletList() },
+    { mark: "orderedList", label: "Numbered list", Icon: FormatListNumberedIcon, run: (chain) => chain.toggleOrderedList() },
+    { mark: "blockquote", label: "Quote", Icon: FormatQuoteIcon, run: (chain) => chain.toggleBlockquote() },
+  ],
 ];
+const MARKS = TOOL_GROUPS.flat().map((tool) => tool.mark);
+
+// a quiet 28px tool: gray until hovered, ink on a light tint while its format is on (not blue: blue is for actions)
+const TOOL_SX = {
+  width: 28,
+  height: 28,
+  borderRadius: "6px",
+  color: "text.secondary",
+  ...pressable(0.92, hoverTransition("background-color", "color")),
+  "&:hover": { bgcolor: "action.hover", color: "text.primary" },
+  "&[aria-pressed='true']": { bgcolor: "action.selected", color: "text.primary" },
+  "& .MuiSvgIcon-root": { fontSize: 18 },
+};
+
 
 // "Insert link": http, https and mailto only (the backend refuses the rest); an empty address removes the link
 const LinkDialog = ({ open = true, initial, onApply, onClose }) => {
@@ -96,12 +121,16 @@ const LinkDialog = ({ open = true, initial, onApply, onClose }) => {
  * `value` is only the starting content (a JSON string, a document, an old plain text or nothing); every change
  * calls `onChange(doc)` with the document (richTextValue(doc) turns it into what a form sends). `ref` gives
  * { clear(), focus() }, e.g. to empty a comment box after posting. `error` outlines it in red.
+ * The writing comes first and the tools sit under it, like a composer; with `onSubmit`, a "Ctrl ↵ to save" hint
+ * (`submitHint`: "to send" in the chat, null in a narrow box that says it elsewhere) shows at the bottom right while
+ * the box has the focus.
  */
 const RichTextEditor = ({
   ref,
   value,
   onChange,
   onSubmit,
+  submitHint = "to save",
   projectId,
   placeholder = "",
   disabled = false,
@@ -159,7 +188,7 @@ const RichTextEditor = ({
   const active = useEditorState({
     editor,
     selector: ({ editor: current }) =>
-      Object.fromEntries([...TOOLS.map((tool) => tool.mark), "link"].map((mark) => [mark, current?.isActive(mark) ?? false])),
+      Object.fromEntries(MARKS.map((mark) => [mark, current?.isActive(mark) ?? false])),
   });
 
   const applyLink = (href) => {
@@ -169,56 +198,39 @@ const RichTextEditor = ({
   };
 
   return (
-    <Paper
-      variant="outlined"
-      sx={{
-        borderRadius: 2,
-        overflow: "hidden",
-        borderColor: error ? "error.main" : undefined,
-        opacity: disabled ? 0.7 : 1,
-        "&:focus-within": { borderColor: error ? "error.main" : "primary.main" },
+    <Box
+      sx={(theme) => {
+        const ring = error ? theme.palette.error.main : theme.palette.primary.main;
+        return {
+          // a field like the others: paper, hairline, darker on hover; focus adds a soft ring around the blue border
+          borderRadius: "6px",
+          border: 1,
+          borderColor: error ? "error.main" : "divider",
+          bgcolor: "background.paper",
+          overflow: "hidden",
+          opacity: disabled ? 0.7 : 1,
+          transition: hoverTransition("border-color", "box-shadow"),
+          ...(!disabled && { "&:hover:not(:focus-within)": { borderColor: error ? "error.main" : "text.disabled" } }),
+          "&:focus-within": { borderColor: ring, boxShadow: `0 0 0 3px ${alpha(ring, 0.16)}` },
+          "&:focus-within .rte-hint": { opacity: 1 },
+        };
       }}
     >
       <Box
-        role="toolbar"
-        aria-label="Formatting"
-        sx={{ display: "flex", flexWrap: "wrap", px: 0.5, py: 0.25, borderBottom: 1, borderColor: "divider", bgcolor: "action.hover" }}
-      >
-        {TOOLS.map(({ mark, label, Icon, run }) => (
-          <Tooltip key={mark} title={label}>
-            <span>
-              <IconButton
-                size="small"
-                aria-label={label}
-                aria-pressed={Boolean(active?.[mark])}
-                color={active?.[mark] ? "primary" : "default"}
-                disabled={disabled || !editor}
-                onClick={() => run(editor.chain().focus()).run()}
-              >
-                <Icon fontSize="small" />
-              </IconButton>
-            </span>
-          </Tooltip>
-        ))}
-        <Tooltip title="Link">
-          <span>
-            <IconButton
-              size="small"
-              aria-label="Link"
-              aria-pressed={Boolean(active?.link)}
-              color={active?.link ? "primary" : "default"}
-              disabled={disabled || !editor}
-              onClick={() => setLink(editor.getAttributes("link").href ?? "")}
-            >
-              <LinkIcon fontSize="small" />
-            </IconButton>
-          </span>
-        </Tooltip>
-      </Box>
-      <Box
         sx={(theme) => ({
           ...richTextSx(theme),
-          "& .tiptap": { minHeight, maxHeight: 360, overflowY: "auto", px: 1.5, py: 1, outline: "none" },
+          "& .tiptap": {
+            minHeight,
+            maxHeight: 360,
+            overflowY: "auto",
+            px: 1.75,
+            pt: 1.5,
+            pb: 0.75,
+            outline: "none",
+            caretColor: theme.palette.primary.main,
+            scrollbarWidth: "thin",
+            scrollbarColor: `${theme.palette.divider} transparent`,
+          },
           // the Placeholder extension marks the empty first paragraph
           "& .tiptap p.is-editor-empty:first-of-type::before": {
             content: "attr(data-placeholder)",
@@ -232,8 +244,58 @@ const RichTextEditor = ({
       >
         <EditorContent editor={editor} />
       </Box>
+
+      {/* the tools under the writing, in three groups, and the shortcut on the right */}
+      <Box sx={{ display: "flex", alignItems: "center", gap: 1, px: 0.75, pb: 0.75, pt: 0.25 }}>
+        <Box role="toolbar" aria-label="Formatting" sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", rowGap: 0.25 }}>
+          {TOOL_GROUPS.map((group, g) => (
+            <Fragment key={g}>
+              {g > 0 && <Box aria-hidden sx={{ width: "1px", height: 16, mx: 0.75, bgcolor: "divider" }} />}
+              {group.map(({ mark, label, Icon, run }) => (
+                <Tooltip key={mark} title={label}>
+                  <span>
+                    <IconButton
+                      aria-label={label}
+                      aria-pressed={Boolean(active?.[mark])}
+                      disabled={disabled || !editor}
+                      onClick={() =>
+                        run ? run(editor.chain().focus()).run() : setLink(editor.getAttributes("link").href ?? "")
+                      }
+                      sx={TOOL_SX}
+                    >
+                      <Icon />
+                    </IconButton>
+                  </span>
+                </Tooltip>
+              ))}
+            </Fragment>
+          ))}
+        </Box>
+        {onSubmit && submitHint && !disabled && (
+          <Typography
+            className="rte-hint"
+            variant="caption"
+            color="text.secondary"
+            aria-hidden
+            sx={{
+              ml: "auto",
+              display: { xs: "none", sm: "inline-flex" },
+              alignItems: "center",
+              gap: 0.5,
+              whiteSpace: "nowrap",
+              opacity: 0,
+              transition: hoverTransition("opacity"),
+            }}
+          >
+            <Key>{IS_MAC ? "⌘" : "Ctrl"}</Key>
+            <Key>↵</Key>
+            {submitHint}
+          </Typography>
+        )}
+      </Box>
+
       {shownLink !== null && <LinkDialog open={link !== null} initial={shownLink} onApply={applyLink} onClose={() => setLink(null)} />}
-    </Paper>
+    </Box>
   );
 };
 

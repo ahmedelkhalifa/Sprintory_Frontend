@@ -2,10 +2,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   actionCreatedText,
+  actionFill,
   actionTitle,
   addAction,
   applyVote,
   canToggleVote,
+  cardActions,
   columnItems,
   EMPTY_RETRO_ACTION,
   removeItem,
@@ -183,4 +185,19 @@ test("retroActionRequest sends the card and the sprint only when there is one", 
     itemId: 512,
     sprintId: 44,
   });
+});
+
+test("cardActions finds the actions made from a card", () => {
+  const actions = [{ id: 1, itemId: 4 }, { id: 2, itemId: null }, { id: 3, itemId: 4 }];
+  assert.deepEqual(cardActions(actions, 4).map((action) => action.id), [1, 3]);
+  // an action without its card (deleted, or made from the list) belongs to none
+  assert.deepEqual(cardActions(actions, 5), []);
+  assert.deepEqual(cardActions(undefined, 4), []);
+});
+
+test("actionFill fills the status circle by category", () => {
+  assert.equal(actionFill("TODO"), 0);
+  assert.equal(actionFill("IN_PROGRESS"), 0.5);
+  assert.equal(actionFill("DONE"), 1);
+  assert.equal(actionFill(undefined), 0);
 });

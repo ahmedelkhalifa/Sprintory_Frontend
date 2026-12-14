@@ -1,7 +1,6 @@
-import { useState } from "react";
+import { useImperativeHandle, useState } from "react";
 import {
   Box,
-  Button,
   IconButton,
   Link,
   Table,
@@ -16,8 +15,10 @@ import {
 import AddRoundedIcon from "@mui/icons-material/AddRounded";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import DeleteOutlineRoundedIcon from "@mui/icons-material/DeleteOutlineRounded";
-import SectionCard from "../general/SectionCard";
-import ToneChip from "../general/ToneChip";
+import OverviewSection, { CardAction } from "../projects/overview/OverviewSection";
+import { CARD_PX } from "../projects/overview/cardLayout";
+import QuietChip from "../general/QuietChip";
+import OverviewEmpty from "../projects/overview/OverviewEmpty";
 import ConfirmDialog from "../general/ConfirmDialog";
 import ShowAllRow from "../general/ShowAllRow";
 import StakeholderDialog from "./StakeholderDialog";
@@ -25,10 +26,11 @@ import LinkedUserLink from "./LinkedUserLink";
 import { deleteStakeholder } from "../../api/charterApi";
 import { useSubmit } from "../../hooks/useSubmit";
 import { useLatched } from "../../hooks/useLatched";
-import { CHARTER_ERROR_MESSAGES, STAKEHOLDER_LEVEL_LABEL, STAKEHOLDER_LEVEL_TONE } from "../../constants/charter";
+import { CHARTER_ERROR_MESSAGES, STAKEHOLDER_LEVEL_LABEL } from "../../constants/charter";
 import { safeHref } from "../../utils/richText";
 
-const headCellSx = { color: "text.secondary", fontWeight: 500, borderColor: "divider", whiteSpace: "nowrap" };
+// 16px above the column names, so they sit apart from the tab bar's line above them
+const headCellSx = { color: "text.secondary", fontWeight: 500, borderColor: "divider", whiteSpace: "nowrap", pt: 2, pb: 1 };
 
 // the table starts with this many rows; "Show all" opens the rest
 const SHOWN_AT_FIRST = 10;
@@ -36,8 +38,8 @@ const SHOWN_AT_FIRST = 10;
 const wide = { display: { xs: "none", md: "table-cell" } };
 const medium = { display: { xs: "none", sm: "table-cell" } };
 
-const Level = ({ value }) =>
-  value ? <ToneChip label={STAKEHOLDER_LEVEL_LABEL[value] ?? value} tone={STAKEHOLDER_LEVEL_TONE[value]} tag /> : <Muted>—</Muted>;
+// a level is a plain value, not a state: a neutral quiet chip (no red "High"), the word says it
+const Level = ({ value }) => (value ? <QuietChip>{STAKEHOLDER_LEVEL_LABEL[value] ?? value}</QuietChip> : <Muted>—</Muted>);
 
 const Muted = ({ children }) => (
   <Typography component="span" variant="body2" color="text.secondary">
@@ -45,24 +47,43 @@ const Muted = ({ children }) => (
   </Typography>
 );
 
+// a long address wraps after its "@" (name@ / domain.com), and breaks inside a part only when that part alone
+// is wider than the column
+const EmailText = ({ value }) => {
+  const at = value.lastIndexOf("@");
+  if (at < 1) return value;
+  return (
+    <>
+      {value.slice(0, at + 1)}
+      <wbr />
+      {value.slice(at + 1)}
+    </>
+  );
+};
+
 // a mailto link only for an address that is one (the backend checked it; this keeps odd values as text)
 const Email = ({ value }) => {
   if (!value) return <Muted>—</Muted>;
   const href = safeHref(`mailto:${value}`);
   return href ? (
-    <Link href={href} underline="hover" sx={{ wordBreak: "break-all" }}>
-      {value}
+    <Link href={href} underline="hover" sx={{ overflowWrap: "break-word" }}>
+      <EmailText value={value} />
     </Link>
   ) : (
-    <Typography variant="body2">{value}</Typography>
+    <Typography variant="body2" sx={{ overflowWrap: "break-word" }}>
+      <EmailText value={value} />
+    </Typography>
   );
 };
 
 // The stakeholder register: name (linked to the workspace user's profile when there is one), organization,
 // role, interest, influence and contact email. Contact details stay in this tab, which only project members can
 // open (the backend's 404 for everyone else); nothing here goes into a shared store. `editable` shows the actions.
-const CharterStakeholders = ({ project, workspace, stakeholders, editable, onChanged, onNotice }) => {
+// `titled` false: under a tab that already names it (CharterRecords), so no header at all: the tab bar holds
+// "Add stakeholder" and opens the window through `ref.current.add()`.
+const CharterStakeholders = ({ ref, project, workspace, stakeholders, editable, onChanged, onNotice, titled = true }) => {
   const [dialog, setDialog] = useState(null); // { type: "add" | "edit" | "delete", stakeholder? }
+  useImperativeHandle(ref, () => ({ add: () => setDialog({ type: "add" }) }), []);
   const shown = useLatched(dialog);
   const remove = useSubmit(CHARTER_ERROR_MESSAGES);
   const [expanded, setExpanded] = useState(false);
@@ -87,39 +108,41 @@ const CharterStakeholders = ({ project, workspace, stakeholders, editable, onCha
   };
 
   return (
-    <SectionCard
-      title="Stakeholders"
-      count={stakeholders.length}
-      toolbar={
+    <OverviewSection
+      title={titled ? "Stakeholders" : undefined}
+      count={titled ? stakeholders.length : undefined}
+      action={
+        titled &&
         editable && (
-          <Button variant="contained" startIcon={<AddRoundedIcon />} onClick={() => setDialog({ type: "add" })}>
+          <CardAction startIcon={<AddRoundedIcon />} onClick={() => setDialog({ type: "add" })}>
             Add stakeholder
-          </Button>
+          </CardAction>
         )
       }
     >
       {stakeholders.length === 0 ? (
-        <Box sx={{ p: { xs: 3, sm: 4 }, textAlign: "center" }}>
-          <Typography color="text.secondary">No stakeholders recorded yet.</Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-            {editable
+        <OverviewEmpty
+          pt={titled ? 1 : 2.5}
+          title="No stakeholders recorded yet."
+          hint={
+            editable
               ? "Add the sponsor, clients and anyone else with a stake in the project. They don't need an account."
-              : "The Project Manager records who has a stake in the project here."}
-          </Typography>
-        </Box>
+              : "The Project Manager records who has a stake in the project here."
+          }
+        />
       ) : (
-        <TableContainer>
+        <TableContainer sx={{ mt: titled ? 1 : 0 }}>
           <Table size="small" aria-label="Stakeholder register">
             <TableHead>
               <TableRow>
-                <TableCell sx={{ ...headCellSx, pl: { xs: 2, sm: 3 } }}>Name</TableCell>
+                <TableCell sx={{ ...headCellSx, pl: CARD_PX }}>Name</TableCell>
                 <TableCell sx={{ ...headCellSx, ...wide }}>Organization</TableCell>
                 <TableCell sx={{ ...headCellSx, ...medium }}>Role</TableCell>
                 <TableCell sx={{ ...headCellSx, ...medium }}>Interest</TableCell>
                 <TableCell sx={{ ...headCellSx, ...medium }}>Influence</TableCell>
                 <TableCell sx={{ ...headCellSx, ...wide }}>Contact</TableCell>
                 {editable && (
-                  <TableCell sx={{ ...headCellSx, pr: { xs: 2, sm: 3 }, position: "relative" }} align="right">
+                  <TableCell sx={{ ...headCellSx, pr: CARD_PX, position: "relative" }} align="right">
                     {/* named for screen readers only */}
                     <Box
                       component="span"
@@ -133,12 +156,12 @@ const CharterStakeholders = ({ project, workspace, stakeholders, editable, onCha
             </TableHead>
             <TableBody>
               {visible.map((stakeholder) => (
+                // no hover fill: a row doesn't open anything (its actions are the buttons on the right)
                 <TableRow
                   key={stakeholder.id}
-                  hover
                   sx={{ "& td": { borderColor: "divider", py: 1.25 }, "&:last-child td": { border: 0 }, verticalAlign: "top" }}
                 >
-                  <TableCell sx={{ pl: { xs: 2, sm: 3 }, minWidth: 160 }}>
+                  <TableCell sx={{ pl: CARD_PX, minWidth: 160 }}>
                     <Typography variant="body2" component="div" sx={{ fontWeight: 600, wordBreak: "break-word" }}>
                       {stakeholder.linkedUserId != null ? (
                         <LinkedUserLink workspace={workspace} userId={stakeholder.linkedUserId} userName={stakeholder.linkedUserName}>
@@ -172,12 +195,8 @@ const CharterStakeholders = ({ project, workspace, stakeholders, editable, onCha
                       )}
                       {(stakeholder.interest || stakeholder.influence) && (
                         <Box sx={{ display: { xs: "flex", sm: "none" }, gap: 0.75, mt: 0.75, flexWrap: "wrap" }}>
-                          {stakeholder.interest && (
-                            <ToneChip label={`Interest: ${STAKEHOLDER_LEVEL_LABEL[stakeholder.interest]}`} tone={STAKEHOLDER_LEVEL_TONE[stakeholder.interest]} />
-                          )}
-                          {stakeholder.influence && (
-                            <ToneChip label={`Influence: ${STAKEHOLDER_LEVEL_LABEL[stakeholder.influence]}`} tone={STAKEHOLDER_LEVEL_TONE[stakeholder.influence]} />
-                          )}
+                          {stakeholder.interest && <QuietChip>Interest: {STAKEHOLDER_LEVEL_LABEL[stakeholder.interest]}</QuietChip>}
+                          {stakeholder.influence && <QuietChip>Influence: {STAKEHOLDER_LEVEL_LABEL[stakeholder.influence]}</QuietChip>}
                         </Box>
                       )}
                     </Box>
@@ -198,7 +217,7 @@ const CharterStakeholders = ({ project, workspace, stakeholders, editable, onCha
                     <Email value={stakeholder.contactEmail} />
                   </TableCell>
                   {editable && (
-                    <TableCell align="right" sx={{ pr: { xs: 1, sm: 2 }, whiteSpace: "nowrap" }}>
+                    <TableCell align="right" sx={{ pr: { xs: 1.5, sm: 2.5 }, whiteSpace: "nowrap" }}>
                       <Tooltip title="Edit">
                         <IconButton size="small" aria-label={`Edit ${stakeholder.name}`} onClick={() => setDialog({ type: "edit", stakeholder })}>
                           <EditOutlinedIcon fontSize="small" />
@@ -223,7 +242,7 @@ const CharterStakeholders = ({ project, workspace, stakeholders, editable, onCha
       )}
       {/* outside the table's container, so it doesn't scroll sideways with a wide table */}
       {stakeholders.length > SHOWN_AT_FIRST && (
-        <ShowAllRow expanded={expanded} total={stakeholders.length} noun="stakeholders" onToggle={() => setExpanded((open) => !open)} />
+        <ShowAllRow px={CARD_PX} expanded={expanded} total={stakeholders.length} noun="stakeholders" onToggle={() => setExpanded((open) => !open)} />
       )}
 
       {/* rendered from `shown` (kept a moment after closing, so the window can play its close) */}
@@ -254,7 +273,7 @@ const CharterStakeholders = ({ project, workspace, stakeholders, editable, onCha
           onClose={close}
         />
       )}
-    </SectionCard>
+    </OverviewSection>
   );
 };
 

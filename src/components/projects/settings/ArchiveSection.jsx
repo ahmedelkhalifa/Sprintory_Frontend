@@ -25,7 +25,7 @@ const STATUS_ROWS = {
 const buttonColor = (action) => (action === "archive" || action === "complete" ? "warning" : "inherit");
 
 // Settings → Complete or archive. `actions` from statusActionsFor; each opens the same confirmation dialog as the
-// "Project settings" menu, through `onAction(type)`.
+// project header's ⋯ menu, through `onAction(type)`.
 const ArchiveSection = ({ actions, onAction }) => (
   <SectionCard title="Complete or archive">
     {actions.map(({ action, label, Icon }, index) => (

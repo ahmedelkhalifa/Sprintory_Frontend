@@ -8,6 +8,7 @@ import { errorMessage } from "../../utils/apiError";
 import { memberSearchTerm } from "../../utils/charter";
 import { memberLabel } from "../../utils/people";
 import { ROLE_LABEL, workspacePath } from "../../utils/workspace";
+import { hoverTransition, pressable } from "../../theme/motion";
 
 // The name of a stakeholder linked to a workspace user, as a link to that user's profile. The app has no
 // profile page yet, so the profile is a card loaded from the workspace's member list (name, email, workspace
@@ -41,7 +42,14 @@ const LinkedUserLink = ({ workspace, userId, userName, children }) => {
         underline="hover"
         aria-haspopup="dialog"
         title={`Linked to ${userName}`}
-        sx={{ fontWeight: 600, textAlign: "left", font: "inherit", color: "navActive.text", verticalAlign: "baseline" }}
+        sx={{
+          fontWeight: 600,
+          textAlign: "left",
+          font: "inherit",
+          color: "navActive.text",
+          verticalAlign: "baseline",
+          ...pressable(0.96, hoverTransition("color")),
+        }}
       >
         {children}
       </Link>

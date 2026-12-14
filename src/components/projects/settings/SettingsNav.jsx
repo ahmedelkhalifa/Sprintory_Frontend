@@ -37,7 +37,7 @@ const SettingsNav = ({ sections, current, pathFor }) => (
             gap: 1.25,
             px: 1.5,
             height: 36,
-            borderRadius: 1,
+            borderRadius: 1.5,
             fontSize: 14,
             fontWeight: selected ? 600 : 500,
             whiteSpace: "nowrap",

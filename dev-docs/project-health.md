@@ -94,8 +94,8 @@ schedule", "3 tasks are overdue", …, "No risks found", or "This project is com
   card and the lists.
 - [useProjectsHealth](../src/hooks/useProjectsHealth.js): one batch request after a list has loaded, again for each
   new page or search; a failure only means no labels. Used by the Projects page's Health column
-  ([ProjectsTable](../src/components/projects/ProjectsTable.jsx)) and the home page's Your projects cards
-  ([ProjectCards](../src/components/workspace/ProjectCards.jsx)).
+  ([ProjectsTable](../src/components/projects/ProjectsTable.jsx)) and the home page's Your projects rows
+  ([ProjectRows](../src/components/workspace/ProjectRows.jsx)).
 
 ## Still to check with the real backend
 

@@ -15,14 +15,14 @@ const ReasonList = ({ lines }) => (
 
 // A project's health label (PMP-184): a pill with a dot, "At risk" / "Needs attention" / "Healthy" in red / amber /
 // green, or a neutral "Completed" / "Archived"; the words always say it too, so it never relies on color alone.
-// Hover or keyboard focus shows the reasons. `size` "medium" on the Overview's card, "small" in the project lists.
-// Nothing without a health answer (or with a label we don't know).
-const HealthLabel = ({ health, size = "small" }) => {
+// Hover or keyboard focus shows the reasons. `size` "medium" on the Overview's card, "small" in the project lists;
+// `quiet` is the Overview's chip look (HealthPill). Nothing without a health answer (or with a label we don't know).
+const HealthLabel = ({ health, size = "small", quiet = false }) => {
   const meta = healthLabel(health?.label);
   if (!meta) return null;
   const lines = healthReasonLines(health);
   const pill = (
-    <HealthPill tone={meta.tone} size={size} dot>
+    <HealthPill tone={meta.tone} size={size} quiet={quiet} dot>
       {meta.text}
     </HealthPill>
   );

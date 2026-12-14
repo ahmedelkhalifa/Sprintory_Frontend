@@ -3,18 +3,18 @@ import ArrowBackRoundedIcon from "@mui/icons-material/ArrowBackRounded";
 import LoadState from "../general/LoadState";
 import NoWorkAccess from "../tasks/NoWorkAccess";
 import RetroBoard from "./RetroBoard";
+import RetroSkeleton from "./RetroSkeleton";
 import { getRetro } from "../../api/retrosApi";
 import { useAsync } from "../../hooks/useAsync";
 import { PERMISSIONS } from "../../constants/projects";
 import { can } from "../../utils/project";
-import { LOADING_DELAY_SX } from "../../theme/motion";
 
 const NotFound = () => (
-  <Paper elevation={0} sx={{ p: { xs: 3, sm: 4 }, border: 1, borderColor: "divider", borderRadius: 2 }}>
+  <Paper elevation={0} sx={{ p: { xs: 3, sm: 4 }, border: 1, borderColor: "divider" }}>
     <Typography variant="h6" component="h2">
       Retrospective not found
     </Typography>
-    <Typography color="text.secondary" sx={{ mt: 0.5 }}>
+    <Typography sx={{ mt: 0.5, color: "text.secondary" }}>
       This retrospective doesn't exist, or you no longer have access to it.
     </Typography>
   </Paper>
@@ -37,10 +37,12 @@ const RetroPage = ({ workspace, project, retroId, onBack }) => {
     const missing = state.errorCode === "RESOURCE_NOT_FOUND" || state.errorCode === "BAD_REQUEST";
     content = missing ? (
       <NotFound />
-    ) : (
-      <Paper elevation={0} sx={{ border: 1, borderColor: "divider", borderRadius: 2, ...LOADING_DELAY_SX }}>
-        <LoadState loading={!state.error} error={state.error} onRetry={state.reload} rows={4} />
+    ) : state.error ? (
+      <Paper elevation={0} sx={{ border: 1, borderColor: "divider" }}>
+        <LoadState error={state.error} onRetry={state.reload} />
       </Paper>
+    ) : (
+      <RetroSkeleton />
     );
   } else if (state.data.projectId !== project.id) {
     // a retro of another project, typed into this project's url
@@ -50,9 +52,16 @@ const RetroPage = ({ workspace, project, retroId, onBack }) => {
   }
 
   return (
-    <Stack spacing={2}>
+    <Stack spacing={1}>
       <Box>
-        <Button startIcon={<ArrowBackRoundedIcon />} onClick={onBack} color="inherit" size="small">
+        {/* pulled out by its own padding, so the arrow starts on the page's edge like the title under it */}
+        <Button
+          startIcon={<ArrowBackRoundedIcon />}
+          onClick={onBack}
+          color="inherit"
+          size="small"
+          sx={{ ml: -1, color: "text.secondary" }}
+        >
           All sprints
         </Button>
       </Box>

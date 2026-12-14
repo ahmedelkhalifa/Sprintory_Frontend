@@ -4,8 +4,9 @@ import BoltRoundedIcon from "@mui/icons-material/BoltRounded";
 // The one Sprintory logo, use this everywhere instead of rebuilding it.
 // inverted: white version for dark backgrounds (e.g. the sidebar)
 // mark: false shows the name only (the app shell's top bar)
+// weight: the app shell uses a lighter one, so the bar stays quieter than the page's title
 // TODO: replace the icon with the real logo SVG when it's ready
-const Logo = ({ size = 28, inverted = false, mark = true }) => {
+const Logo = ({ size = 28, inverted = false, mark = true, weight = 700 }) => {
   return (
     <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
       {mark && (
@@ -21,7 +22,7 @@ const Logo = ({ size = 28, inverted = false, mark = true }) => {
         component="span"
         sx={{
           fontSize: size,
-          fontWeight: 700,
+          fontWeight: weight,
           color: inverted ? "common.white" : "text.primary",
           letterSpacing: "-0.02em",
         }}

@@ -3,7 +3,7 @@ import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 
 // a message in place of the Allocations or Workload page (not found, no access), with the way back
 const PageMessage = ({ title, text, onBack }) => (
-  <Paper elevation={0} sx={{ p: 4, textAlign: "center", border: 1, borderColor: "divider", borderRadius: 2 }}>
+  <Paper elevation={0} sx={{ p: 4, textAlign: "center", border: 1, borderColor: "divider" }}>
     <Typography variant="h6" sx={{ mb: 1 }}>
       {title}
     </Typography>

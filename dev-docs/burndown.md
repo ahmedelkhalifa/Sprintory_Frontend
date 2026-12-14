@@ -46,5 +46,12 @@ Errors: `400 BAD_REQUEST` (bad `unit` / `days`), `401`, `403 ACCESS_DENIED`, `40
 - **Full report** ([BurndownView](../src/components/reports/BurndownView.jsx)): the sprint is `?sprint=` in the url
   (a `404` falls back to the default, a `409` shows "Sprint has not started."). Unit and days are kept in
   localStorage (`sprintory.burndownOptions`). `hasDailyData: false` shows "No daily data for this sprint".
+- **Header:** like the Sprint report's: "Burndown · " and the sprint's name as the picker
+  ([SprintPicker](../src/components/reports/SprintPicker.jsx)), under it the state, the dates and the time left
+  (`daysLeft`, "7 working days left" in that mode) or how it ended (`sprintFactsText`); on the right a Points / Tasks
+  switch, Working / Calendar days, Sprint report and Export.
+- **Summary** ([BurndownSummary](../src/components/reports/BurndownSummary.jsx)), one line over the chart: `remaining`
+  ("27 pts left"), the `status` with the ideal line's value for `today` ("22.5 pts should be left by today", read from
+  `ideal`, not worked out), then done, scope and commitment in gray; under it the tasks without an estimate.
 - **Not real-time:** the preview and the report load again when the window regains focus.
 - **Board:** "View burndown" is in [SprintBoardHeader](../src/components/board/SprintBoardHeader.jsx).

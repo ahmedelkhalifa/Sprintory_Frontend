@@ -70,6 +70,13 @@ export const applyVote = (retro, { itemId, voteCount, votedByMe, votesLeft }) =>
 
 // ---------- actions ----------
 
+// the actions made from a card, so the card can show what became of it
+export const cardActions = (actions = [], itemId) => actions.filter((action) => action.itemId === itemId);
+
+// how full an action's status circle is (StatusIcon). A retro only knows the status's category, so anything in progress
+// is half full
+export const actionFill = (category) => ({ IN_PROGRESS: 0.5, DONE: 1 })[category] ?? 0;
+
 export const EMPTY_RETRO_ACTION = { title: "", owner: null, destination: RETRO_DESTINATION.BACKLOG, sprintId: "" };
 
 // a card's text as a task title: one line, cut to the longest title a task can have (never in the middle of an emoji)

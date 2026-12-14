@@ -17,12 +17,12 @@ overallocated. Nothing is saved: no table, permission, notification or write end
 - `openTasks` is the person's assigned, open (not in a DONE column) top-level tasks here **now**, whatever the range:
   context only.
 
-| `level` | Total | Shown as |
+| `level` | Total | Shown on the Workload page as |
 | --- | --- | --- |
-| `NOT_ALLOCATED` | 0% | grey |
-| `NORMAL` | 1–80% | plain |
-| `NEAR_FULL` | 81–100% | amber, icon, "Near full" for screen readers |
-| `OVERALLOCATED` | over 100% | red, icon, "Overallocated" for screen readers |
+| `NOT_ALLOCATED` | 0% | no bar |
+| `NORMAL` | 1–80% | a blue bar, deeper the fuller |
+| `NEAR_FULL` | 81–100% | an amber bar, "Near full" in the tooltip and for screen readers |
+| `OVERALLOCATED` | over 100% | a red bar, "Overallocated" in the tooltip and for screen readers |
 
 The level always comes from the server (`workloadLevel` only names it).
 
@@ -72,8 +72,9 @@ include it). `canManage` (rebalancing links) is `ALLOCATION_MANAGE` and a writab
 ## How the frontend does it
 
 - **Workload page** ([WorkloadPage](../src/components/workload/WorkloadPage.jsx)) at `…/projects/:projectId/workload`
-  (`workloadPath`), **not a tab** (`OVERVIEW_PAGES` in ProjectPage keeps Overview selected). Back to Overview and an
-  Allocations button. Title "Workload" or "My workload". Someone who can't see it (`canSeeWorkload`) gets the message
+  (`workloadPath`), **not a tab** (`OVERVIEW_PAGES` in ProjectPage keeps Overview selected). One row right on the page:
+  a back arrow (Back to Overview), the title and the dates, then the warnings button, Weekly / Daily, Earlier / Today /
+  Later and Allocations; the table; under it what the colors mean (not while no one has a bar). Title "Workload" or "My workload". Someone who can't see it (`canSeeWorkload`) gets the message
   without a request; `403` / `404` show the same "No workload to show".
 - **Controls** ([useWorkload](../src/components/workload/useWorkload.js)): Weekly (default) / Daily, remembered in
   localStorage (`workloadGranularity`, only that). The first load and **Today** send no dates (Today on the default
@@ -83,16 +84,19 @@ include it). `canManage` (rebalancing links) is `ALLOCATION_MANAGE` and a writab
   table stays, dimmed, until the new one arrives. Loads again on `ALLOCATIONS_CHANGED` for this project and when the
   window regains focus; nothing is cached.
 - **Table** ([WorkloadTable](../src/components/workload/WorkloadTable.jsx)), one for both modes: a sticky name column
-  with "● Peak 90%" (`personPeak`, the highest server total shown) and the open tasks, a column per bucket (today's or
-  this week's blue with a "Today" / "This week" pill, weekend days grey), scrolls sideways. A cell is the total with a
-  thin bar in its level's color (green up to 80%, amber, red); nothing at 0%. Days in a row with the very same
-  near-full or overallocated numbers are one tinted bar across their columns ("90% Near full", `workloadRuns`); a
-  person with nothing in the period gets one "Not allocated in this period" line. The tooltip has the period, the
-  level, "This project 60% + other projects 50% = 110%" and, weekly, the busiest day or the tied days
-  (`runTooltipLines` / `bucketTooltipLines`).
-- **Warnings** ([WorkloadWarnings](../src/components/workload/WorkloadWarnings.jsx)) above the table: "Name · Over
-  100% from 21 Jan to 24 Jan 2027, at most 110%", five then Show all; nothing when there are none.
-- **Rebalancing**, only with `canManage`: a warning's Rebalance button and the names in the table open
+  (face, name, open tasks) and a column per bucket. Weekly headings are the dates on one line ("14 – 20 Dec", "This week"
+  in blue); daily ones the weekday over the day (the month on the first column and on the 1st), today on a blue circle,
+  28 days side by side on a laptop. Buckets in a row with the very same numbers are **one bar** (`workloadRuns`, a cell
+  with `colSpan`) in its level's color (`loadTint`): the total, then the split when other projects count and it fits
+  ("60% here, 50% elsewhere", `workloadShare`). The grid lines are a layer behind the table. Someone with nothing in the
+  period gets "Nothing planned in these 8 weeks" (`nothingPlannedText`) and, with `canManage`, an **Allocate** link. The
+  tooltip has the period, the level, "This project 60% + other projects 50% = 110%" and, for a single week, the busiest
+  day or the tied days (`runTooltipLines` / `bucketTooltipLines`); screen readers hear the same lines. It scrolls
+  sideways when narrow (the numbers stay next to the names) and, on a computer, under its headings when the team is long.
+- **Warnings** ([WorkloadWarnings](../src/components/workload/WorkloadWarnings.jsx)) behind a "2 over 100%" button on the
+  toolbar (`ToolbarList`, shared with the Timeline): "Name · Over 100% from 21 Jan to 24 Jan 2027, at most 110%"; no
+  button when there are none.
+- **Rebalancing**, only with `canManage`: a warning's Rebalance button, the names in the table and an empty row's Allocate open
   `allocationsPath(…, userId)` (`?user=7`) with router state `FROM_WORKLOAD`, so the Allocations page shows **Back to
   Workload**; coming back loads the workload again.
 - **Allocations page**: its Workload button is on for `canSeeWorkload`, disabled with a tooltip otherwise.

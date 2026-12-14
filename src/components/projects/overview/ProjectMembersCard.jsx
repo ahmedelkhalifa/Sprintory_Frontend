@@ -1,16 +1,17 @@
-import { Box, Button, Skeleton, Tooltip, Typography } from "@mui/material";
-import GroupOutlinedIcon from "@mui/icons-material/GroupOutlined";
+import { Box, Skeleton, Tooltip, Typography } from "@mui/material";
 import WorkspacePremiumOutlinedIcon from "@mui/icons-material/WorkspacePremiumOutlined";
 import AddIcon from "@mui/icons-material/Add";
-import OverviewCard from "./OverviewCard";
+import OverviewSection, { CardAction } from "./OverviewSection";
+import { CARD_PX } from "./cardLayout";
 import UserAvatar from "../../general/UserAvatar";
 import { memberLabel } from "../../../utils/people";
 import { isProjectManager, projectRoleLabel } from "../../../utils/project";
 
 const SHOWN = 5;
 
-// "Project members" card: up to 5 members with their role, Project Managers first (with a crown).
-// "See all" opens Settings → People and access, "Add member" opens the Add people window. `preview` is a PageResponse.
+// "Project members" card: up to 5 members with their role, Project Managers first (with a neutral crown: a role, not
+// a state, so no color). The header has "Add" (the Add people window, like every other section's Add) and "See all"
+// (Settings → People and access). `preview` is a PageResponse.
 const ProjectMembersCard = ({ project, preview, loading, canManage, onSeeAll, onAdd }) => {
   // sort is stable, so people keep the backend's alphabetical order within each group
   const shown = loading
@@ -18,24 +19,29 @@ const ProjectMembersCard = ({ project, preview, loading, canManage, onSeeAll, on
     : [...preview.content].sort((a, b) => isProjectManager(b) - isProjectManager(a)).slice(0, SHOWN);
 
   return (
-    <OverviewCard
-      Icon={GroupOutlinedIcon}
+    <OverviewSection
       title="Project members"
+      count={preview ? preview.totalElements : undefined}
       action={
-        <Button size="small" onClick={onSeeAll} sx={{ fontWeight: 600 }}>
-          See all{preview ? ` (${preview.totalElements})` : ""}
-        </Button>
+        <>
+          {canManage && (
+            <CardAction startIcon={<AddIcon />} onClick={onAdd} aria-label="Add member">
+              Add
+            </CardAction>
+          )}
+          <CardAction onClick={onSeeAll}>See all</CardAction>
+        </>
       }
     >
-      <Box sx={{ px: { xs: 2, sm: 2.5 }, py: 1 }}>
+      <Box sx={{ px: CARD_PX, pt: 0.5, pb: 2 }}>
         {loading
-          ? [0, 1, 2].map((i) => <Skeleton key={i} height={52} />)
+          ? [0, 1, 2].map((i) => <Skeleton key={i} height={44} />)
           : shown.map((member) => {
               return (
-                <Box key={member.userId} sx={{ display: "flex", alignItems: "center", gap: 1.5, py: 1 }}>
-                  <UserAvatar user={member} size={38} />
+                <Box key={member.userId} sx={{ display: "flex", alignItems: "center", gap: 1.25, py: 0.75 }}>
+                  <UserAvatar user={member} size={32} />
                   <Box sx={{ flex: 1, minWidth: 0 }}>
-                    <Typography sx={{ fontWeight: 600, fontSize: 15 }} noWrap>
+                    <Typography variant="body2" sx={{ fontWeight: 600 }} noWrap>
                       {memberLabel(member)}
                     </Typography>
                     <Typography variant="body2" color="text.secondary" noWrap>
@@ -44,25 +50,14 @@ const ProjectMembersCard = ({ project, preview, loading, canManage, onSeeAll, on
                   </Box>
                   {isProjectManager(member) && (
                     <Tooltip title="Project Manager">
-                      <WorkspacePremiumOutlinedIcon fontSize="small" sx={{ color: "warning.main" }} />
+                      <WorkspacePremiumOutlinedIcon fontSize="small" sx={{ color: "text.secondary" }} />
                     </Tooltip>
                   )}
                 </Box>
               );
             })}
-
-        {canManage && (
-          <Button
-            fullWidth
-            startIcon={<AddIcon />}
-            onClick={onAdd}
-            sx={{ my: 1.5, py: 1, border: "1px dashed", borderColor: "divider", fontWeight: 600 }}
-          >
-            Add member
-          </Button>
-        )}
       </Box>
-    </OverviewCard>
+    </OverviewSection>
   );
 };
 

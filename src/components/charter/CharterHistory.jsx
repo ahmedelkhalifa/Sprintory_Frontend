@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { Alert, Box, Button, Typography } from "@mui/material";
 import ArrowRightAltRoundedIcon from "@mui/icons-material/ArrowRightAltRounded";
-import SectionCard from "../general/SectionCard";
+import OverviewSection from "../projects/overview/OverviewSection";
+import { CARD_PX } from "../projects/overview/cardLayout";
 import LoadState from "../general/LoadState";
+import OverviewEmpty from "../projects/overview/OverviewEmpty";
 import UserAvatar from "../general/UserAvatar";
 import RichText from "../editor/RichText";
 import { getCharterHistory } from "../../api/charterApi";
@@ -15,24 +17,23 @@ import { mergeHistory } from "../../utils/task";
 
 const PAGE_SIZE = 20;
 
-// one side of an old → new pair: plain text, a rich text (scope, drawn node by node) or "None"
+// one side of an old → new pair: plain text, a rich text (scope, drawn node by node) or "None". No box of its own
+// (the card is the only box): a muted label over the value, a hairline rail on its left, and a long scope scrolls
+// inside its own 220px.
 const ValueBox = ({ value, rich, label }) => (
   <Box
     aria-label={label}
     sx={{
       flex: 1,
       minWidth: 0,
-      px: 1.5,
-      py: 1,
-      borderRadius: 1.5,
-      border: 1,
+      pl: 1.5,
+      borderLeft: 2,
       borderColor: "divider",
-      bgcolor: "action.hover",
       maxHeight: 220,
       overflowY: "auto",
     }}
   >
-    <Typography variant="overline" color="text.secondary" sx={{ display: "block", lineHeight: 1.6 }}>
+    <Typography variant="caption" color="text.secondary" component="div" sx={{ fontWeight: 600, mb: 0.25 }}>
       {label}
     </Typography>
     {value == null || (rich && isScopeEmpty(value)) ? (
@@ -96,8 +97,9 @@ const Entry = ({ entry, titles }) => {
 
 // Charter history (goal and scope changes; stakeholders are not tracked): who, when, old → new. Newest first,
 // PAGE_SIZE at a time with "Load older". `version` changes after an edit on this tab, so new entries show on top.
-// `goals` (the current ones) name the goals in a reorder.
-const CharterHistory = ({ project, goals, version }) => {
+// `goals` (the current ones) name the goals in a reorder. `titled` false: under a tab that already names it
+// (CharterRecords).
+const CharterHistory = ({ project, goals, version, titled = true }) => {
   const first = useAsync(
     (signal) => getCharterHistory(project.id, { page: 0, size: PAGE_SIZE }, signal),
     [project.id],
@@ -139,15 +141,17 @@ const CharterHistory = ({ project, goals, version }) => {
   };
 
   return (
-    <SectionCard title="Charter history" count={first.data ? total : undefined}>
+    <OverviewSection title={titled ? "Charter history" : undefined} count={titled && first.data ? total : undefined}>
       {!first.data ? (
-        <LoadState loading={!first.error} error={first.error} onRetry={reload} rows={3} />
+        <LoadState loading={!first.error} error={first.error} onRetry={reload} rows={3} px={CARD_PX} />
       ) : entries.length === 0 ? (
-        <Typography sx={{ p: { xs: 3, sm: 4 }, textAlign: "center", color: "text.secondary" }}>
-          No changes to goals or scope yet.
-        </Typography>
+        <OverviewEmpty
+          pt={titled ? 1 : 2.5}
+          title="No changes to goals or scope yet."
+          hint="Every change to a goal or to the scope is recorded here, with who made it and what it was before."
+        />
       ) : (
-        <Box sx={{ px: { xs: 2, sm: 3 }, py: 2.5 }}>
+        <Box sx={{ px: CARD_PX, pt: 1.5, pb: 3 }}>
           <Box component="ol" sx={{ listStyle: "none", m: 0, p: 0, display: "flex", flexDirection: "column", gap: 2.5 }}>
             {entries.map((entry) => (
               <Entry key={entry.id} entry={entry} titles={titles} />
@@ -173,7 +177,7 @@ const CharterHistory = ({ project, goals, version }) => {
           )}
         </Box>
       )}
-    </SectionCard>
+    </OverviewSection>
   );
 };
 

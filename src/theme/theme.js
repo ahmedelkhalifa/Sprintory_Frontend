@@ -1,6 +1,6 @@
 import { createTheme, keyframes } from "@mui/material/styles";
 import Fade from "@mui/material/Fade";
-import { SHELL_EASE } from "./layout";
+import { CARD_RADIUS, CONTROL_RADIUS, PANEL_RADIUS, PILL_RADIUS, SHELL_EASE } from "./layout";
 import ZoomFromTrigger from "./ZoomFromTrigger";
 import RiseIn from "./RiseIn";
 import { DIALOG_EXIT_MS, EASE_IN_OUT, SHEET_EXIT_MS, SNACKBAR_EXIT_MS, SPRING, hoverTransition, pressable } from "./motion";
@@ -13,11 +13,18 @@ const popIn = keyframes`
 `;
 const POPOVER_MOTION = {
   defaultProps: { slots: { transition: Fade }, transitionDuration: { enter: 180, exit: 120 } },
-  paper: { "@media (prefers-reduced-motion: no-preference)": { animation: `${popIn} 180ms ${SHELL_EASE}` } },
+  paper: {
+    borderRadius: PANEL_RADIUS,
+    "@media (prefers-reduced-motion: no-preference)": { animation: `${popIn} 180ms ${SHELL_EASE}` },
+  },
 };
 
+// a choice in a menu or dropdown: the highlight is a small rounded row set 4px in, so its corners follow the menu's
+// (8px - 4px); the text stays where it was
+const MENU_ROW = { margin: "0 4px", paddingLeft: 12, paddingRight: 12, borderRadius: 4 };
+
 // The visual language is the category standard (Jira-like), see PRODUCT.md and DESIGN.md: a white work surface,
-// a light-gray sidebar, hairline borders, 3px corners, and one blue for actions, links, focus and selection.
+// a light-gray sidebar, hairline borders, one family of round corners (layout.js), and one blue for actions, links, focus and selection.
 
 // avatar backgrounds (white initials on them), the same in both modes so a person keeps their color;
 // each is at least 4.5:1 against white
@@ -82,6 +89,11 @@ const PALETTES = {
       merged: "#8250DF",
       closed: "#626F86",
     },
+    // one color per person in a chart (Progress → By assignee), used in this order: neighbours stay apart for
+    // color-blind readers on the white card; a few are light, so the names always sit beside them in a table
+    chart: {
+      people: ["#257DE0", "#F47230", "#00B894", "#F2A600", "#EE7FAC", "#008A17", "#6A4CE2", "#EC4647"],
+    },
     avatar: AVATAR,
   },
 
@@ -140,14 +152,20 @@ const PALETTES = {
       merged: "#A371F7",
       closed: "#9FADBC",
     },
+    chart: {
+      // the same eight hues stepped for the dark card, same order
+      people: ["#338CED", "#E76624", "#00A888", "#D28E05", "#E24D8B", "#0AAC23", "#9887EF", "#EB6263"],
+    },
     avatar: AVATAR,
   },
 };
 
 const FONT = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
 
-// soft: cards at rest (a hairline plus a wide, faint shadow, so they sit just off the surface; theme.depth.soft);
-// raised: a card that lifts (drag); overlay: menus, popovers, dialogs
+// A shadow means "this floats, or you can pick it up"; a card at rest has only its hairline border
+// (the one exception: a Board card, which keeps the soft one).
+// soft: a clickable card under the pointer (theme.depth.soft, used by CARD_HOVER in motion.js);
+// raised: small controls that stand out (a switch's knob); overlay: menus, popovers, dialogs, a dragged card
 const DEPTH = {
   light: {
     raised: "0 1px 1px rgba(9, 30, 66, 0.25), 0 0 1px rgba(9, 30, 66, 0.31)",
@@ -167,8 +185,8 @@ const TOOLTIP = { light: "#172B4D", dark: "#B6C2CF" };
 // the light / dark theme. `mode` is "light" or "dark" (ColorModeProvider picks it, "system" included)
 export const createAppTheme = (mode) => {
   const depth = DEPTH[mode];
-  // level 0 none, 1 cards at rest (soft), 2-7 raised, 8+ overlays
-  const shadows = ["none", depth.soft, ...Array(6).fill(depth.raised), ...Array(17).fill(depth.overlay)];
+  // levels 0 and 1 (Paper's and Card's default) none, 2-7 raised, 8+ overlays
+  const shadows = ["none", "none", ...Array(6).fill(depth.raised), ...Array(17).fill(depth.overlay)];
 
   return createTheme({
     palette: { mode, ...PALETTES[mode] },
@@ -194,7 +212,7 @@ export const createAppTheme = (mode) => {
     },
 
     shape: {
-      borderRadius: 3, // sx multipliers scale with it: borderRadius 2 is 6px
+      borderRadius: 4, // the unit of sx's borderRadius: 1.5 is a control, 2 a panel, 3 a card (layout.js)
     },
 
     shadows,
@@ -223,6 +241,7 @@ export const createAppTheme = (mode) => {
         styleOverrides: {
           root: ({ theme }) => ({
             minHeight: 32,
+            borderRadius: CONTROL_RADIUS,
             padding: "4px 12px",
             whiteSpace: "nowrap",
             // a slight press, so a click feels answered; colors change on the app's one hover timing
@@ -242,14 +261,19 @@ export const createAppTheme = (mode) => {
       MuiIconButton: {
         styleOverrides: {
           // icons are small, so they press a little deeper than buttons
-          root: ({ theme }) => ({ borderRadius: theme.shape.borderRadius, ...pressable(0.92) }),
+          root: { borderRadius: CONTROL_RADIUS, ...pressable(0.92) },
         },
       },
       MuiToggleButton: {
-        styleOverrides: { root: pressable(0.96) },
+        styleOverrides: { root: { borderRadius: CONTROL_RADIUS, ...pressable(0.96) } },
+      },
+      MuiToggleButtonGroup: {
+        styleOverrides: { root: { borderRadius: CONTROL_RADIUS } },
       },
       MuiSwitch: {
         styleOverrides: {
+          // the knob is white on a white page: its edge is this shadow
+          thumb: { boxShadow: depth.raised },
           // the knob slides with a spring instead of MUI's quick linear-ish step
           switchBase: {
             transition: `${hoverTransition("left")}, transform 300ms ${SPRING.easing}`,
@@ -262,9 +286,14 @@ export const createAppTheme = (mode) => {
           // MUI lightens dark-mode paper with a gradient; the palette already sets each surface
           root: { backgroundImage: "none" },
         },
-        // the app's cards are flat Papers (elevation 0) with a hairline border: they get the soft card shadow too.
-        // The shell's own surfaces (top bar, docked sidebar) and alerts opt out below.
-        variants: [{ props: { elevation: 0 }, style: { boxShadow: depth.soft } }],
+        // the app's cards are flat Papers (elevation 0) or outlined ones, with a hairline border and no shadow
+        variants: [
+          // one corner size for every card, so pages don't set their own; `square` is the shell's bar and sidebar
+          {
+            props: ({ elevation, variant, square }) => !square && (elevation === 0 || variant === "outlined"),
+            style: { borderRadius: CARD_RADIUS },
+          },
+        ],
       },
       MuiAppBar: {
         styleOverrides: { root: { "&&": { boxShadow: "none" } } },
@@ -286,7 +315,7 @@ export const createAppTheme = (mode) => {
       MuiCard: {
         defaultProps: { elevation: 1 },
         styleOverrides: {
-          root: ({ theme }) => ({ border: `1px solid ${theme.palette.divider}` }),
+          root: ({ theme }) => ({ border: `1px solid ${theme.palette.divider}`, borderRadius: CARD_RADIUS }),
         },
       },
       MuiPopover: {
@@ -304,8 +333,22 @@ export const createAppTheme = (mode) => {
       },
       MuiMenuItem: {
         styleOverrides: {
-          root: { minHeight: 36, fontSize: 14 },
+          root: { minHeight: 36, fontSize: 14, ...MENU_ROW },
         },
+      },
+      MuiAutocomplete: {
+        // the same dropdown as a menu
+        styleOverrides: {
+          paper: { borderRadius: PANEL_RADIUS, boxShadow: depth.overlay },
+          listbox: { paddingTop: 4, paddingBottom: 4, "& .MuiAutocomplete-option": MENU_ROW },
+        },
+      },
+      MuiAccordion: {
+        // MUI rounds only the first and last of a group and draws a line between them; here each one is a card
+        styleOverrides: { root: { "&&": { borderRadius: CARD_RADIUS }, "&&::before": { display: "none" } } },
+      },
+      MuiPaginationItem: {
+        styleOverrides: { rounded: { borderRadius: CONTROL_RADIUS } },
       },
       MuiTooltip: {
         // a short wait before the first one; MUI then shows the next ones straight away
@@ -317,24 +360,25 @@ export const createAppTheme = (mode) => {
             fontSize: 12,
             fontWeight: 500,
             padding: "4px 8px",
-            borderRadius: theme.shape.borderRadius,
+            borderRadius: CONTROL_RADIUS,
           }),
         },
       },
       MuiChip: {
         styleOverrides: {
-          // square-ish tags, not pills
-          root: ({ theme }) => ({
-            borderRadius: theme.shape.borderRadius,
+          // every chip is a pill
+          root: {
+            borderRadius: PILL_RADIUS,
             fontWeight: 500,
             "&.MuiChip-clickable": pressable(0.96, hoverTransition("background-color", "box-shadow")),
-          }),
+          },
           sizeSmall: { height: 22, fontSize: 12 },
         },
       },
       MuiOutlinedInput: {
         styleOverrides: {
           root: ({ theme }) => ({
+            borderRadius: CONTROL_RADIUS,
             backgroundColor: theme.palette.background.paper,
             "&:hover:not(.Mui-focused):not(.Mui-disabled):not(.Mui-error) .MuiOutlinedInput-notchedOutline": {
               borderColor: theme.palette.text.disabled,
@@ -378,8 +422,17 @@ export const createAppTheme = (mode) => {
       MuiAlert: {
         styleOverrides: {
           // an alert is a Paper too, but a message inside a page, not a card
-          root: { alignItems: "center", "&&": { boxShadow: "none" } },
+          root: { alignItems: "center", "&&": { boxShadow: "none", borderRadius: PANEL_RADIUS } },
         },
+      },
+      MuiSnackbarContent: {
+        styleOverrides: { root: { borderRadius: PANEL_RADIUS } },
+      },
+      MuiSkeleton: {
+        styleOverrides: { rounded: { borderRadius: PANEL_RADIUS } },
+      },
+      MuiLinearProgress: {
+        styleOverrides: { root: { borderRadius: PILL_RADIUS } },
       },
       MuiSnackbar: {
         // messages rise in from the bottom edge on the spring and drop back out faster (RiseIn)
@@ -389,6 +442,10 @@ export const createAppTheme = (mode) => {
         // the paper grows out of the clicked button and goes back into it (ZoomFromTrigger); the fade and
         // backdrop stay quick
         defaultProps: { slots: { transition: ZoomFromTrigger }, transitionDuration: { enter: 220, exit: DIALOG_EXIT_MS } },
+        // the cards' corners; a full-screen dialog (phones) keeps square edges
+        styleOverrides: {
+          paper: ({ ownerState }) => (ownerState.fullScreen ? {} : { borderRadius: CARD_RADIUS }),
+        },
       },
       MuiDialogTitle: {
         styleOverrides: {

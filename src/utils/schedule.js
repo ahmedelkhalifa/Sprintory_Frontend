@@ -197,6 +197,43 @@ export const timelineLayout = (schedule, range, { dayWidth, rowHeight }) => {
   };
 };
 
+// a task's dates in a few characters: "Nov 9 – 11", "Nov 30 – Dec 4", "Dec 7" for one day (the year is on the axis)
+export const shortDates = ({ startDate, dueDate }) => {
+  const from = dateOf(dayNumber(startDate));
+  const to = dateOf(dayNumber(dueDate));
+  const first = `${MONTHS[from.getUTCMonth()]} ${from.getUTCDate()}`;
+  if (startDate === dueDate) return first;
+  const sameMonth = startDate.slice(0, 7) === dueDate.slice(0, 7);
+  return `${first} – ${sameMonth ? "" : `${MONTHS[to.getUTCMonth()]} `}${to.getUTCDate()}`;
+};
+
+// which side of the view a row's bar is on when none of it (or only a sliver) shows: "left", "right", or null when
+// it can be seen. `view` is the part of the chart on screen, { from, to } in pixels
+const SLIVER = 12;
+export const offscreenSide = ({ box }, view) => {
+  if (box.left + box.width < view.from + SLIVER) return "left";
+  return box.left > view.to - SLIVER ? "right" : null;
+};
+
+// the row the chart opens on, so it starts at the work of now instead of the oldest tasks: the first unfinished one
+// whose bar is in the view, else the first finished one; null when no bar is
+export const firstRowInView = (rows, view) => {
+  const seen = rows.filter((row) => offscreenSide(row, view) === null);
+  return seen.find((row) => row.task.statusCategory !== "DONE") ?? seen[0] ?? null;
+};
+
+// the chart's scroll position (its left edge, in pixels) when it opens: `now` in the middle of the `width`. When no bar
+// is in that view (an ended or a future sprint), the bars nearest to it instead: the first future one at the left, or
+// the last past one at the right, `margin` from the edge
+export const openingLeft = (rows, now, { width, margin }) => {
+  const left = Math.max(0, now - width / 2);
+  if (rows.length === 0 || firstRowInView(rows, { from: left, to: left + width })) return left;
+  const starts = rows.map((row) => row.box.left);
+  const future = starts.filter((start) => start > left + width / 2);
+  if (future.length > 0) return Math.max(0, Math.min(...future) - margin);
+  return Math.max(0, Math.max(...rows.map((row) => row.box.left + row.box.width)) + margin - width);
+};
+
 // ----- filters (backend schedule-docs §2: every one that is set narrows the rows) -----
 
 export const EMPTY_TIMELINE_FILTERS = {
@@ -204,13 +241,13 @@ export const EMPTY_TIMELINE_FILTERS = {
   milestoneId: null,
   type: null,
   statusId: null,
-  sprintId: null,
   hideDone: false,
 };
 
 const PICKED = ["assigneeId", "milestoneId", "type", "statusId", "sprintId"];
 
-// the query params: only the filters that are set; hideDone only when on
+// the query params: only the filters that are set, and the sprint being shown (`sprintId`, timelineSprint: not one of
+// the filters); hideDone only when on
 export const scheduleParams = (filters) => {
   const params = {};
   for (const name of PICKED) {
@@ -222,7 +259,7 @@ export const scheduleParams = (filters) => {
 
 export const hasTimelineFilters = (filters) => Object.keys(scheduleParams(filters)).length > 0;
 
-// the Sprint filter's sprints: the running one, the planned ones (in the sprint list's order), then the ended ones
+// the sprint selector's sprints: the running one, the planned ones (in the sprint list's order), then the ended ones
 // (`ended` = the sprint history: completed and cancelled, in its order), each once. A task finished in a sprint keeps
 // that sprint when it ends, so its bar can still be found by it
 export const sprintFilterSprints = (current = [], ended = []) => {
@@ -231,4 +268,20 @@ export const sprintFilterSprints = (current = [], ended = []) => {
   const planned = current.filter((sprint) => sprint.status !== "ACTIVE");
   for (const sprint of [...active, ...planned, ...ended]) if (!byId.has(sprint.id)) byId.set(sprint.id, sprint);
   return [...byId.values()];
+};
+
+// the url's `?sprint=` for every sprint
+export const ALL_SPRINTS = "all";
+
+/**
+ * The sprint the Timeline shows, as an id, or null for every sprint. `param` is the url's `?sprint=`: "all", a sprint's
+ * id, or nothing for the default, the running sprint (every sprint when none runs). An id that isn't a sprint of the
+ * project counts as nothing; `sprints` may still miss the ended ones while they load (`complete` false), and an id is
+ * then taken as it is.
+ */
+export const timelineSprint = (param, sprints = [], complete = true) => {
+  if (param === ALL_SPRINTS) return null;
+  const id = /^\d+$/.test(param ?? "") ? Number(param) : null;
+  if (id !== null && (!complete || sprints.some((sprint) => sprint.id === id))) return id;
+  return sprints.find((sprint) => sprint.status === "ACTIVE")?.id ?? null;
 };

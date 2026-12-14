@@ -72,7 +72,7 @@ const SprintSummary = ({ sprint, action }) => {
         {/* the share of the sprint's work that got done, by the points frozen at the end */}
         {ended && !unknownOutcome && total > 0 && (
           <Box sx={{ mt: 2.5 }}>
-            <Box aria-hidden="true" sx={{ height: 10, borderRadius: "1px", bgcolor: "action.selected", overflow: "hidden" }}>
+            <Box aria-hidden="true" sx={{ height: 10, borderRadius: 999, bgcolor: "action.selected", overflow: "hidden" }}>
               <Box sx={{ height: "100%", width: `${percent}%`, bgcolor: "success.main" }} />
             </Box>
             <Box sx={{ display: "flex", justifyContent: "space-between", gap: 2, mt: 0.75 }}>

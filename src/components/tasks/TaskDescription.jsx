@@ -66,7 +66,7 @@ const TaskDescription = ({ description, projectId, canEdit, saving, error, onEdi
         onClick={edit}
         onKeyDown={(e) => e.key === "Enter" && e.target === e.currentTarget && edit(e)}
         sx={{
-          borderRadius: 1,
+          borderRadius: 1.5,
           px: 1,
           py: 0.5,
           mx: -1,

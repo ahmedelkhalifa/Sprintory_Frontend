@@ -99,7 +99,7 @@ const MilestonePage = ({ workspace, project, milestoneId, writable, onBack }) =>
     if (milestoneState.error) {
         if (milestoneState.errorCode === "RESOURCE_NOT_FOUND") {
             return (
-                <Paper elevation={0} sx={{ p: 4, textAlign: "center", border: 1, borderColor: "divider", borderRadius: 2 }}>
+                <Paper elevation={0} sx={{ p: 4, textAlign: "center", border: 1, borderColor: "divider" }}>
                     <Typography variant="h6" sx={{ mb: 1 }}>
                         Milestone not found
                     </Typography>
@@ -114,7 +114,7 @@ const MilestonePage = ({ workspace, project, milestoneId, writable, onBack }) =>
         }
 
         return (
-            <Paper elevation={0} sx={{ border: 1, borderColor: "divider", borderRadius: 2 }}>
+            <Paper elevation={0} sx={{ border: 1, borderColor: "divider" }}>
                 <LoadState error={milestoneState.error} onRetry={milestoneState.reload} />
             </Paper>
         );
@@ -123,7 +123,7 @@ const MilestonePage = ({ workspace, project, milestoneId, writable, onBack }) =>
     const milestone = milestoneState.data;
     if (!milestone) {
         return (
-            <Paper elevation={0} sx={{ border: 1, borderColor: "divider", borderRadius: 2 }}>
+            <Paper elevation={0} sx={{ border: 1, borderColor: "divider" }}>
                 <LoadState loading rows={5} />
             </Paper>
         );
@@ -167,7 +167,7 @@ const MilestonePage = ({ workspace, project, milestoneId, writable, onBack }) =>
                     Overview
                 </Button>
 
-                <Paper elevation={0} sx={{ p: 3, border: 1, borderColor: "divider", borderRadius: 2 }}>
+                <Paper elevation={0} sx={{ p: 3, border: 1, borderColor: "divider" }}>
                     <Box sx={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "flex-start", gap: 2 }}>
                         <Box sx={{ minWidth: 0, flex: 1 }}>
                             <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1.25, mb: 1 }}>
@@ -194,7 +194,7 @@ const MilestonePage = ({ workspace, project, milestoneId, writable, onBack }) =>
                                         variant="determinate"
                                         value={milestone.progress?.percent ?? 0}
                                         color={milestone.status === "REACHED" ? "success" : milestone.status === "OVERDUE" ? "error" : "primary"}
-                                        sx={{ flex: 1, height: 8, borderRadius: 4 }}
+                                        sx={{ flex: 1, height: 8 }}
                                     />
                                     <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 600, whiteSpace: "nowrap" }}>
                                         {progressLabel(milestone.progress)}
@@ -238,15 +238,15 @@ const MilestonePage = ({ workspace, project, milestoneId, writable, onBack }) =>
                 />
 
                 {!metaState.data ? (
-                    <Paper elevation={0} sx={{ border: 1, borderColor: "divider", borderRadius: 2 }}>
+                    <Paper elevation={0} sx={{ border: 1, borderColor: "divider" }}>
                         <LoadState loading={!metaState.error} error={metaState.error} onRetry={metaState.reload} rows={4} />
                     </Paper>
                 ) : !tasksState.data ? (
-                    <Paper elevation={0} sx={{ border: 1, borderColor: "divider", borderRadius: 2 }}>
+                    <Paper elevation={0} sx={{ border: 1, borderColor: "divider" }}>
                         <LoadState loading={!tasksState.error} error={tasksState.error} onRetry={tasksState.reload} rows={4} />
                     </Paper>
                 ) : tasks.length === 0 ? (
-                    <Paper elevation={0} sx={{ p: 4, textAlign: "center", border: 1, borderColor: "divider", borderRadius: 2 }}>
+                    <Paper elevation={0} sx={{ p: 4, textAlign: "center", border: 1, borderColor: "divider" }}>
                         <Typography variant="body2" color="text.secondary">
                             No linked tasks match the current view.
                         </Typography>
@@ -254,7 +254,7 @@ const MilestonePage = ({ workspace, project, milestoneId, writable, onBack }) =>
                 ) : (
                     <Stack spacing={2} sx={revealChildren(1)}>
                         {groupedByColumn.map(({ column, items }) => (
-                            <Paper key={column.id} elevation={0} sx={{ border: 1, borderColor: "divider", borderRadius: 2, overflow: "hidden" }}>
+                            <Paper key={column.id} elevation={0} sx={{ border: 1, borderColor: "divider", overflow: "hidden" }}>
                                 <Box sx={{ px: 2, py: 1.25, borderBottom: 1, borderColor: "divider", display: "flex", alignItems: "center", gap: 1 }}>
                                     <Typography variant="h6">{column.name}</Typography>
                                     <ToneChip label={items.length} />

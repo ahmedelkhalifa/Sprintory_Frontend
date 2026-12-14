@@ -2,22 +2,22 @@ import { useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useTheme } from "@mui/material/styles";
 import {
-  AppBar, Avatar, Box, ButtonBase, Divider, Drawer, IconButton,
+  AppBar, Box, Divider, Drawer, IconButton,
   List, ListItemButton, ListItemIcon, ListItemText,
   Menu, MenuItem, Toolbar, Tooltip, Typography, useMediaQuery,
 } from "@mui/material";
 import {
   HomeOutlined, FolderOpenOutlined, HistoryOutlined, GroupOutlined, SettingsOutlined,
-  KeyboardArrowDown, LogoutOutlined, MenuRounded, MenuOpenRounded, ChatBubbleOutlineOutlined,
+  LogoutOutlined, MenuRounded, MenuOpenRounded, ChatBubbleOutlineOutlined,
 } from "@mui/icons-material";
 import Logo from "../general/Logo";
 import GlobalSearch from "../search/GlobalSearch";
 import { useAuth } from "../../context/AuthContext";
 import { useWorkspaces } from "../../context/WorkspaceContext";
 import UndoDeleteProvider from "../../context/UndoDeleteProvider";
-import { initials } from "../../utils/people";
+import UserAvatar from "../general/UserAvatar";
 import { isWorkspaceAdmin, workspacePath } from "../../utils/workspace";
-import { HEADER_HEIGHT, SHELL_EASE, SIDEBAR_RAIL_WIDTH, SIDEBAR_WIDTH } from "../../theme/layout";
+import { HEADER_HEIGHT, SHELL_EASE, SIDEBAR_RAIL_WIDTH, SIDEBAR_WIDTH, TOP_BAR_BUTTON_SX } from "../../theme/layout";
 import { hoverTransition, pressable } from "../../theme/motion";
 import NotificationBell from "./NotificationBell";
 import ColorModeToggle from "./ColorModeToggle";
@@ -27,17 +27,20 @@ const NAV_ID = "app-sidebar";
 // the desktop sidebar's open / collapsed state survives reloads
 const COLLAPSED_KEY = "sidebarCollapsed";
 
-const NAV_ITEMS = [
-  // the current workspace's overview, see linkTo below
-  { label: "Home", home: true, icon: <HomeOutlined /> },
-  // workspace pages live under /workspaces/:slug, see linkTo below
+// the current workspace's overview, see linkTo below
+const HOME_ITEM = { label: "Home", home: true, icon: <HomeOutlined /> };
+
+// workspace pages live under /workspaces/:slug, see linkTo below
+const WORKSPACE_ITEMS = [
   { label: "Projects", workspacePath: "projects", icon: <FolderOpenOutlined /> },
   { label: "Chats", workspacePath: "chats", icon: <ChatBubbleOutlineOutlined /> },
   { label: "Teams", workspacePath: "teams", icon: <GroupOutlined /> },
   // only workspace admins may read the log; the backend refuses everyone else anyway
   { label: "Audit log", workspacePath: "audit-log", icon: <HistoryOutlined />, adminOnly: true },
-  { label: "Settings", to: "/settings", icon: <SettingsOutlined /> },
 ];
+
+// the user's own settings, not the workspace's: pinned to the bottom of the sidebar
+const SETTINGS_ITEM = { label: "Settings", to: "/settings", icon: <SettingsOutlined /> };
 
 // storage can be blocked (private mode, site data off): the sidebar then just starts open
 const readCollapsed = () => {
@@ -75,17 +78,30 @@ const paperSx = {
   overflowX: "hidden",
 };
 
-// the selected colors come from the theme's MuiListItemButton override.
-// list px 1 + item px 1.5 puts the icon's centre at 32px: the middle of the rail, so icons don't move
-const itemSx = {
-  borderRadius: 1,
-  py: 0.75,
-  px: 1.5,
+// quiet rows: a gray pill on hover; the selected one gets a neutral fill, dark text and a blue icon, like the
+// project tabs (sidebar only: the theme's blue MuiListItemButton selection stays for other lists).
+// rows 36 tall and 4px apart, one rhythm in both modes. The icon's centre stays at 32px (the middle of the rail),
+// so nothing moves on collapse: expanded, list 8 + padding 13 + half the 22px icon; in the rail the row narrows
+// to a 40px near-square pill around the icon (list 8 + margin 4 + padding 9 + 11)
+const itemSx = (rail) => ({
+  borderRadius: 2,
+  minHeight: 36,
+  py: 0.5,
+  mx: rail ? "4px" : 0,
+  px: rail ? "9px" : "13px",
   color: "text.secondary",
   whiteSpace: "nowrap",
   ...pressable(0.98, hoverTransition("background-color", "color")),
-  "&.Mui-selected .MuiListItemText-primary": { fontWeight: 600 },
-};
+  "& .MuiSvgIcon-root": { fontSize: 22 },
+  "&:hover": { bgcolor: "action.hover", color: "text.primary" },
+  "&.Mui-selected, &.Mui-selected:hover, &.Mui-selected.Mui-focusVisible": {
+    bgcolor: "action.selected",
+    color: "text.primary",
+  },
+  "&.Mui-selected .MuiListItemIcon-root": { color: "primary.main" },
+});
+
+const listSx = { px: 1, py: 0, display: "flex", flexDirection: "column", gap: 0.5 };
 
 // the backend sends firstName/lastName, the dev fake user only has name
 const displayName = (user) =>
@@ -104,6 +120,8 @@ const AppShell = () => {
   const { user, logout } = useAuth();
   const { current } = useWorkspaces();
   const name = displayName(user);
+  // UserAvatar takes a member response; the same id gives the same color as in the project's member lists
+  const avatarUser = { userId: user?.id ?? user?.userId, firstName: name, email: user?.email, avatarUrl: user?.avatarUrl };
   const sidebarWidth = collapsed ? SIDEBAR_RAIL_WIDTH : SIDEBAR_WIDTH;
 
   const toggleSidebar = () => {
@@ -131,7 +149,7 @@ const AppShell = () => {
   const isSelected = (to) => pathname === to || pathname.startsWith(`${to}/`);
 
   // the admin-only entries need a current workspace whose role says admin
-  const navItems = NAV_ITEMS.filter((item) => !item.adminOnly || isWorkspaceAdmin(current));
+  const workspaceItems = WORKSPACE_ITEMS.filter((item) => !item.adminOnly || isWorkspaceAdmin(current));
 
   // without a current workspace, Home and the workspace pages send the user to pick one first
   const linkTo = (item) => {
@@ -145,48 +163,45 @@ const AppShell = () => {
     return item.workspacePath ? Boolean(current) && isSelected(linkTo(item)) : isSelected(item.to);
   };
 
-  // rail: the collapsed desktop sidebar (icons, tooltips, the workspace badge only)
+  const navItem = (item, rail) => (
+    <Tooltip key={item.label} title={rail ? item.label : ""} placement="right">
+      <ListItemButton
+        component={NavLink}
+        to={linkTo(item)}
+        // NavLink's own "active" would also match every page under the overview
+        end={Boolean(item.home)}
+        selected={isItemSelected(item)}
+        onClick={() => setMobileOpen(false)}
+        sx={itemSx(rail)}
+      >
+        <ListItemIcon sx={{ minWidth: 34, color: "inherit" }}>{item.icon}</ListItemIcon>
+        <ListItemText
+          primary={item.label}
+          slotProps={{ primary: { fontSize: 14, fontWeight: 500 } }}
+          sx={{ my: 0, ...fadeSx(rail) }}
+        />
+      </ListItemButton>
+    </Tooltip>
+  );
+
+  // rail: the collapsed desktop sidebar (icons, tooltips, the workspace badge only).
+  // the Drawer's paper is a flex column, so the spacer pushes Settings to the bottom
   const drawerContent = (rail) => (
     <>
-      <Box sx={{ px: rail ? 1.5 : 2, pt: 2, pb: 1.5 }}>
-        {/* faded, not removed, so the list below doesn't jump up while the sidebar collapses */}
-        <Typography
-          variant="caption"
-          aria-hidden={rail || undefined}
-          sx={{
-            display: "block",
-            px: 1,
-            pb: 0.5,
-            fontWeight: 600,
-            letterSpacing: 0.5,
-            textTransform: "uppercase",
-            color: "text.secondary",
-            whiteSpace: "nowrap",
-            ...fadeSx(rail),
-          }}
-        >
-          Workspaces
-        </Typography>
+      <Box sx={{ px: 1, pt: 1.5, pb: 0.5 }}>
         <WorkspaceSwitcher compact={rail} />
       </Box>
-      <List sx={{ px: 1, pt: 0, display: "flex", flexDirection: "column", gap: 0.5 }}>
-        {navItems.map((item) => (
-          <Tooltip key={item.label} title={rail ? item.label : ""} placement="right">
-            <ListItemButton
-              component={NavLink}
-              to={linkTo(item)}
-              // NavLink's own "active" would also match every page under the overview
-              end={Boolean(item.home)}
-              selected={isItemSelected(item)}
-              onClick={() => setMobileOpen(false)}
-              sx={itemSx}
-            >
-              <ListItemIcon sx={{ minWidth: 40, color: "inherit" }}>{item.icon}</ListItemIcon>
-              <ListItemText primary={item.label} slotProps={{ primary: { fontWeight: 500 } }} sx={fadeSx(rail)} />
-            </ListItemButton>
-          </Tooltip>
-        ))}
+      <List sx={listSx}>{navItem(HOME_ITEM, rail)}</List>
+      {/* a hairline between Home and the workspace pages, inset to the icons' edges: a short dash in the rail,
+          a line in the open sidebar, and it follows the width change without a jump */}
+      <Box aria-hidden sx={{ px: "21px", py: 1 }}>
+        <Box sx={{ height: "1px", bgcolor: "divider" }} />
+      </Box>
+      <List sx={listSx} aria-label="Workspace">
+        {workspaceItems.map((item) => navItem(item, rail))}
       </List>
+      <Box sx={{ flexGrow: 1 }} />
+      <List sx={{ ...listSx, pt: 2, pb: 1.5 }}>{navItem(SETTINGS_ITEM, rail)}</List>
     </>
   );
 
@@ -201,7 +216,8 @@ const AppShell = () => {
         sx={{ bgcolor: "topBar.background", color: "topBar.text", borderBottom: 1, borderColor: "divider" }}
       >
         {/* "&&" beats the Toolbar's own taller min-height on wider screens */}
-        <Toolbar sx={{ height: HEADER_HEIGHT, "&&": { minHeight: HEADER_HEIGHT, pl: 1.5, pr: { xs: 1, sm: 2 } }, gap: 1.5 }}>
+        {/* pl 15px + half the 34px menu button puts its centre at 32px, over the rail's icons */}
+        <Toolbar sx={{ height: HEADER_HEIGHT, "&&": { minHeight: HEADER_HEIGHT, pl: "15px", pr: { xs: 1, sm: 2 } }, gap: 1 }}>
           {/* sits over the rail's icons, so the sidebar seems to fold into the button */}
           <IconButton
             onClick={toggleSidebar}
@@ -209,12 +225,14 @@ const AppShell = () => {
             aria-label={desktop ? (collapsed ? "Expand sidebar" : "Collapse sidebar") : "Open menu"}
             aria-controls={NAV_ID}
             aria-expanded={desktop ? !collapsed : mobileOpen}
+            sx={TOP_BAR_BUTTON_SX}
           >
             {desktop && !collapsed ? <MenuOpenRounded /> : <MenuRounded />}
           </IconButton>
 
-          <Box sx={{ display: { xs: "none", sm: "flex" }, mr: { sm: 1, md: 3 } }}>
-            <Logo size={20} mark={false} />
+          {/* quieter than the page's own title, so the bar frames the page instead of competing with it */}
+          <Box sx={{ display: { xs: "none", sm: "flex" }, mr: { sm: 1.5, md: 3.5 } }}>
+            <Logo size={17} weight={600} mark={false} />
           </Box>
 
           <GlobalSearch />
@@ -224,44 +242,17 @@ const AppShell = () => {
           <ColorModeToggle />
           <NotificationBell />
 
-          <Divider orientation="vertical" flexItem sx={{ my: 1.75 }} />
-
-          <ButtonBase
+          {/* only the user's own avatar, in their own color, set a little apart from the icon buttons; name, email
+              and Log out are in the menu. A round button, so the hover shows as a soft ring around the avatar */}
+          <IconButton
             onClick={(e) => setUserMenuAnchor(e.currentTarget)}
             aria-label="Account menu"
             aria-haspopup="menu"
             aria-expanded={Boolean(userMenuAnchor)}
-            sx={{
-              display: "flex",
-              alignItems: "center",
-              gap: 1,
-              borderRadius: 1,
-              p: 0.5,
-              pr: 0.75,
-              ...pressable(0.96),
-              "&:hover, &[aria-expanded='true']": { bgcolor: "action.hover" },
-            }}
+            sx={{ ...TOP_BAR_BUTTON_SX, width: 40, height: 40, borderRadius: "50%", ml: 1 }}
           >
-            <Avatar
-              sx={{
-                bgcolor: "primary.main",
-                color: "primary.contrastText",
-                width: 28,
-                height: 28,
-                fontSize: 12,
-                fontWeight: 600,
-              }}
-            >
-              {initials(name)}
-            </Avatar>
-            <Typography
-              variant="body2"
-              sx={{ fontWeight: 500, color: "text.primary", display: { xs: "none", sm: "block" } }}
-            >
-              {name}
-            </Typography>
-            <KeyboardArrowDown fontSize="small" />
-          </ButtonBase>
+            <UserAvatar user={avatarUser} size={32} sx={{ fontSize: 13 }} />
+          </IconButton>
           <Menu
             anchorEl={userMenuAnchor}
             open={Boolean(userMenuAnchor)}
@@ -302,9 +293,10 @@ const AppShell = () => {
           ModalProps={{ keepMounted: true }}
           sx={{ display: { xs: "block", md: "none" }, "& .MuiDrawer-paper": { ...paperSx, width: SIDEBAR_WIDTH } }}
         >
-          {/* opens over the top bar, so it shows the logo itself */}
-          <Box sx={{ display: "flex", alignItems: "center", px: 3, height: HEADER_HEIGHT, flexShrink: 0 }}>
-            <Logo size={20} mark={false} />
+          {/* opens over the top bar, so it shows the logo itself, exactly where the bar has it
+              (15px padding + the 34px menu button + the 8px gap) */}
+          <Box sx={{ display: "flex", alignItems: "center", pl: "57px", height: HEADER_HEIGHT, flexShrink: 0 }}>
+            <Logo size={17} weight={600} mark={false} />
           </Box>
           {drawerContent(false)}
         </Drawer>

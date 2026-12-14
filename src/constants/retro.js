@@ -1,10 +1,10 @@
 // Sprint retrospective values as the backend sends them (retrospectives-docs.md)
 
-// the three fixed columns, in the order they're shown
+// the three fixed columns, in the order they're shown; `question` is what a new card in it answers
 export const RETRO_COLUMNS = [
-  { value: "WENT_WELL", label: "Went well" },
-  { value: "TO_IMPROVE", label: "To improve" },
-  { value: "IDEAS", label: "Ideas" },
+  { value: "WENT_WELL", label: "Went well", question: "What went well?" },
+  { value: "TO_IMPROVE", label: "To improve", question: "What held us back?" },
+  { value: "IDEAS", label: "Ideas", question: "What could we try next?" },
 ];
 
 // a retro is open as soon as it exists, and a closed one is never reopened

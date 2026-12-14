@@ -1,132 +1,34 @@
-import { useState } from "react";
-import { Link as RouterLink } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { useLocation } from "react-router-dom";
 import {
     Alert,
-    Box,
     Button,
-    IconButton,
-    LinearProgress,
-    Menu,
-    MenuItem,
-    Paper,
     Snackbar,
     Stack,
     Tooltip,
-    Typography,
 } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
-import FlagOutlinedIcon from "@mui/icons-material/FlagOutlined";
-import MoreVertIcon from "@mui/icons-material/MoreVert";
-import ToneChip from "../general/ToneChip";
+import OverviewSection, { CardAction } from "../projects/overview/OverviewSection";
+import { CARD_PX } from "../projects/overview/cardLayout";
 import LoadState from "../general/LoadState";
+import OverviewEmpty from "../projects/overview/OverviewEmpty";
 import ConfirmDialog from "../general/ConfirmDialog";
 import MilestoneDialog from "./MilestoneDialog";
+import MilestoneRow from "./MilestoneRow";
 import { deleteMilestone, listMilestones, restoreMilestone } from "../../api/milestonesApi";
 import { useAsync } from "../../hooks/useAsync";
 import { useLatched } from "../../hooks/useLatched";
 import { useSubmit } from "../../hooks/useSubmit";
-import { MILESTONE_ERROR_MESSAGES, MILESTONE_STATUS } from "../../constants/tasks";
-import { milestonePath } from "../../utils/project";
-import { MILESTONES_SECTION_ID, deleteMilestoneText, progressLabel } from "../../utils/milestone";
+import { MILESTONE_ERROR_MESSAGES } from "../../constants/tasks";
+import { MILESTONES_SECTION_ID, deleteMilestoneText } from "../../utils/milestone";
 import { HEADER_HEIGHT } from "../../theme/layout";
 import { errorMessage } from "../../utils/apiError";
-import { formatDate } from "../../utils/format";
 import { revealChildren } from "../../theme/motion";
 
 const isConflictOrArchived = (err) => {
     const status = err?.response?.status;
     const code = err?.response?.data?.code;
     return status === 409 || code === "WORKSPACE_ARCHIVED";
-};
-
-const MilestoneRow = ({ workspace, project, milestone, canManage, onEdit, onDelete }) => {
-    const [anchor, setAnchor] = useState(null);
-    const st = MILESTONE_STATUS[milestone.status] ?? MILESTONE_STATUS.UPCOMING;
-    const isEmpty = milestone.status === "EMPTY";
-
-    return (
-        <Box
-            sx={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                gap: 2,
-                p: 2,
-                borderBottom: 1,
-                borderColor: "divider",
-                "&:last-child": { borderBottom: 0 },
-                "&:hover": { bgcolor: "action.hover" },
-            }}
-        >
-            <Box sx={{ minWidth: 0, flex: 1 }}>
-                <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1, mb: 0.5 }}>
-                    <Typography
-                        component={RouterLink}
-                        to={milestonePath(workspace, project, milestone.id)}
-                        variant="body1"
-                        sx={{ fontWeight: 600, color: "text.primary", textDecoration: "none", "&:hover": { textDecoration: "underline" } }}
-                    >
-                        {milestone.name}
-                    </Typography>
-                    <ToneChip label={st.label} tone={st.tone} tag />
-                    <Typography variant="body2" color="text.secondary">
-                        {formatDate(milestone.targetDate)}
-                    </Typography>
-                </Box>
-
-                {isEmpty ? (
-                    <Typography variant="body2" color="text.secondary">
-                        No tasks yet
-                    </Typography>
-                ) : (
-                    <Box sx={{ display: "flex", alignItems: "center", gap: 2, mt: 1, maxWidth: 420 }}>
-                        <LinearProgress
-                            variant="determinate"
-                            value={milestone.progress?.percent ?? 0}
-                            color={milestone.status === "REACHED" ? "success" : milestone.status === "OVERDUE" ? "error" : "primary"}
-                            sx={{ flex: 1, height: 6, borderRadius: 3 }}
-                        />
-                        <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 500, whiteSpace: "nowrap" }}>
-                            {progressLabel(milestone.progress)}
-                        </Typography>
-                    </Box>
-                )}
-            </Box>
-
-            {canManage && (
-                <>
-                    <IconButton size="small" aria-label={`Actions for ${milestone.name}`} onClick={(e) => setAnchor(e.currentTarget)}>
-                        <MoreVertIcon fontSize="small" />
-                    </IconButton>
-                    <Menu
-                        anchorEl={anchor}
-                        open={Boolean(anchor)}
-                        onClose={() => setAnchor(null)}
-                        anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
-                        transformOrigin={{ vertical: "top", horizontal: "right" }}
-                    >
-                        <MenuItem
-                            onClick={() => {
-                                setAnchor(null);
-                                onEdit(milestone);
-                            }}
-                        >
-                            Edit
-                        </MenuItem>
-                        <MenuItem
-                            sx={{ color: "error.main" }}
-                            onClick={() => {
-                                setAnchor(null);
-                                onDelete(milestone);
-                            }}
-                        >
-                            Delete
-                        </MenuItem>
-                    </Menu>
-                </>
-            )}
-        </Box>
-    );
 };
 
 const ProjectMilestonesSection = ({ workspace, project, writable }) => {
@@ -146,6 +48,16 @@ const ProjectMilestonesSection = ({ workspace, project, writable }) => {
     const limit = data?.limit ?? 50;
     const canManage = writable && Boolean(data?.canManage);
     const limitReached = milestones.length >= limit;
+
+    // "View all milestones" (the Progress report) opens the Overview at this section: the router doesn't scroll to an
+    // anchor, and the list only has its height once loaded, so scroll then, once
+    const { hash } = useLocation();
+    const scrolled = useRef(false);
+    useEffect(() => {
+        if (hash !== `#${MILESTONES_SECTION_ID}` || !data || scrolled.current) return;
+        scrolled.current = true;
+        document.getElementById(MILESTONES_SECTION_ID)?.scrollIntoView({ block: "start" });
+    }, [hash, data]);
 
     const afterSaved = () => {
         setDialog(null);
@@ -183,60 +95,38 @@ const ProjectMilestonesSection = ({ workspace, project, writable }) => {
 
     return (
         <>
-            {/* the Project health card scrolls here for several overdue milestones; the margin keeps it below the top bar */}
-            <Paper
+            {/* the Project health card and the Progress report scroll here; the margin keeps it below the top bar */}
+            <OverviewSection
                 id={MILESTONES_SECTION_ID}
-                elevation={0}
-                sx={{ border: 1, borderColor: "divider", borderRadius: 2, overflow: "hidden", scrollMarginTop: HEADER_HEIGHT + 16 }}
-            >
-                <Box
-                    sx={{
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "space-between",
-                        gap: 2,
-                        px: 3,
-                        py: 2,
-                        borderBottom: 1,
-                        borderColor: "divider",
-                    }}
-                >
-                    <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-                        <FlagOutlinedIcon fontSize="small" sx={{ color: "text.secondary" }} />
-                        <Typography variant="h6">Milestones</Typography>
-                        <ToneChip label={milestones.length} />
-                    </Box>
-
-                    {canManage && (
+                sx={{ scrollMarginTop: HEADER_HEIGHT + 16 }}
+                title="Milestones"
+                count={data ? milestones.length : undefined}
+                action={
+                    canManage && (
                         <Tooltip title={limitReached ? `Maximum ${limit} milestones per project reached` : ""}>
-              <span>
-                <Button
-                    size="small"
-                    variant="contained"
-                    startIcon={<AddIcon />}
-                    disabled={limitReached}
-                    onClick={() => setDialog({ type: "create" })}
-                >
-                  Add milestone
-                </Button>
-              </span>
+                            <span>
+                                <CardAction
+                                    startIcon={<AddIcon />}
+                                    disabled={limitReached}
+                                    onClick={() => setDialog({ type: "create" })}
+                                >
+                                    Add
+                                </CardAction>
+                            </span>
                         </Tooltip>
-                    )}
-                </Box>
-
+                    )
+                }
+            >
                 {!data ? (
-                    <LoadState loading={!state.error} error={state.error} onRetry={state.reload} rows={3} />
+                    <LoadState loading={!state.error} error={state.error} onRetry={state.reload} rows={3} px={CARD_PX} avatar={false} />
                 ) : milestones.length === 0 ? (
-                    <Box sx={{ py: 4.5, px: 3, textAlign: "center" }}>
-                        <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 500 }}>
-                            No milestones yet.
-                        </Typography>
-                        <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-                            Define key dates and link tasks to track progress toward releases or demos.
-                        </Typography>
-                    </Box>
+                    <OverviewEmpty
+                        title="No milestones yet."
+                        hint="Define key dates and link tasks to track progress toward releases or demos."
+                    />
                 ) : (
-                    <Stack sx={revealChildren(1)}>
+                    // hairlines only between rows: the card's title has no line under it
+                    <Stack sx={{ pt: 0.5, pb: 1, "& > * + *": { borderTop: 1, borderColor: "divider" }, ...revealChildren(1) }}>
                         {milestones.map((m) => (
                             <MilestoneRow
                                 key={m.id}
@@ -250,7 +140,7 @@ const ProjectMilestonesSection = ({ workspace, project, writable }) => {
                         ))}
                     </Stack>
                 )}
-            </Paper>
+            </OverviewSection>
 
             {(shownDialog?.type === "create" || shownDialog?.type === "edit") && (
                 <MilestoneDialog

@@ -4,7 +4,8 @@ import ViewListOutlinedIcon from "@mui/icons-material/ViewListOutlined";
 import ViewColumnOutlinedIcon from "@mui/icons-material/ViewColumnOutlined";
 import ViewTimelineOutlinedIcon from "@mui/icons-material/ViewTimelineOutlined";
 import TimerOutlinedIcon from "@mui/icons-material/TimerOutlined";
-import BarChartOutlinedIcon from "@mui/icons-material/BarChartOutlined";
+// the outlined chart, so it has the same stroke as the other tab icons (BarChart is solid bars)
+import InsertChartOutlinedIcon from "@mui/icons-material/InsertChartOutlined";
 import FolderOpenOutlinedIcon from "@mui/icons-material/FolderOpenOutlined";
 import SettingsOutlinedIcon from "@mui/icons-material/SettingsOutlined";
 
@@ -21,7 +22,7 @@ const TABS = [
   { id: "timeline", label: "Timeline", Icon: ViewTimelineOutlinedIcon, membersOnly: true },
   { id: "sprints", label: "Sprints", Icon: TimerOutlinedIcon, scrumOnly: true },
   // Scrum: burndown, velocity and time; Kanban has the Time report only (PMP-50), see reportsFor
-  { id: "reports", label: "Reports", Icon: BarChartOutlinedIcon },
+  { id: "reports", label: "Reports", Icon: InsertChartOutlinedIcon },
   { id: "files", label: "Files", Icon: FolderOpenOutlinedIcon },
   // also the members ("People and access"), at settings/people
   { id: "settings", label: "Settings", Icon: SettingsOutlinedIcon },

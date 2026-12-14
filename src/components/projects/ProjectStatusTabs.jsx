@@ -18,7 +18,7 @@ const TabCount = ({ value, selected }) => (
     sx={{
       minWidth: 22,
       px: 0.75,
-      borderRadius: 1,
+      borderRadius: 999,
       fontSize: 12,
       fontWeight: 600,
       lineHeight: "20px",

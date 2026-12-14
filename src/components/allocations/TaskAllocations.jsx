@@ -63,7 +63,7 @@ const TaskAllocations = ({ workspace, project, task }) => {
         )}
       </Box>
       {!state.data ? (
-        <Paper elevation={0} sx={{ mt: 1, border: 1, borderColor: "divider", borderRadius: 2 }}>
+        <Paper elevation={0} sx={{ mt: 1, border: 1, borderColor: "divider" }}>
           <LoadState loading={!state.error} error={state.error} onRetry={state.reload} rows={2} />
         </Paper>
       ) : allocations.length === 0 ? (
@@ -71,7 +71,7 @@ const TaskAllocations = ({ workspace, project, task }) => {
           {own ? "You aren't allocated to this task." : "No one is allocated to this task."}
         </Typography>
       ) : (
-        <Paper elevation={0} sx={{ mt: 1, px: 1.5, border: 1, borderColor: "divider", borderRadius: 2 }}>
+        <Paper elevation={0} sx={{ mt: 1, px: 1.5, border: 1, borderColor: "divider" }}>
           {allocations.map((allocation, index) => (
             <Box key={allocation.id} sx={{ borderTop: index > 0 ? 1 : 0, borderColor: "divider" }}>
               <AllocationItem

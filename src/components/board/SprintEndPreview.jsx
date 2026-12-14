@@ -5,7 +5,7 @@ const plural = (count, noun) => `${count} ${noun}${count === 1 ? "" : "s"}`;
 
 // points on top, what they are, and how many items
 const Count = ({ points, label, count, tone }) => (
-  <Box sx={{ flex: 1, minWidth: 0, p: 1.5, border: 1, borderColor: "divider", borderRadius: 1.5, textAlign: "center" }}>
+  <Box sx={{ flex: 1, minWidth: 0, p: 1.5, border: 1, borderColor: "divider", borderRadius: 2, textAlign: "center" }}>
     <Typography sx={{ fontWeight: 700, fontSize: 24, color: tone }}>{formatEstimate(points) || "0"}</Typography>
     <Typography variant="body2" sx={{ fontWeight: 600 }}>
       {label}
@@ -38,7 +38,7 @@ export const UnfinishedList = ({ items }) => (
   <Box
     component="ul"
     aria-label="Unfinished items"
-    sx={{ listStyle: "none", m: 0, p: 0, border: 1, borderColor: "divider", borderRadius: 1.5, maxHeight: 240, overflowY: "auto" }}
+    sx={{ listStyle: "none", m: 0, p: 0, border: 1, borderColor: "divider", borderRadius: 2, maxHeight: 240, overflowY: "auto" }}
   >
     {items.map((item, index) => {
       const estimate = formatEstimate(item.estimate);

@@ -1,12 +1,14 @@
+import { sprintDateRange, sprintEndText } from "./sprintReport.js";
+
 const STORAGE_KEY = "sprintory.burndownOptions";
 
 export const UNIT_OPTIONS = [
-  { value: "points", label: "Story points" },
-  { value: "tasks", label: "Task count" },
+  { value: "points", label: "Points" },
+  { value: "tasks", label: "Tasks" },
 ];
 
 export const DAY_OPTIONS = [
-  { value: "working", label: "Working days only" },
+  { value: "working", label: "Working days" },
   { value: "calendar", label: "Calendar days" },
 ];
 
@@ -87,6 +89,49 @@ export const scopeChangeText = (change, unit) => {
   const one = Math.abs(change) === 1;
   const word = unit === "TASKS" ? (one ? "task" : "tasks") : one ? "pt" : "pts";
   return `${signed(change)} ${word}`;
+};
+
+const unitWord = (value, unit) =>
+  unit === "TASKS" ? (value === 1 ? "task" : "tasks") : value === 1 ? "pt" : "pts";
+
+// the summary's big number and its words: "27 pts left", "7 pts left at the end" once the sprint has ended
+export const remainingText = ({ summary, unit, sprintStatus }) => {
+  const { remaining, currentScope } = summary;
+  if (remaining === 0 && currentScope > 0) return { value: "", text: "All work done" };
+  const ended = sprintStatus !== "ACTIVE";
+  return { value: formatAmount(remaining), text: `${unitWord(remaining, unit)} left${ended ? " at the end" : ""}` };
+};
+
+// what the status is measured against: the ideal line's value for today; "" when today isn't on it, the sprint has
+// ended or it has no ideal line (imported from Jira)
+export const idealTodayText = ({ dates, ideal, today, unit, sprintStatus }) => {
+  const index = sprintStatus === "ACTIVE" ? todayIndex(dates, today) : null;
+  const value = index == null ? null : ideal[index];
+  return value == null ? "" : `${formatAmount(value)} ${unitWord(value, unit)} should be left by today`;
+};
+
+// "11 of 38 pts done · 35 committed at the start, +3 since"
+export const scopeText = ({ summary, unit }) => {
+  const { committed, currentScope, scopeChange, done } = summary;
+  const parts = [`${formatAmount(done)} of ${formatAmount(currentScope)} ${unitWord(currentScope, unit)} done`];
+  if (committed != null) {
+    parts.push(`${formatAmount(committed)} committed at the start${scopeChange ? `, ${signed(scopeChange)} since` : ""}`);
+  }
+  return parts.join(" · ");
+};
+
+// under the title: the sprint's dates, then the time left or how it ended; `burndown` (null while it loads) has the
+// server's today and, when only working days count, how many of those are left
+export const sprintFactsText = (sprint, burndown) => {
+  const workingLeft = burndown?.sprintStatus === "ACTIVE" && burndown.days === "WORKING" ? burndown.summary.daysLeft : 0;
+  return [
+    sprintDateRange(sprint.startDate, sprint.endDate),
+    workingLeft > 0
+      ? `${workingLeft} working ${workingLeft === 1 ? "day" : "days"} left`
+      : sprintEndText({ ...sprint, endedOn: sprint.completedAt?.slice(0, 10) }, burndown?.today),
+  ]
+    .filter(Boolean)
+    .join(" · ");
 };
 
 export const unestimatedText = (count) =>

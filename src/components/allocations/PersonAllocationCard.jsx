@@ -39,8 +39,8 @@ const LAST_COLUMN_PR = { xs: 2, sm: 3 };
 // ALLOCATION | START | END | STATUS
 const HEAD_SX = { typography: "caption", fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.04em", color: "text.secondary" };
 
-// read only by screen readers
-const HIDDEN_SX = { position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap" };
+// read only by screen readers (px on purpose: in sx a plain 1 means 100%, which made the page scroll)
+const HIDDEN_SX = { position: "absolute", width: "1px", height: "1px", overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap" };
 
 const avatarUser = (user) => ({ userId: user.id, firstName: user.name, lastName: "" });
 
@@ -127,9 +127,8 @@ const CurrentShare = ({ percent }) => {
         sx={{
           mt: 0.75,
           height: 6,
-          borderRadius: 3,
           bgcolor: "action.hover",
-          "& .MuiLinearProgress-bar": { borderRadius: 3, bgcolor: tone ?? "transparent" },
+          "& .MuiLinearProgress-bar": { borderRadius: 999, bgcolor: tone ?? "transparent" },
         }}
       />
     </Box>
@@ -143,7 +142,7 @@ const PersonAllocationCard = ({ workspace, project, person, today, canManage, ex
   const regionId = `allocations-of-${user.id}`;
 
   return (
-    <Paper elevation={0} component="li" sx={{ listStyle: "none", border: 1, borderColor: "divider", borderRadius: 2, overflow: "hidden" }}>
+    <Paper elevation={0} component="li" sx={{ listStyle: "none", border: 1, borderColor: "divider", overflow: "hidden" }}>
       <Box sx={{ display: "flex", alignItems: "center", flexWrap: { xs: "wrap", sm: "nowrap" }, gap: { xs: 1.5, sm: 2.5 }, px: { xs: 2, sm: 3 }, py: 2 }}>
         <UserAvatar user={avatarUser(user)} size={40} />
         <Box sx={{ flex: 1, minWidth: 0 }}>
@@ -180,7 +179,7 @@ const PersonAllocationCard = ({ workspace, project, person, today, canManage, ex
               No allocations yet.
             </Typography>
           ) : (
-            <TableContainer sx={{ overflowX: "auto" }}>
+            <TableContainer sx={{ position: "relative", overflowX: "auto" }}>
               <Table size="small" aria-label={`${user.name}'s allocations`}>
                 <TableHead>
                   <TableRow>

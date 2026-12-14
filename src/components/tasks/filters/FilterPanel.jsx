@@ -52,7 +52,7 @@ const FilterPanel = ({ filters, onChange, groups }) => {
               minWidth: 20,
               height: 20,
               px: 0.75,
-              borderRadius: 10,
+              borderRadius: 999,
               display: "inline-flex",
               alignItems: "center",
               justifyContent: "center",
@@ -78,7 +78,7 @@ const FilterPanel = ({ filters, onChange, groups }) => {
             role: "dialog",
             "aria-label": "Filter tasks",
             // phones: full width minus the popover's 16px margin on each side
-            sx: { mt: 0.75, width: { xs: "calc(100vw - 32px)", sm: 620 }, maxWidth: 620, borderRadius: 2.5 },
+            sx: { mt: 0.75, width: { xs: "calc(100vw - 32px)", sm: 620 }, maxWidth: 620 },
           },
         }}
       >

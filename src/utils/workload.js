@@ -33,9 +33,6 @@ export const workloadPath = (workspace, project) => `${projectPath(workspace, pr
 export const FROM_WORKLOAD = { from: "workload" };
 export const isFromWorkload = (state) => state?.from === FROM_WORKLOAD.from;
 
-// how many warnings the list shows before "Show all"
-export const WORKLOAD_WARNINGS_SHOWN = 5;
-
 // the query: no dates means the server's default range starting today (also what Today does)
 export const workloadParams = (granularity, range = null) => ({
   granularity,
@@ -87,11 +84,22 @@ const asDate = (iso) => new Date(`${iso}T00:00:00Z`);
 // "18 Jan" (dates are calendar days, read in UTC so a time zone never moves them)
 export const workloadDay = (iso) => shortDay.format(asDate(iso));
 
-// a column's heading: weekly "18 Jan" over "to 24 Jan", daily "18 Jan" over "Mon"
-export const workloadColumnLabel = (bucket, granularity) =>
-  granularity === "day"
-    ? { title: workloadDay(bucket.start), subtitle: weekday.format(asDate(bucket.start)) }
-    : { title: workloadDay(bucket.start), subtitle: bucket.end === bucket.start ? "" : `to ${workloadDay(bucket.end)}` };
+const dayNumber = (iso) => String(Number(iso.slice(8)));
+
+// "18 – 24 Jan", "28 Dec – 3 Jan", "24 Jan" for one day
+const shortSpan = ({ start, end }) => {
+  if (start === end) return workloadDay(start);
+  const sameMonth = start.slice(0, 7) === end.slice(0, 7);
+  return `${sameMonth ? dayNumber(start) : workloadDay(start)} – ${workloadDay(end)}`;
+};
+
+// a column's heading: weekly "18 – 24 Jan"; daily "18" with its weekday and month. `full` is the whole date in words
+export const workloadColumnLabel = (bucket, granularity) => {
+  const span = shortSpan(bucket);
+  if (granularity !== "day") return { title: span, full: span };
+  const name = weekday.format(asDate(bucket.start));
+  return { title: dayNumber(bucket.start), weekday: name, month: span.split(" ")[1], full: `${name} ${span}` };
+};
 
 // the column holding the server's today
 export const isCurrentBucket = (bucket, today) => Boolean(today && bucket.start <= today && today <= bucket.end);
@@ -99,16 +107,22 @@ export const isCurrentBucket = (bucket, today) => Boolean(today && bucket.start 
 // a Saturday or Sunday (daily columns are shaded)
 export const isWeekend = (iso) => [0, 6].includes(asDate(iso).getUTCDay());
 
-// the person's highest bucket in the range shown (the first one on a tie), or null without buckets: "Peak 90%".
-// Only picks among the server's totals, never adds anything up
-export const personPeak = (buckets = []) =>
-  buckets.reduce((peak, bucket) => (!peak || bucket.total > peak.total ? bucket : peak), null);
+// a Monday (Daily draws a line before it)
+export const startsWeek = (iso) => asDate(iso).getUTCDay() === 1;
 
-// the row as runs of columns: buckets in a row that are near full or overallocated with the very same numbers become
-// one run (drawn as one bar across them); every other bucket is a run of one. { index, count, bucket, start, end }
+// nothing in the whole range
+export const isWorkloadEmpty = (person) => person.buckets.every((bucket) => bucket.total === 0);
+
+// that person's row: "Nothing planned in these 8 weeks"
+export const nothingPlannedText = (granularity, count) => {
+  const unit = granularity === "day" ? "day" : "week";
+  return count === 1 ? `Nothing planned this ${unit}` : `Nothing planned in these ${count} ${unit}s`;
+};
+
+// the row as runs of columns: buckets in a row with the very same numbers become one run, drawn as one bar across
+// them (or as one gap at 0%). { index, count, bucket, start, end }
 export const workloadRuns = (buckets = []) => {
   const same = (a, b) =>
-    isWorkloadAlert(a.level) &&
     a.level === b.level &&
     a.total === b.total &&
     a.thisProject === b.thisProject &&
@@ -150,6 +164,12 @@ export const dayList = (dates = []) => {
 // "This project 60% + other projects 50% = 110%" (other projects are never named, §2)
 export const workloadSplit = (bucket) =>
   `This project ${bucket.thisProject}% + other projects ${bucket.otherProjects}% = ${bucket.total}%`;
+
+// the split on a bar, when it has one: "60% here, 50% elsewhere"; "" when it's all in this project
+export const workloadShare = ({ thisProject, otherProjects }) => {
+  if (!otherProjects) return "";
+  return thisProject ? `${thisProject}% here, ${otherProjects}% elsewhere` : "all elsewhere";
+};
 
 // a weekly cell's highest day. A week's number is its highest day, not a sum or an average; when several days tie,
 // the split is the first one's (§2), so the tooltip says so

@@ -39,5 +39,5 @@ own route from `type` and the ids (`searchResultPath`).
 - **Results page** `/search?q=&workspaceId=|projectId=&type=&page=`: all state in the url; tabs per kind (`types`
   with one value), 20 per page.
 - **Where a hit goes:** workspace → its page, project → its Overview, team → `/workspaces/<slug>/teams?team=<id>`
-  (TeamsPage selects it, also when it isn't on the loaded page, and drops the param), task → the task page
+  (TeamsPage opens it, also when it isn't on the loaded page of its list), task → the task page
   (`taskPath`). A workspace not in the user's list yet is linked by id; the guard redirects to the slug.

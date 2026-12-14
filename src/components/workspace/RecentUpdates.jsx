@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Avatar, Box, List, ListItemButton, Typography } from "@mui/material";
 import { NotificationsNoneOutlined } from "@mui/icons-material";
-import SectionCard from "../general/SectionCard";
+import HomeSection from "./HomeSection";
 import LoadState from "../general/LoadState";
 import UserAvatar from "../general/UserAvatar";
 import { useOpenNotification } from "../../hooks/useOpenNotification";
@@ -19,7 +19,7 @@ const ActorAvatar = ({ actor }) =>
 
 // the caller's latest notifications in this workspace (the bell has all of them), loaded by the page (`feed`, a
 // useAsync state); a click opens one like the bell does
-const RecentUpdates = ({ feed }) => {
+const RecentUpdates = ({ feed, sx }) => {
   const { opening, itemErrors, open } = useOpenNotification();
   // ids opened from here, read since the list loaded
   const [readHere, setReadHere] = useState(() => new Set());
@@ -28,15 +28,19 @@ const RecentUpdates = ({ feed }) => {
   const markRead = (id) => setReadHere((prev) => new Set(prev).add(id));
 
   return (
-    <SectionCard title="Recent updates">
+    <HomeSection id="recent-updates" title="Recent updates" sx={sx}>
       <LoadState
         loading={feed.loading && !feed.data}
         error={feed.error}
         onRetry={feed.reload}
         rows={3}
-        isEmpty={items.length === 0}
-        emptyMessage="No updates yet. Mentions, assignments and sprint changes in this workspace show up here."
+        px={0}
       >
+        {items.length === 0 && (
+          <Typography variant="body1" sx={{ py: 2, color: "text.secondary" }}>
+            Mentions, assignments and sprint changes in this workspace show up here.
+          </Typography>
+        )}
         <List disablePadding>
           {items.map((n) => {
             const unread = !n.read && !readHere.has(n.id);
@@ -48,11 +52,10 @@ const RecentUpdates = ({ feed }) => {
                 sx={{
                   alignItems: "flex-start",
                   gap: 1.5,
-                  px: { xs: 2, sm: 2.5 },
+                  // the text starts on the column's edge, the gray under the pointer reaches past it
+                  mx: -1.5,
+                  px: 1.5,
                   py: 1.25,
-                  borderBottom: 1,
-                  borderColor: "divider",
-                  "&:last-of-type": { borderBottom: 0 },
                 }}
               >
                 <ActorAvatar actor={n.actor} />
@@ -61,12 +64,12 @@ const RecentUpdates = ({ feed }) => {
                     {n.message}
                   </Typography>
                   {n.excerpt && (
-                    <Typography variant="body2" color="text.secondary" noWrap sx={{ mt: 0.25, fontStyle: "italic" }}>
+                    <Typography variant="body2" noWrap sx={{ mt: 0.25, color: "text.secondary" }}>
                       “{n.excerpt}”
                     </Typography>
                   )}
                   {/* every item here is this workspace's, so only the project is named */}
-                  <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 0.25 }}>
+                  <Typography variant="caption" sx={{ display: "block", mt: 0.25, color: "text.secondary" }}>
                     {[n.project?.name, timeAgo(n.createdAt)].filter(Boolean).join(" · ")}
                   </Typography>
                   {itemErrors[n.id] && (
@@ -87,7 +90,7 @@ const RecentUpdates = ({ feed }) => {
           })}
         </List>
       </LoadState>
-    </SectionCard>
+    </HomeSection>
   );
 };
 

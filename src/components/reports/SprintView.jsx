@@ -1,157 +1,52 @@
 import { useEffect, useState } from "react";
 import { Link as RouterLink, useSearchParams } from "react-router-dom";
-import {
-    Alert,
-    Box,
-    Button,
-    Collapse,
-    IconButton,
-    Link,
-    MenuItem,
-    Paper,
-    Stack,
-    Table,
-    TableBody,
-    TableCell,
-    TableContainer,
-    TableHead,
-    TableRow,
-    TextField,
-    Typography,
-} from "@mui/material";
-import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
-import ExpandLessIcon from "@mui/icons-material/ExpandLess";
-import ShowChartOutlinedIcon from "@mui/icons-material/ShowChartOutlined";
-import BarChartOutlinedIcon from "@mui/icons-material/BarChartOutlined";
+import { Alert, Box, Button, Typography } from "@mui/material";
 import LoadState from "../general/LoadState";
-import ToneChip from "../general/ToneChip";
-import UserAvatar from "../general/UserAvatar";
-import { getSprintReport } from "../../api/reportsApi";
+import SprintState from "../tasks/SprintState";
 import ExportButton from "./ExportButton";
+import SprintOutcome from "./SprintOutcome";
+import SprintPicker from "./SprintPicker";
+import SprintTasks from "./SprintTasks";
 import { exportSprintReport } from "../../api/exportsApi";
+import { getSprintReport } from "../../api/reportsApi";
 import { listEndedSprints, listSprints } from "../../api/sprintsApi";
 import { useAsync } from "../../hooks/useAsync";
 import { useKeptData } from "../../hooks/useKeptData";
 import { errorMessage } from "../../utils/apiError";
-import { formatDate } from "../../utils/format";
 import { projectTabPath } from "../../utils/project";
-import { formatEstimate, taskPath } from "../../utils/task";
-import { unestimatedTasksText } from "../../utils/progressReport";
 import {
     SPRINT_REPORT_ERROR_MESSAGES,
     buildSprintSelectorOptions,
     defaultSprintReportId,
-    goalAchievedMeta,
-    sprintMetricRows,
-    sprintReportStatusMeta,
+    sprintDateRange,
+    sprintEndText,
 } from "../../utils/sprintReport";
 import { reveal } from "../../theme/motion";
 import { useReloadOnFocus } from "./useReloadOnFocus";
 
 const HISTORY_PAGE_SIZE = 20;
 
-const avatarUser = (assignee) => ({ userId: assignee.id, firstName: assignee.name, lastName: "" });
-
-// Collapsible group of sprint tasks (completed, carried over / not done yet, removed, added after start)
-const SprintTaskGroup = ({ title, items = [], workspace, project, defaultOpen = true }) => {
-    const [open, setOpen] = useState(defaultOpen);
-
+// under the title: the state, the dates and how it ended or how long is left; a running sprint's numbers still move
+const SprintFacts = ({ sprint, today, live }) => {
+    const facts = [
+        sprintDateRange(sprint.startDate, sprint.endDate),
+        sprintEndText(sprint, today),
+        live && "numbers can still change",
+    ].filter(Boolean);
     return (
-        <Paper variant="outlined" elevation={0} sx={{ borderRadius: 2, overflow: "hidden" }}>
-            <Box
-                onClick={() => setOpen((prev) => !prev)}
-                sx={{
-                    px: 2,
-                    py: 1.25,
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 1,
-                    cursor: "pointer",
-                    bgcolor: "background.default",
-                    "&:hover": { bgcolor: "action.hover" },
-                }}
-            >
-                <Typography variant="subtitle1" component="h3" sx={{ flexGrow: 1 }}>
-                    {title}
-                </Typography>
-                <ToneChip tag label={String(items.length)} />
-                <IconButton
-                    size="small"
-                    aria-expanded={open}
-                    aria-label={open ? `Collapse ${title}` : `Expand ${title}`}
-                    onClick={(e) => {
-                        e.stopPropagation();
-                        setOpen((prev) => !prev);
-                    }}
-                >
-                    {open ? <ExpandLessIcon fontSize="small" /> : <ExpandMoreIcon fontSize="small" />}
-                </IconButton>
-            </Box>
-
-            <Collapse in={open}>
-                {items.length === 0 ? (
-                    <Typography variant="body2" color="text.secondary" sx={{ px: 2, py: 1.5, borderTop: 1, borderColor: "divider" }}>
-                        No tasks in this group.
-                    </Typography>
-                ) : (
-                    <TableContainer sx={{ borderTop: 1, borderColor: "divider" }}>
-                        <Table size="small" aria-label={title}>
-                            <TableHead>
-                                <TableRow>
-                                    <TableCell sx={{ width: 120 }}>Key</TableCell>
-                                    <TableCell>Title</TableCell>
-                                    <TableCell align="right" sx={{ width: 90 }}>
-                                        Points
-                                    </TableCell>
-                                    <TableCell sx={{ width: 200 }}>Assignee</TableCell>
-                                </TableRow>
-                            </TableHead>
-                            <TableBody>
-                                {items.map((item) => (
-                                    <TableRow key={`${item.taskId}-${item.key}`} sx={{ "&:last-child > *": { borderBottom: 0 } }}>
-                                        <TableCell sx={{ whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>
-                                            {item.deleted ? (
-                                                <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.75, color: "text.secondary" }}>
-                                                    {item.key}
-                                                    <ToneChip tag label="Deleted" />
-                                                </Box>
-                                            ) : (
-                                                <Link component={RouterLink} to={taskPath(workspace, project, item.taskId)} underline="hover">
-                                                    {item.key}
-                                                </Link>
-                                            )}
-                                        </TableCell>
-                                        <TableCell sx={{ overflowWrap: "anywhere" }}>{item.title}</TableCell>
-                                        <TableCell align="right" sx={{ whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>
-                                            {item.points == null ? "–" : `${formatEstimate(item.points)} pts`}
-                                        </TableCell>
-                                        <TableCell>
-                                            {item.assignee ? (
-                                                <Box sx={{ display: "flex", alignItems: "center", gap: 1, minWidth: 0 }}>
-                                                    <UserAvatar user={avatarUser(item.assignee)} size={24} />
-                                                    <Typography variant="body2" noWrap>
-                                                        {item.assignee.name}
-                                                    </Typography>
-                                                </Box>
-                                            ) : (
-                                                <Typography variant="body2" color="text.secondary">
-                                                    Unassigned
-                                                </Typography>
-                                            )}
-                                        </TableCell>
-                                    </TableRow>
-                                ))}
-                            </TableBody>
-                        </Table>
-                    </TableContainer>
-                )}
-            </Collapse>
-        </Paper>
+        <Box sx={{ mt: 0.5, display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: 1.5, rowGap: 0.25 }}>
+            <SprintState status={sprint.status} />
+            <Typography variant="body2" sx={{ color: "text.secondary" }}>
+                {facts.join(" · ")}
+            </Typography>
+        </Box>
     );
 };
 
 // Reports → Sprint (Scrum only, R22, PMP-55, backend reports-docs.md §5).
 // Selector lists active and ended sprints (newest first, never PLANNED), defaulting to the last ended sprint.
+// The sprint's name is the picker, with its state and dates under it and the links to its other reports on the right;
+// then the goal beside the share of work done in one panel, and the task lists as tabs right on the page.
 const SprintView = ({ workspace, project, projectId }) => {
     const [searchParams, setSearchParams] = useSearchParams();
     const [extraHistory, setExtraHistory] = useState({ data: null, pages: [], error: "" });
@@ -169,9 +64,9 @@ const SprintView = ({ workspace, project, projectId }) => {
         { fallback: "Couldn't load the sprints. Please try again." },
     );
 
+    // Drop paginated extras whenever page 0 reloads (e.g. when returning to the tab)
     const extraPages = extraHistory.data === sprintsState.data ? extraHistory.pages : [];
     const loadMoreError = extraHistory.data === sprintsState.data ? extraHistory.error : "";
-    // Drop paginated extras whenever page 0 reloads (e.g. when returning to the tab)
 
     const firstPage = sprintsState.data?.firstEndedPage;
     const endedSprints = [
@@ -212,8 +107,9 @@ const SprintView = ({ workspace, project, projectId }) => {
         );
     }, [linkedMissing, setSearchParams]);
 
+    // loads the next page of ended sprints and returns it (null when it failed or nothing is left)
     const handleLoadMoreHistory = async () => {
-        if (!lastLoadedPage || loadingMore) return;
+        if (!lastLoadedPage || loadingMore) return null;
         const currentData = sprintsState.data;
         setLoadingMore(true);
         setExtraHistory((prev) => ({
@@ -231,19 +127,21 @@ const SprintView = ({ workspace, project, projectId }) => {
                 pages: [...(prev.data === currentData ? prev.pages : []), next],
                 error: "",
             }));
+            return next;
         } catch (err) {
             setExtraHistory((prev) => ({
                 data: currentData,
                 pages: prev.data === currentData ? prev.pages : [],
                 error: errorMessage(err, "Couldn't load older sprints. Please try again."),
             }));
+            return null;
         } finally {
             setLoadingMore(false);
         }
     };
 
     const changeSprint = (value) => {
-        if (!value || value === "__load_more__") return;
+        if (!value) return;
         setSearchParams((params) => {
             params.set("sprintId", value);
             return params;
@@ -256,229 +154,75 @@ const SprintView = ({ workspace, project, projectId }) => {
 
     if (!sprintId) {
         return (
-            <Paper variant="outlined" elevation={0} sx={{ p: 4, textAlign: "center", borderRadius: 2 }}>
-                <Typography color="text.secondary">No sprint has started yet.</Typography>
-            </Paper>
+            <Typography sx={{ py: 6, textAlign: "center", color: "text.secondary" }}>
+                No sprint has started yet.
+            </Typography>
         );
     }
 
-    const selectorOptions = buildSprintSelectorOptions(
-        sprintsState.data.current,
-        endedSprints,
-        report?.sprint,
-    );
+    const selectorOptions = buildSprintSelectorOptions(sprintsState.data.current, endedSprints, report?.sprint);
+    const current = selectorOptions.find((option) => option.value === String(sprintId)) ?? report?.sprint;
     const reportsBase = projectTabPath(workspace, project, "reports");
 
     const renderReportBody = () => {
         if (reportState.errorCode === "CONFLICT") {
-            return <Alert severity="info">Sprint has not started.</Alert>;
+            return <Alert severity="info" sx={{ mt: 3 }}>Sprint has not started.</Alert>;
         }
         if (!report) {
-            return <LoadState loading={!reportState.error} error={reportState.error} onRetry={reportState.reload} rows={6} />;
+            return (
+                <Box sx={{ mt: 3 }}>
+                    <LoadState loading={!reportState.error} error={reportState.error} onRetry={reportState.reload} rows={6} />
+                </Box>
+            );
         }
 
-        const { sprint } = report;
-        const status = sprintReportStatusMeta(sprint.status);
-        const goalOutcome = sprint.goalAchieved ? goalAchievedMeta(sprint.goalAchieved) : null;
-        const metricRows = sprintMetricRows(report);
-
         return (
-            <Stack spacing={2.5} sx={{ opacity: reportState.loading ? 0.65 : 1 }}>
-                {report.live && (
-                    <Alert severity="info">In progress, numbers may change</Alert>
-                )}
-
-                {/* Header: name, dates, status, goal outcome / cancellation reason, links to Burndown & Velocity */}
-                <Paper variant="outlined" elevation={0} sx={{ p: { xs: 2, sm: 2.5 }, borderRadius: 2, ...reveal(0) }}>
-                    <Stack spacing={1.5}>
-                        <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1.25 }}>
-                            <Typography variant="h6" component="h3">
-                                {sprint.name}
-                            </Typography>
-                            <ToneChip tag label={status.label} tone={status.tone} />
-                            {(sprint.startDate || sprint.endDate) && (
-                                <Typography variant="body2" color="text.secondary">
-                                    {sprint.startDate ? formatDate(sprint.startDate) : "—"} –{" "}
-                                    {sprint.endDate ? formatDate(sprint.endDate) : "—"}
-                                    {sprint.endedOn ? ` · Ended ${formatDate(sprint.endedOn)}` : ""}
-                                </Typography>
-                            )}
-                            <Box sx={{ flexGrow: 1 }} />
-                            <Stack direction="row" spacing={1}>
-                                <Button
-                                    component={RouterLink}
-                                    to={`${reportsBase}/burndown?sprint=${sprint.id}`}
-                                    size="small"
-                                    variant="outlined"
-                                    startIcon={<ShowChartOutlinedIcon />}
-                                >
-                                    View burndown
-                                </Button>
-                                <Button
-                                    component={RouterLink}
-                                    to={`${reportsBase}/velocity`}
-                                    size="small"
-                                    variant="outlined"
-                                    startIcon={<BarChartOutlinedIcon />}
-                                >
-                                    View velocity
-                                </Button>
-                            </Stack>
-                        </Box>
-
-                        {sprint.goal && (
-                            <Box>
-                                <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>
-                                    Sprint goal
-                                </Typography>
-                                <Typography variant="body2">{sprint.goal}</Typography>
-                            </Box>
-                        )}
-
-                        {sprint.status === "COMPLETED" && goalOutcome && (
-                            <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1 }}>
-                                <Typography variant="body2" color="text.secondary">
-                                    Goal achieved:
-                                </Typography>
-                                <ToneChip tag label={goalOutcome.label} tone={goalOutcome.tone} />
-                                {sprint.goalNote && (
-                                    <Typography variant="body2" color="text.secondary">
-                                        — {sprint.goalNote}
-                                    </Typography>
-                                )}
-                            </Box>
-                        )}
-
-                        {sprint.status === "CANCELLED" && (
-                            <Alert severity="warning">
-                                Cancelled{sprint.cancelReason ? `: ${sprint.cancelReason}` : "."}
-                            </Alert>
-                        )}
-                    </Stack>
-                </Paper>
-
-                {/* Numbers table: Points and Tasks */}
-                <Paper variant="outlined" elevation={0} sx={{ borderRadius: 2, overflow: "hidden", ...reveal(1) }}>
-                    <TableContainer>
-                        <Table size="small" aria-label="Sprint metrics">
-                            <TableHead>
-                                <TableRow>
-                                    <TableCell>Metric</TableCell>
-                                    <TableCell align="right">Story points</TableCell>
-                                    <TableCell align="right">Tasks</TableCell>
-                                </TableRow>
-                            </TableHead>
-                            <TableBody>
-                                {metricRows.map((row) => (
-                                    <TableRow
-                                        key={row.key}
-                                        sx={{
-                                            "&:last-child > *": { borderBottom: 0 },
-                                            ...(row.key === "completionPercent" && { bgcolor: "background.default" }),
-                                        }}
-                                    >
-                                        <TableCell>{row.label}</TableCell>
-                                        <TableCell align="right" sx={{ fontVariantNumeric: "tabular-nums" }}>
-                                            {row.points}
-                                        </TableCell>
-                                        <TableCell align="right" sx={{ fontVariantNumeric: "tabular-nums" }}>
-                                            {row.tasks}
-                                        </TableCell>
-                                    </TableRow>
-                                ))}
-                            </TableBody>
-                        </Table>
-                    </TableContainer>
-                </Paper>
-
-                {report.unestimatedTasks > 0 && (
-                    <Alert severity="info">{unestimatedTasksText(report.unestimatedTasks)}</Alert>
-                )}
-
-                {/* Collapsible task lists grouped by outcome (AC 22) */}
-                <Stack spacing={1.5} sx={reveal(2)}>
-                    <SprintTaskGroup
-                        title="Completed"
-                        items={report.tasks?.completed ?? []}
-                        workspace={workspace}
-                        project={project}
-                    />
-                    {report.live ? (
-                        <SprintTaskGroup
-                            title="Not done yet"
-                            items={report.tasks?.notDone ?? []}
-                            workspace={workspace}
-                            project={project}
-                        />
-                    ) : (
-                        <SprintTaskGroup
-                            title="Carried over"
-                            items={report.tasks?.carriedOver ?? []}
-                            workspace={workspace}
-                            project={project}
-                        />
-                    )}
-                    <SprintTaskGroup
-                        title="Removed"
-                        items={report.tasks?.removed ?? []}
-                        workspace={workspace}
-                        project={project}
-                        defaultOpen={false}
-                    />
-                    <SprintTaskGroup
-                        title="Added after start"
-                        items={report.tasks?.addedAfterStart ?? []}
-                        workspace={workspace}
-                        project={project}
-                        defaultOpen={false}
-                    />
-                </Stack>
-            </Stack>
+            <Box key={report.sprint.id} sx={{ mt: 2.5, opacity: reportState.loading ? 0.65 : 1 }}>
+                <SprintOutcome report={report} sx={reveal(0)} />
+                <SprintTasks report={report} workspace={workspace} project={project} sx={{ mt: 3, ...reveal(1) }} />
+            </Box>
         );
     };
 
     return (
-        <Stack spacing={2.5}>
-            <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 2 }}>
-                <TextField
-                    select
-                    size="small"
-                    label="Sprint"
-                    value={selectorOptions.some((option) => option.value === sprintId) ? sprintId : ""}
-                    onChange={(e) => changeSprint(e.target.value)}
-                    sx={{ minWidth: { xs: "100%", sm: 260 } }}
-                >
-                    {selectorOptions.map((option) => (
-                        <MenuItem key={option.value} value={option.value}>
-                            {option.label}
-                        </MenuItem>
-                    ))}
-                    {hasMoreHistory && (
-                        <MenuItem
-                            value="__load_more__"
-                            disabled={loadingMore}
-                            onClick={(e) => {
-                                e.preventDefault();
-                                e.stopPropagation();
-                                handleLoadMoreHistory();
-                            }}
-                            sx={{ color: "navActive.text", justifyContent: "center" }}
-                        >
-                            {loadingMore ? "Loading older sprints..." : "Load older sprints"}
-                        </MenuItem>
-                    )}
-                </TextField>
-                {/* the sprint on screen; a planned sprint has no report, so nothing to export */}
-                <ExportButton
-                    onExport={(format) => exportSprintReport(project, { id: sprintId }, format)}
-                    disabled={!sprintId || !report}
-                    sx={{ ml: "auto" }}
-                />
+        <Box>
+            <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "flex-start", justifyContent: "space-between", gap: 2 }}>
+                <Box sx={{ minWidth: 0, flex: { xs: "1 1 100%", sm: "1 1 0" } }}>
+                    <SprintPicker
+                        options={selectorOptions}
+                        sprintId={sprintId}
+                        name={current?.name ?? "Sprint"}
+                        hasMore={hasMoreHistory}
+                        loadingMore={loadingMore}
+                        onChange={changeSprint}
+                        onLoadMore={handleLoadMoreHistory}
+                    />
+                    {report && <SprintFacts sprint={report.sprint} today={report.today} live={report.live} />}
+                </Box>
+                <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
+                    <Button
+                        component={RouterLink}
+                        to={`${reportsBase}/burndown?sprint=${sprintId}`}
+                        variant="outlined"
+                        color="inherit"
+                    >
+                        Burndown
+                    </Button>
+                    <Button component={RouterLink} to={`${reportsBase}/velocity`} variant="outlined" color="inherit">
+                        Velocity
+                    </Button>
+                    {/* the sprint on screen; a planned sprint has no report, so nothing to export */}
+                    <ExportButton
+                        onExport={(format) => exportSprintReport(project, { id: sprintId }, format)}
+                        disabled={!report}
+                    />
+                </Box>
             </Box>
 
             {loadMoreError && (
                 <Alert
                     severity="error"
+                    sx={{ mt: 2 }}
                     action={
                         <Button color="inherit" size="small" onClick={handleLoadMoreHistory} disabled={loadingMore}>
                             Try again
@@ -490,7 +234,7 @@ const SprintView = ({ workspace, project, projectId }) => {
             )}
 
             {renderReportBody()}
-        </Stack>
+        </Box>
     );
 };
 

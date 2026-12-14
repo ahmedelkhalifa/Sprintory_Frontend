@@ -85,7 +85,7 @@ const SearchPage = () => {
         />
       </Box>
 
-      <Paper elevation={0} sx={{ border: 1, borderColor: "divider", borderRadius: 2, overflow: "hidden" }}>
+      <Paper elevation={0} sx={{ border: 1, borderColor: "divider", overflow: "hidden" }}>
         <Tabs
           value={type ?? ALL}
           onChange={(_, value) => go({ type: value === ALL ? null : value })}

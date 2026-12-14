@@ -102,7 +102,7 @@ the backlog); `historyLine` in [utils/task.js](../src/utils/task.js) words them.
   in [utils/sprint.js](../src/utils/sprint.js).
 - **Board tab:** the active sprint on the right of the filter row ([SprintBoardHeader](../src/components/board/SprintBoardHeader.jsx),
   like Jira's board, no card):
-  - the sprint's name, which opens its dates, goal and points; progress, time left, or a **"Past end date"** badge from
+  - the sprint's name, which opens its dates, goal and points; progress, time left, or **"Past end date"** in amber from
     the board's `activeSprint.overdue`;
   - **Complete sprint** (`MANAGE_SPRINTS`) as a button and **Cancel sprint** (`CANCEL_SPRINTS`) in the ⋯ menu next to
     it, each only in a writable project. Someone holding both roles sees both.
@@ -147,16 +147,21 @@ the backlog); `historyLine` in [utils/task.js](../src/utils/task.js) words them.
   subtasks.
 - **Notifications:** `SPRINT_STARTED` / `SPRINT_OVERDUE` open the Board, `SPRINT_COMPLETED` / `SPRINT_CANCELLED` the
   sprint's page (`notificationTargetPath`).
-- **Retrospectives:** an ended sprint's page and its row in Previous sprints have Create / Open retro
+- **Retrospectives:** an ended sprint's page and its row on the Sprints tab have Create / Open retro
   ([retrospectives.md](retrospectives.md)); sprint responses carry `hasRetro` and `retroId`.
-- **Sprints tab** ([SprintsTab](../src/components/sprints/SprintsTab.jsx)), read-only, two columns on wide screens:
-  - the current sprint ([CurrentSprintPanel](../src/components/sprints/CurrentSprintPanel.jsx)): goal, the
-    day-strip ([DayStrip](../src/components/sprints/DayStrip.jsx), shared with the home page) with "Past end date",
-    progress live from the board, then committed / current points (with the change since the start), capacity and
-    unestimated tasks; "Open board" goes to the Board;
-  - beside it the scope changes since the start as a feed ([ScopeChanges](../src/components/sprints/ScopeChanges.jsx):
-    who added or took out which task, a link, with its title) and the planned sprints in short;
-  - "Previous sprints" from the history endpoint as a table
-    ([PreviousSprintsTable](../src/components/sprints/PreviousSprintsTable.jsx)), newest first in the server's order,
-    20 a page with the Pager, each row opening the sprint's page, with its retro button. The history loads on its own:
-    a failed request shows a warning with Try again but does not block the current and planned sprint views. Historical Jira statistics not supplied by the export display "–", not 0.
+- **Sprints tab** ([SprintsTab](../src/components/sprints/SprintsTab.jsx)), read-only, one block and one list:
+  - the active sprint's card ([CurrentSprintPanel](../src/components/sprints/CurrentSprintPanel.jsx)): name, state and
+    dates, the goal, then its work (live from the board's tasks, per stage; in tasks while nothing is estimated) right
+    above its days ([DayStrip](../src/components/sprints/DayStrip.jsx); "2 days past the end
+    date" in red, `sprintDayCount`). One line of facts (`sprintFacts`) leaves out what isn't set or is zero: the points
+    committed at the start and the change since, the capacity (amber once over), the tasks without points. "Open board"
+    goes to the Board;
+  - on the card's right, under it on narrower screens, the scope changes since the start
+    ([ScopeChanges](../src/components/sprints/ScopeChanges.jsx)): the task (a link with its title), who added it or took
+    it out and when; the last three, "Show all N" for the rest (10 at a time, scrolling in the card);
+  - every other sprint in one table ([SprintList](../src/components/sprints/SprintList.jsx)), its columns by the table's
+    own width: the planned ones first (points against the capacity; a row opens the Backlog), then the history
+    endpoint's, newest first in the server's order, 20 a page (the planned ones stay on page 1): the goal under the
+    name, "18 of 26 pts done" over a bar (done against done + carried over, `sprintResult`), the goal answer and the
+    retro; a row opens the sprint's page. The history loads on its own: a failed request shows a warning with Try again
+    under the planned ones. Historical Jira statistics not supplied by the export display "–", not 0.

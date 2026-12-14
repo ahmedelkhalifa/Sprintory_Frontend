@@ -39,7 +39,7 @@ const TaskTitleField = ({ title, canEdit, error, onEdit, onSave, variant = "h4" 
         sx={{
           fontWeight: 700,
           wordBreak: "break-word",
-          borderRadius: 1,
+          borderRadius: 1.5,
           px: 1,
           mx: -1,
           cursor: canEdit ? "text" : "default",

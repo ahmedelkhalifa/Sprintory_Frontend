@@ -1,8 +1,8 @@
 import { Link as RouterLink } from "react-router-dom";
-import { Box, Button, Typography } from "@mui/material";
-import GroupsOutlinedIcon from "@mui/icons-material/GroupsOutlined";
+import { Box, Typography } from "@mui/material";
 import InsightsOutlinedIcon from "@mui/icons-material/InsightsOutlined";
-import OverviewCard from "../projects/overview/OverviewCard";
+import OverviewSection, { CardAction } from "../projects/overview/OverviewSection";
+import { CARD_PX } from "../projects/overview/cardLayout";
 import LoadState from "../general/LoadState";
 import UserAvatar from "../general/UserAvatar";
 import WorkloadLevelIcon from "../workload/WorkloadLevelIcon";
@@ -19,7 +19,7 @@ const avatarUser = (person) => ({ userId: person.userId, firstName: person.name,
 // how many people are over 100% in the next 8 weeks (only when there are any) and the three most loaded this week;
 // everyone else their own highest day in the next 8 weeks. Then the link to the Workload page.
 const WorkloadPart = ({ workspace, project, workload }) => (
-  <Box sx={{ px: { xs: 2, sm: 2.5 }, pt: 1.5, pb: 1, borderTop: 1, borderColor: "divider" }}>
+  <Box sx={{ px: CARD_PX, pt: 1.5, pb: 1.5, borderTop: 1, borderColor: "divider" }}>
     {workload.scope === "ALL" ? (
       <>
         {workload.warning && (
@@ -57,15 +57,15 @@ const WorkloadPart = ({ workspace, project, workload }) => (
         <WorkloadValue total={workload.peak.total} level={workload.peak.level} />
       </Box>
     )}
-    <Button
-      size="small"
+    {/* the same quiet action as the section headers (no blue button); its icon lines up with the text edge */}
+    <CardAction
       startIcon={<InsightsOutlinedIcon />}
       component={RouterLink}
       to={workloadPath(workspace, project)}
       sx={{ mt: 0.5, ml: -0.75 }}
     >
       {workload.link}
-    </Button>
+    </CardAction>
   </Box>
 );
 
@@ -83,33 +83,34 @@ const TeamCapacityCard = ({ workspace, project }) => {
   const workload = workloadCardText(state.data);
 
   return (
-    <OverviewCard
-      Icon={GroupsOutlinedIcon}
+    <OverviewSection
       title="Team capacity"
       action={
         text && (
-          <Button size="small" component={RouterLink} to={allocationsPath(workspace, project)}>
+          <CardAction component={RouterLink} to={allocationsPath(workspace, project)}>
             {text.button}
-          </Button>
+          </CardAction>
         )
       }
     >
       {!text ? (
-        <LoadState loading={!state.error} error={state.error} onRetry={state.reload} rows={1} />
+        <LoadState loading={!state.error} error={state.error} onRetry={state.reload} rows={1} px={CARD_PX} avatar={false} />
       ) : (
         <Box sx={reveal(0)}>
-          <Box sx={{ px: { xs: 2, sm: 2.5 }, py: 2, display: "flex", alignItems: "baseline", gap: 1 }}>
-            <Typography variant="h5" component="p" sx={{ fontWeight: 700 }}>
+          <Box sx={{ px: CARD_PX, pt: 1, pb: 2, display: "flex", alignItems: "baseline", gap: 1 }}>
+            {/* the titles' weight, so the number is big but not the heaviest thing on the page */}
+            <Typography variant="h5" component="p" sx={{ fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>
               {text.value}
             </Typography>
-            <Typography variant="body2" color="text.secondary">
+            {/* the line beside a number reads in the text color, not as small gray text */}
+            <Typography variant="body2">
               {text.label}
             </Typography>
           </Box>
           {workload && <WorkloadPart workspace={workspace} project={project} workload={workload} />}
         </Box>
       )}
-    </OverviewCard>
+    </OverviewSection>
   );
 };
 

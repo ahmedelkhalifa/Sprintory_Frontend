@@ -4,9 +4,9 @@ import { CSS } from "@dnd-kit/utilities";
 import { Box, ButtonBase, IconButton, Menu, MenuItem, Tooltip, Typography } from "@mui/material";
 import DragIndicatorIcon from "@mui/icons-material/DragIndicator";
 import MoreHorizIcon from "@mui/icons-material/MoreHoriz";
-import PersonOutlineIcon from "@mui/icons-material/PersonOutlineOutlined";
-import ToneChip from "../general/ToneChip";
-import UserAvatar from "../general/UserAvatar";
+import ReplayRoundedIcon from "@mui/icons-material/ReplayRounded";
+import AssigneeFace from "../tasks/AssigneeFace";
+import StatusIcon from "../tasks/StatusIcon";
 import BlockedMark from "../tasks/dependencies/BlockedMark";
 import WontDoMark from "../tasks/WontDoMark";
 import { TASK_PRIORITIES, TASK_STAGES, TASK_TYPES } from "../../constants/tasks";
@@ -14,11 +14,60 @@ import { carriedOverLabel } from "../../utils/sprint";
 import { formatEstimate, labelTone } from "../../utils/task";
 import { memberLabel } from "../../utils/people";
 import { rowId } from "../tasks/dnd";
-import { lifted } from "../../theme/motion";
+import { hoverTransition, lifted, pressable } from "../../theme/motion";
 import MilestoneChip from "../milestones/MilestoneChip";
+import { GUTTER, KEY_WIDTH, ROW_GAP, ROW_HEIGHT, fromFullSx, fromMediumSx, fromRoomySx, fromWideSx, gridSx, revealSx, titleSx } from "./rowLayout";
+
+// a label as a small outlined pill with its colored dot; the others behind "+N"
+const LabelCell = ({ labels }) =>
+  labels.length > 0 && (
+    <>
+      <Box
+        sx={{
+          display: "inline-flex",
+          alignItems: "center",
+          gap: 0.75,
+          minWidth: 0,
+          height: 22,
+          px: 1,
+          border: 1,
+          borderColor: "divider",
+          borderRadius: 999,
+        }}
+      >
+        <Box sx={{ width: 6, height: 6, borderRadius: "50%", flexShrink: 0, bgcolor: labelTone(labels[0]) }} />
+        <Typography variant="caption" color="text.secondary" noWrap>
+          {labels[0]}
+        </Typography>
+      </Box>
+      {labels.length > 1 && (
+        <Tooltip title={labels.slice(1).join(", ")}>
+          <Typography variant="caption" color="text.secondary" sx={{ flexShrink: 0 }}>
+            +{labels.length - 1}
+          </Typography>
+        </Tooltip>
+      )}
+    </>
+  );
+
+// the person's face, or a dashed ring for nobody, and their name where the table is wide enough
+const AssigneeCell = ({ assignee }) => {
+  const name = assignee ? memberLabel(assignee) : "Unassigned";
+
+  return (
+    <Box sx={{ display: "flex", alignItems: "center", gap: 1, minWidth: 0 }}>
+      <AssigneeFace assignee={assignee} />
+      <Box sx={{ ...fromWideSx, minWidth: 0 }}>
+        <Typography variant="body2" noWrap color="text.secondary">
+          {name}
+        </Typography>
+      </Box>
+    </Box>
+  );
+};
 
 // the visible row: used in the lists and as the picture that follows the pointer while dragging.
-// `task` comes from describeTasks (utils/task.js), so it has its `assignee` and `stage`
+// `task` comes from describeTasks (utils/task.js), so it has its `assignee`, `stage` and `fill`
 // `raised`: the dragged copy (`lift` false for a keyboard drag, which doesn't animate)
 export const TaskRowContent = ({ task, handle, onOpen, actions, raised = false, lift = true }) => {
   const type = TASK_TYPES[task.type] ?? TASK_TYPES.TASK;
@@ -30,112 +79,117 @@ export const TaskRowContent = ({ task, handle, onOpen, actions, raised = false, 
 
   return (
     <Box
+      className={raised ? "backlog-row is-raised" : "backlog-row"}
+      // the whole row opens the task; from the keyboard it's the title's button, whose click comes up to here
+      onClick={onOpen}
       sx={{
-        display: "flex",
-        alignItems: "center",
-        gap: { xs: 1, sm: 1.5 },
-        minHeight: 48,
-        pl: handle ? 0.5 : 2,
-        pr: 1,
+        ...gridSx,
+        minHeight: ROW_HEIGHT,
         bgcolor: "background.paper",
         borderBottom: 1,
         borderColor: "divider",
+        cursor: "pointer",
+        transition: hoverTransition("background-color"),
         // a row is wide, so it lifts less than a card
-        ...(raised && { border: 1, borderColor: "primary.light", borderRadius: 1, ...lifted(1.01, lift) }),
+        ...(raised && { border: 1, borderColor: "primary.light", borderRadius: 2, ...lifted(1.01, lift) }),
         "&:hover": { bgcolor: raised ? "background.paper" : "action.hover" },
       }}
     >
-      {handle}
-      <Tooltip title={type.label}>
-        <type.Icon fontSize="small" sx={{ color: type.tone, flexShrink: 0 }} aria-label={type.label} />
-      </Tooltip>
-      <Typography
-        variant="body2"
-        color="text.secondary"
-        noWrap
-        sx={{ width: 64, flexShrink: 0, fontWeight: 500, display: { xs: "none", sm: "block" } }}
-      >
-        {task.key}
-      </Typography>
-      <ButtonBase
-        onClick={onOpen}
-        sx={{ flex: 1, minWidth: 0, justifyContent: "flex-start", textAlign: "left", py: 1.25, borderRadius: 1 }}
-      >
-        <Typography variant="body2" noWrap sx={{ fontWeight: 500 }}>
-          {task.title}
-        </Typography>
-      </ButtonBase>
-
-      {/* a task closed as Won't do when the project was completed */}
-      <WontDoMark task={task} />
-      {/* an open blocker (PMP-45): the tooltip lists them */}
-        <BlockedMark task={task} />
-        {task.milestone && (
-            <Box sx={{ display: { xs: "none", sm: "flex" }, flexShrink: 0, maxWidth: 180 }}>
-                <MilestoneChip milestone={task.milestone} />
-            </Box>
-        )}
-      {carried && (
-        <Box sx={{ display: { xs: "none", sm: "block" }, flexShrink: 0 }}>
-          <ToneChip label={carried} tone="warning.main" />
-        </Box>
-      )}
-      <Box sx={{ display: { xs: "none", md: "flex" }, gap: 0.75, flexShrink: 0 }}>
-        {task.labels.slice(0, 2).map((label) => (
-          <ToneChip key={label} label={label} tone={labelTone(label)} />
-        ))}
-        {task.labels.length > 2 && <ToneChip label={`+${task.labels.length - 2}`} />}
-      </Box>
-      <Box sx={{ display: { xs: "none", sm: "block" }, flexShrink: 0 }}>
-        <ToneChip label={task.statusName} tone={stage.tone} />
-      </Box>
-      <Tooltip title={`${priority.label} priority`}>
-        <priority.Icon fontSize="small" sx={{ color: priority.tone, flexShrink: 0 }} aria-label={`${priority.label} priority`} />
-      </Tooltip>
-      <Tooltip title={estimate ? "Estimate" : "No estimate"}>
+      <Box sx={{ display: "flex", alignItems: "center", minWidth: 0 }}>
+        {/* the handle lives in the gutter left of the names, so it never pushes a row in */}
         <Box
+          onClick={(e) => e.stopPropagation()}
+          sx={{ width: GUTTER, flexShrink: 0, display: "flex", justifyContent: "center", cursor: "default" }}
+        >
+          {handle ?? (raised && <DragIndicatorIcon fontSize="small" sx={{ color: "text.secondary" }} />)}
+        </Box>
+        <Box sx={{ display: "flex", alignItems: "center", gap: ROW_GAP, minWidth: 0, flexGrow: 1 }}>
+          <Tooltip title={type.label}>
+            <type.Icon fontSize="small" sx={{ color: type.tone, flexShrink: 0 }} aria-label={type.label} />
+          </Tooltip>
+          <Box sx={{ ...fromMediumSx, width: KEY_WIDTH, flexShrink: 0 }}>
+            <Typography variant="body2" color="text.secondary" noWrap sx={{ fontVariantNumeric: "tabular-nums" }}>
+              {task.key}
+            </Typography>
+          </Box>
+          {/* the title and the marks about it right after it: closed as Won't do when the project was completed, an
+              open blocker (PMP-45, its tooltip lists them) and carried over from an earlier sprint */}
+          <ButtonBase
+            sx={{
+              minWidth: 0,
+              justifyContent: "flex-start",
+              gap: 1,
+              textAlign: "left",
+              py: 0.75,
+              borderRadius: 1,
+              ...pressable(0.98),
+            }}
+          >
+            <Typography
+              // done work steps back, so what's left stands out
+              sx={{ ...titleSx, fontWeight: 500, minWidth: 0, color: task.stage === "DONE" ? "text.secondary" : "text.primary" }}
+            >
+              {task.title}
+            </Typography>
+            <WontDoMark task={task} />
+            <BlockedMark task={task} size={16} />
+            {carried && (
+              <Tooltip title={carried}>
+                <Box
+                  component="span"
+                  role="img"
+                  aria-label={carried}
+                  sx={{ display: "inline-flex", alignItems: "center", gap: 0.25, flexShrink: 0, color: "warning.main" }}
+                >
+                  <ReplayRoundedIcon sx={{ fontSize: 16 }} />
+                  <Typography component="span" variant="caption" sx={{ color: "inherit", fontWeight: 600 }}>
+                    {task.carriedOverCount > 1 ? `×${task.carriedOverCount}` : ""}
+                  </Typography>
+                </Box>
+              </Tooltip>
+            )}
+          </ButtonBase>
+        </Box>
+      </Box>
+
+      <Box sx={{ ...fromMediumSx, alignItems: "center", gap: 1, minWidth: 0 }}>
+        <StatusIcon fill={task.fill ?? 0} tone={stage.tone} />
+        <Typography variant="body2" noWrap>
+          {task.statusName}
+        </Typography>
+      </Box>
+      <Box sx={{ display: "flex", alignItems: "center", gap: 0.75, minWidth: 0 }}>
+        <Tooltip title={`${priority.label} priority`}>
+          <priority.Icon fontSize="small" sx={{ color: priority.tone, flexShrink: 0 }} aria-label={`${priority.label} priority`} />
+        </Tooltip>
+        <Box aria-hidden sx={{ ...fromWideSx, minWidth: 0 }}>
+          <Typography variant="body2" color="text.secondary" noWrap>
+            {priority.label}
+          </Typography>
+        </Box>
+      </Box>
+      <Box sx={{ ...fromRoomySx, alignItems: "center", gap: 0.75, minWidth: 0 }}>
+        <LabelCell labels={task.labels} />
+      </Box>
+      <Box sx={{ ...fromFullSx, minWidth: 0 }}>{task.milestone && <MilestoneChip milestone={task.milestone} />}</Box>
+      <Tooltip title={estimate ? "Story points" : "No estimate"}>
+        <Typography
+          variant="body2"
           sx={{
-            minWidth: 28,
-            px: 0.75,
-            py: 0.25,
-            borderRadius: 3,
             textAlign: "center",
-            fontSize: 12,
-            fontWeight: 600,
-            flexShrink: 0,
-            bgcolor: "background.default",
+            fontWeight: 500,
+            fontVariantNumeric: "tabular-nums",
             color: estimate ? "text.primary" : "text.disabled",
           }}
         >
           {estimate || "–"}
-        </Box>
+        </Typography>
       </Tooltip>
-      {/* the Box holds the tooltip's ref, which UserAvatar doesn't pass on */}
-      <Tooltip title={task.assignee ? memberLabel(task.assignee) : "Unassigned"}>
-        <Box sx={{ display: "flex", flexShrink: 0 }}>
-          {task.assignee ? (
-            <UserAvatar user={task.assignee} size={26} />
-          ) : (
-            <Box
-              sx={{
-                width: 26,
-                height: 26,
-                borderRadius: "50%",
-                border: 1,
-                borderStyle: "dashed",
-                borderColor: "text.disabled",
-                color: "text.disabled",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              <PersonOutlineIcon sx={{ fontSize: 16 }} />
-            </Box>
-          )}
-        </Box>
-      </Tooltip>
-      {actions}
+      <AssigneeCell assignee={task.assignee} />
+      {/* the menu's clicks come up through React even from its popup: they aren't clicks on the row */}
+      <Box onClick={(e) => e.stopPropagation()} sx={{ display: "flex", cursor: "default" }}>
+        {actions}
+      </Box>
     </Box>
   );
 };
@@ -159,7 +213,14 @@ const RowActions = ({ task, sprintId, getMoves, onMove, onOpen, onLogTime }) => 
 
   return (
     <>
-      <IconButton size="small" aria-label={`Actions for ${task.key}`} onClick={(e) => setAnchor(e.currentTarget)}>
+      <IconButton
+        size="small"
+        aria-label={`Actions for ${task.key}`}
+        aria-haspopup="menu"
+        aria-expanded={Boolean(anchor)}
+        onClick={(e) => setAnchor(e.currentTarget)}
+        sx={revealSx}
+      >
         <MoreHorizIcon fontSize="small" />
       </IconButton>
       <Menu
@@ -205,7 +266,7 @@ const TaskRow = ({ task, sprintId, canDrag, getMoves, onMove, onOpen, onLogTime 
               ref={setActivatorNodeRef}
               size="small"
               aria-label={`Move ${task.key}`}
-              sx={{ cursor: "grab", color: "text.disabled", "&:hover": { color: "text.secondary" } }}
+              sx={{ ...revealSx, cursor: "grab", color: "text.disabled", "&:hover": { color: "text.secondary" } }}
               {...attributes}
               {...listeners}
             >

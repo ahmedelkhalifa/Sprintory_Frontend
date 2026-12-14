@@ -2,15 +2,19 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   averageLabel,
+  averageSummary,
   closedText,
   completionRate,
   EMPTY_VELOCITY_TEXT,
   formatPoints,
   hasVelocity,
+  lastSprintText,
+  nameLayout,
   pointsText,
   velocityAxisMax,
   velocityCaption,
   velocityRows,
+  velocityScopeText,
 } from "../src/utils/velocity.js";
 
 // the example from burndown-docs.md §4 (criterion 21: committed 30, 30, 34, completed 28, 30, 32, average 30)
@@ -44,6 +48,10 @@ test("no completed sprint: nothing to draw, and the empty text from the story", 
   assert.equal(hasVelocity(null), false);
   assert.equal(averageLabel(empty), null);
   assert.equal(velocityCaption(empty), "");
+  assert.equal(velocityScopeText(empty), "");
+  assert.equal(velocityScopeText(null), "");
+  assert.equal(averageSummary(empty), null);
+  assert.equal(lastSprintText(empty), "");
   assert.equal(EMPTY_VELOCITY_TEXT, "Velocity appears after the first completed sprint.");
 });
 
@@ -88,13 +96,25 @@ test("velocityAxisMax leaves room above the tallest bar and the average", () => 
   assert.ok(velocityAxisMax([{ committed: 100, completed: 120 }], 110) > 120);
 });
 
-test("velocityCaption says how many sprints show and what the average uses", () => {
-  assert.equal(
-    velocityCaption(VELOCITY_SAMPLE),
-    "3 completed sprints, oldest first. The average uses the last 3 sprints; sprint planning suggests capacity from the same number.",
-  );
-  assert.equal(
-    velocityCaption({ sprints: [{ id: 1, name: "S1", committedPoints: 10, completedPoints: 8 }], averageVelocity: 8, averageOf: 1 }),
-    "1 completed sprint, oldest first. The average uses the last sprint; sprint planning suggests capacity from the same number.",
-  );
+test("nameLayout wraps the names only when they don't fit beside each other", () => {
+  const rows = Array.from({ length: 6 }, (_, i) => ({ name: `SP Sprint ${i + 1}` }));
+  assert.deepEqual(nameLayout(rows, 1200), { width: 194, lines: 1 });
+  assert.deepEqual(nameLayout(rows, 300), { width: 44, lines: 3 });
+  assert.deepEqual(nameLayout(rows, 0), { width: null, lines: 1 });
+  assert.deepEqual(nameLayout([], 300), { width: null, lines: 1 });
+});
+
+test("the header: which sprints, the average and the latest sprint", () => {
+  assert.equal(velocityScopeText(VELOCITY_SAMPLE), "Last 3 completed sprints, in story points");
+  assert.deepEqual(averageSummary(VELOCITY_SAMPLE), { value: "30", text: "pts per sprint on average" });
+  assert.equal(lastSprintText(VELOCITY_SAMPLE), "MOB Sprint 3: 32 of 34 pts done");
+  assert.equal(velocityCaption(VELOCITY_SAMPLE), "Sprint planning suggests this average as the capacity.");
+
+  // the chart shows more sprints than the average covers
+  const more = { ...VELOCITY_SAMPLE, sprints: [{ id: 30, name: "S0", committedPoints: 9, completedPoints: 9 }, ...VELOCITY_SAMPLE.sprints], averageVelocity: 29.666 };
+  assert.deepEqual(averageSummary(more), { value: "29.7", text: "pts per sprint on average, over the last 3" });
+
+  const one = { sprints: [{ id: 1, name: "S1", committedPoints: 10, completedPoints: 8 }], averageVelocity: 8, averageOf: 1 };
+  assert.equal(velocityScopeText(one), "Last completed sprint, in story points");
+  assert.deepEqual(averageSummary(one), { value: "8", text: "pts in one sprint so far" });
 });
