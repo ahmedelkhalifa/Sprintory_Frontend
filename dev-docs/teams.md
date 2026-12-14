@@ -38,7 +38,9 @@ Not logged in is always `401`.
 | POST | `/teams/{teamId}/members` | `{ userIds: [...] }` | `204` | `addTeamMembers` |
 | DELETE | `/teams/{teamId}/members/{userId}` | — | `204` | `removeTeamMember` |
 
-Frontend functions are in [src/api/teamsApi.js](../src/api/teamsApi.js). The page is [TeamsPage](../src/pages/teams/TeamsPage.jsx) at `/workspaces/:workspaceSlug/teams`.
+Frontend functions are in [src/api/teamsApi.js](../src/api/teamsApi.js). The page is [TeamsPage](../src/pages/teams/TeamsPage.jsx) at `/workspaces/:workspaceSlug/teams`; the open team is `?team=<id>` in its url.
+The list shows each team's size: one `GET …/members?size=1` per team, read from `totalElements`
+([useTeamSizes](../src/hooks/useTeamSizes.js)), until a TeamResponse has a member count.
 
 ```jsonc
 // TeamResponse (nothing else: no description, no member count)

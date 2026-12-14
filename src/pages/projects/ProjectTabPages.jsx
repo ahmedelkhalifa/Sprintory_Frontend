@@ -137,16 +137,16 @@ export const ProjectOverviewPage = () => {
               <OverviewPanel sx={phoneOrder(2)}>
                 {/* health and task progress lead the side panel (PMP-184); the health part is members only */}
                 <ProjectHealthCard
-                  key={project.id}
+                  key={`health-${project.id}`}
                   workspace={workspace}
                   project={project}
                   member={member}
                   taskVersion={page.taskVersion}
                 />
                 {/* planned shares (PMP-52); a workspace admin outside the project manages them too, a Viewer sees none */}
-                {canSeeAllocations(project) && <TeamCapacityCard key={project.id} workspace={workspace} project={project} />}
+                {canSeeAllocations(project) && <TeamCapacityCard key={`capacity-${project.id}`} workspace={workspace} project={project} />}
                 {member && (
-                  <ProjectMilestonesSection key={project.id} workspace={workspace} project={project} writable={page.writable} />
+                  <ProjectMilestonesSection key={`milestones-${project.id}`} workspace={workspace} project={project} writable={page.writable} />
                 )}
               </OverviewPanel>
               {/* directly under the side panel, also for someone who can't see the charter */}

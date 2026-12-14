@@ -6,7 +6,7 @@ const MAX_OVERDUE_CELLS = 5;
 // A sprint's days as a strip of cells (Sprintory's day-strip): gone (filled), today (outlined), still to come (gray),
 // past the end (red). `days` comes from sprintDays (utils/myWork.js); `label` words it for screen readers.
 // `quiet` draws the gone days and today in gray instead of blue, next to a bar whose blue means work in progress.
-// Used by the home page's Active sprints and the Sprints tab.
+// Used by the Sprints tab.
 const DayStrip = ({ days, label, height = 8, quiet = false, sx }) => {
   const overdueCells = Math.min(days.overdue, MAX_OVERDUE_CELLS);
   const cells = [

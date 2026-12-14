@@ -109,6 +109,7 @@ const ProjectOverviewHeader = ({ project, preview, peoplePath, canInvite, onInvi
                     display: "inline-flex",
                     p: 0.5,
                     borderRadius: 999,
+                    textDecoration: "none", // a plain link would underline the initials
                     ...pressable(0.96),
                     "&:hover": { bgcolor: "action.hover" },
                     "&:focus-visible": { outline: 2, outlineColor: "primary.main", outlineOffset: 1 },

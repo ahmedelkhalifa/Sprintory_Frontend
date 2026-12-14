@@ -152,7 +152,7 @@ the backlog); `historyLine` in [utils/task.js](../src/utils/task.js) words them.
 - **Sprints tab** ([SprintsTab](../src/components/sprints/SprintsTab.jsx)), read-only, one block and one list:
   - the active sprint's card ([CurrentSprintPanel](../src/components/sprints/CurrentSprintPanel.jsx)): name, state and
     dates, the goal, then its work (live from the board's tasks, per stage; in tasks while nothing is estimated) right
-    above its days ([DayStrip](../src/components/sprints/DayStrip.jsx), shared with the home page; "2 days past the end
+    above its days ([DayStrip](../src/components/sprints/DayStrip.jsx); "2 days past the end
     date" in red, `sprintDayCount`). One line of facts (`sprintFacts`) leaves out what isn't set or is zero: the points
     committed at the start and the change since, the capacity (amber once over), the tasks without points. "Open board"
     goes to the Board;

@@ -20,12 +20,13 @@ const loadProject = async (project, userId, signal) => {
   const columns = board.columns ?? [];
   return {
     assigned: openAssigned(project, columns, tasks.content),
-    sprint: sprint && { project, sprint, overdue: board.activeSprint?.overdue },
-    // the project card: its board at a glance and what the methodology watches (sprint, or WIP limits)
+    // the project's row: its board at a glance and what the methodology watches (sprint, or WIP limits)
     summary: {
       project,
       board: boardSummary(columns),
       sprint,
+      // the backend's word, which can be a day ahead of the browser's
+      sprintOverdue: Boolean(board.activeSprint?.overdue),
       sprintsEnabled: Boolean(board.sprintsEnabled),
       backlogEnabled: Boolean(board.backlogEnabled),
       wipLimitsEnabled: Boolean(board.wipLimitsEnabled),
@@ -34,15 +35,16 @@ const loadProject = async (project, userId, signal) => {
 };
 
 /**
- * The home page's cross-project view: { items, sprints, projects } where `items` are the caller's open tasks
- * ({ task, project, stage }, most urgent first), `sprints` each Scrum project's running sprint and `projects`
- * a summary per project the caller is in (the workspace's list order), for the project cards.
+ * The home page's cross-project view of the active projects (not completed ones: their leftover tasks are nobody's work
+ * any more): { items, projects, activeTotal } where `items` are the caller's open tasks ({ task, project, stage, fill },
+ * most urgent first), `projects` a summary per project the caller is in (the workspace's list order), for the project
+ * rows, and `activeTotal` how many active projects the workspace has.
  * TODO: one board and one task request per project; ask the backend for a "my work" endpoint.
  */
 export const useMyWork = (workspaceId, userId) =>
   useAsync(
     async (signal) => {
-      const page = await listProjects(workspaceId, { size: MAX_PROJECTS }, signal);
+      const page = await listProjects(workspaceId, { status: "ACTIVE", size: MAX_PROJECTS }, signal);
       const results = await Promise.all(
         page.content.map((project) =>
           loadProject(project, userId, signal).catch((err) => {
@@ -54,8 +56,8 @@ export const useMyWork = (workspaceId, userId) =>
       const loaded = results.filter(Boolean);
       return {
         items: sortMyWork(loaded.flatMap((result) => result.assigned)),
-        sprints: loaded.map((result) => result.sprint).filter(Boolean),
         projects: loaded.map((result) => result.summary),
+        activeTotal: page.totalElements,
       };
     },
     [workspaceId, userId],
