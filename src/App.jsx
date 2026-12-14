@@ -38,6 +38,8 @@ import HomeRedirect from "./pages/home/HomeRedirect";
 import TaskPage from "./pages/tasks/TaskPage";
 import SearchPage from "./pages/search/SearchPage";
 import SettingsPage from "./pages/settings/SettingsPage";
+import GitHubCallbackPage from "./pages/integrations/GitHubCallbackPage";
+import { GITHUB_CALLBACK_PATH } from "./utils/github";
 import AuditLogPage from "./pages/workspace/AuditLogPage";
 import AcceptInvitePage from "./pages/workspace/AcceptInvitePage";
 import { INVITE_PATH } from "./utils/invitation";
@@ -108,6 +110,8 @@ const App = () => {
                 </Route>
               </Route>
               <Route path="/settings" element={<SettingsPage />} />
+              {/* GitHub sends the browser back here after installing the app or signing in (PMP-58) */}
+              <Route path={GITHUB_CALLBACK_PATH} element={<GitHubCallbackPage />} />
             </Route>
           </Route>
 

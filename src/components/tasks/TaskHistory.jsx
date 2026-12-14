@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link as RouterLink } from "react-router-dom";
-import { Alert, Box, Button, Link, Typography } from "@mui/material";
+import { Alert, Avatar, Box, Button, Link, Typography } from "@mui/material";
+import GitHubIcon from "@mui/icons-material/GitHub";
 import ArrowRightAltRoundedIcon from "@mui/icons-material/ArrowRightAltRounded";
 import LoadState from "../general/LoadState";
 import UserAvatar from "../general/UserAvatar";
@@ -12,6 +13,7 @@ import { errorMessage } from "../../utils/apiError";
 import { formatDate, timeAgo } from "../../utils/format";
 import { sprintPath } from "../../utils/sprint";
 import { historyLine, mergeHistory, taskPath } from "../../utils/task";
+import { isGitHubActor } from "../../utils/github";
 
 const PAGE_SIZE = 20;
 
@@ -56,7 +58,14 @@ const Entry = ({ entry, members, subtask, project, workspace }) => {
 
     return (
         <Box component="li" sx={{ display: "flex", gap: 1.5, alignItems: "flex-start" }}>
-            <UserAvatar user={avatarUser} size={30} />
+            {/* a merged pull request moved an unassigned task (PMP-58): GitHub has no avatar of ours */}
+            {isGitHubActor(entry.actor) ? (
+                <Avatar sx={{ width: 30, height: 30, bgcolor: "text.primary", color: "background.paper" }} aria-label="GitHub">
+                    <GitHubIcon sx={{ fontSize: 18 }} />
+                </Avatar>
+            ) : (
+                <UserAvatar user={avatarUser} size={30} />
+            )}
             <Box sx={{ minWidth: 0 }}>
                 <Typography variant="body2" sx={{ wordBreak: "break-word" }}>
                     <Box component="span" sx={{ fontWeight: 600 }}>

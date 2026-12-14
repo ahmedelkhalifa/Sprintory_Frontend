@@ -7,6 +7,7 @@ import ArchiveSection from "./ArchiveSection";
 import BoardColumnsSection from "../../board/BoardColumnsSection";
 import JiraImportSection from "../../jiraimport/JiraImportSection";
 import { settingsSectionsFor, statusActionsFor } from "./settingsSections";
+import IntegrationsSection from "./IntegrationsSection";
 
 // The project's Settings tab, Jira-like: a section menu on the left and one section on the right, each on its own
 // url (`section` from settings/:section, General without one; pathFor(id) builds them). An unknown section, or one
@@ -41,6 +42,7 @@ const ProjectSettingsTab = ({ project, section = "general", pathFor, writable, w
         )}
         {section === "people" && <PeopleSection project={project} readOnly={!writable} {...people} />}
         {section === "board" && <BoardColumnsSection project={project} writable={writable} />}
+        {section === "integrations" && <IntegrationsSection project={project} returnTo={pathFor("integrations")} />}
         {section === "jira-import" && <JiraImportSection key={project.id} project={project} onImported={onSaved} />}
         {section === "archive" && (
           <ArchiveSection actions={statusActionsFor(project, workspaceArchived)} onAction={onAction} />
