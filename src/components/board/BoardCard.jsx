@@ -8,6 +8,7 @@ import AssigneeFace from "../tasks/AssigneeFace";
 import BlockedMark from "../tasks/dependencies/BlockedMark";
 import WontDoMark from "../tasks/WontDoMark";
 import MilestoneChip from "../milestones/MilestoneChip";
+import PullRequestBadge from "../integrations/PullRequestBadge";
 import { TASK_PRIORITIES, TASK_TYPES } from "../../constants/tasks";
 import { carriedOverLabel } from "../../utils/sprint";
 import { formatEstimate, subtaskProgress } from "../../utils/task";
@@ -16,7 +17,7 @@ import { CARD_HOVER, CARD_TRANSITION, lifted } from "../../theme/motion";
 
 // the visible card: used in the columns and as the picture that follows the pointer while dragging. Three quiet parts:
 // the type and key with what to watch (Won't do, carried over, blocked) and the face; the title; then one line of facts
-// (priority, points, subtasks, milestone).
+// (priority, points, subtasks, the linked pull request, milestone).
 // `task` comes from describeTasks (utils/task.js), so it has its `assignee` and `stage`
 // `estimates`: the team plans in points (Scrum), so a task without them says so
 // `raised`: the dragged copy (`lift` false for a keyboard drag, which doesn't animate)
@@ -124,6 +125,12 @@ export const BoardCardContent = ({ task, estimates = false, raised = false, lift
                             </Typography>
                         </Box>
                     </Tooltip>
+                )}
+                {/* the latest linked pull request (PMP-58): its state, opening it on GitHub */}
+                {task.pullRequest && (
+                    <Box sx={{ display: "flex", flexShrink: 0 }}>
+                        <PullRequestBadge pullRequest={task.pullRequest} />
+                    </Box>
                 )}
                 {task.milestone && (
                     <Box sx={{ display: "flex", minWidth: 0 }}>

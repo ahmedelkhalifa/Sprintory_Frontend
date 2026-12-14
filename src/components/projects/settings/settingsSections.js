@@ -3,6 +3,7 @@ import GroupOutlinedIcon from "@mui/icons-material/GroupOutlined";
 import ViewColumnOutlinedIcon from "@mui/icons-material/ViewColumnOutlined";
 import Inventory2OutlinedIcon from "@mui/icons-material/Inventory2Outlined";
 import UploadFileOutlinedIcon from "@mui/icons-material/UploadFileOutlined";
+import ExtensionOutlinedIcon from "@mui/icons-material/ExtensionOutlined";
 import { projectActionsFor } from "../projectActions";
 import { can } from "../../../utils/project";
 import { PERMISSIONS } from "../../../constants/projects";
@@ -13,6 +14,8 @@ const SECTIONS = [
   { id: "general", label: "General", Icon: TuneOutlinedIcon },
   { id: "people", label: "People and access", Icon: GroupOutlinedIcon },
   { id: "board", label: "Board columns", Icon: ViewColumnOutlinedIcon },
+  // GitHub and calendar feeds (PMP-58 / PMP-59): everyone who can open the project sees it; the cards decide the buttons
+  { id: "integrations", label: "Integrations", Icon: ExtensionOutlinedIcon },
   { id: "jira-import", label: "Import from Jira", Icon: UploadFileOutlinedIcon },
   { id: "archive", label: "Complete or archive", Icon: Inventory2OutlinedIcon },
 ];
