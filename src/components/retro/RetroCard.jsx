@@ -113,7 +113,6 @@ const RetroCard = ({ item, retro, workspace, project, onEdit, onDelete, onVote, 
         border: 1,
         borderColor: "divider",
         borderRadius: 2,
-        boxShadow: 1,
         transition: hoverTransition("border-color"),
         "&:hover": { borderColor: (theme) => alpha(theme.palette.text.primary, 0.3) },
       }}

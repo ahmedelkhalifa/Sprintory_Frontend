@@ -20,11 +20,12 @@ const TeamCard = ({ team, selected, canManage, onSelect, onEdit, onDelete }) => 
         position: "relative",
         minWidth: 0,
         borderWidth: selected ? 2 : 1,
-        borderColor: selected ? "primary.main" : "divider",
+        borderColor: "divider",
         bgcolor: "background.paper",
-        boxShadow: "none",
         // the whole card presses with its main button (not with its "..." menu)
         ...pressableCard(".MuiButtonBase-root:first-child"),
+        // the selected one stays blue under the pointer too
+        ...(selected && { "&, &:hover": { borderColor: "primary.main" } }),
       }}
     >
       <ButtonBase

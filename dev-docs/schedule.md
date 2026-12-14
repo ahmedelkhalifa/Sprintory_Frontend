@@ -49,7 +49,7 @@ Optional filters (AND): `assigneeId`, `statusId`, `statusCategory`, `milestoneId
 - **Tab:** Timeline (`timeline`, members only, Scrum and Kanban): [TimelineTab](../src/components/timeline/TimelineTab.jsx)
   loads the schedule (filters as params) and the members / columns / sprints for the filters.
 - **Chart:** [TimelineChart](../src/components/timeline/TimelineChart.jsx), laid out once per answer and zoom by
-  `timelineLayout`: it fills the rest of the screen and scrolls inside, with a sticky task list
+  `timelineLayout`: it always fills the rest of the screen (a short list too) and scrolls inside, with a sticky task list
   ([TimelineRowList](../src/components/timeline/TimelineRowList.jsx)) and date header, Day / Week / Month zoom (36 / 14 /
   4 px a day, remembered), a Today line and button, one SVG for the arrows (red for a conflict), milestone diamonds with
   their names and a dashed line ([TimelineMilestones](../src/components/timeline/TimelineMilestones.jsx)), a red outline

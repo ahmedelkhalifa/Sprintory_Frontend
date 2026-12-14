@@ -1,4 +1,4 @@
-import { keyframes } from "@mui/material/styles";
+import { alpha, keyframes } from "@mui/material/styles";
 import { SHELL_EASE } from "./layout";
 
 // Shared motion values (Apple-style springs, translated to CSS easings) and the click tracker that lets a
@@ -59,9 +59,21 @@ export const pressable = (scale, colors = hoverTransition("background-color")) =
   "@media (prefers-reduced-motion: reduce)": { "&[data-pressed]": { transform: "none" } },
 });
 
+// A card you can open or pick up, under the pointer: a darker border and the theme's soft shadow. Other cards
+// have no shadow (but a Board card has it at rest too), so this says "clickable". With CARD_TRANSITION on the same element. Not on touch
+// screens, where a tap would leave it behind.
+export const CARD_HOVER = {
+  "@media (hover: hover)": {
+    "&:hover": { borderColor: (theme) => alpha(theme.palette.text.primary, 0.3), boxShadow: (theme) => theme.depth.soft },
+  },
+};
+export const CARD_TRANSITION = hoverTransition("border-color", "box-shadow");
+
 // The same press for a card whose clickable part is inside it (`pressed`, a selector of a direct child), so the
-// whole card presses with it, but not when one of its other buttons (a "..." menu) is pressed.
-export const pressableCard = (pressed, scale = 0.98, colors = hoverTransition("border-color")) => ({
+// whole card presses with it, but not when one of its other buttons (a "..." menu) is pressed. It also gets
+// CARD_HOVER.
+export const pressableCard = (pressed, scale = 0.98, colors = CARD_TRANSITION) => ({
+  ...CARD_HOVER,
   transition: `${colors}, ${PRESS_OUT}`,
   [`&:has(> ${pressed}[data-pressed])`]: { transform: `scale(${scale})`, transition: `${colors}, ${PRESS_IN}` },
   "@media (prefers-reduced-motion: reduce)": { [`&:has(> ${pressed}[data-pressed])`]: { transform: "none" } },
@@ -172,7 +184,7 @@ export const lifted = (scale, animate = true) => ({
     position: "absolute",
     inset: 0,
     borderRadius: "inherit",
-    boxShadow: 4,
+    boxShadow: 8, // a menu's: it floats over the page
     pointerEvents: "none",
   },
   ...(animate && {

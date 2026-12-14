@@ -2,7 +2,6 @@ import { memo, useMemo } from "react";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { Box, Tooltip, Typography } from "@mui/material";
-import { alpha } from "@mui/material/styles";
 import ReplayRoundedIcon from "@mui/icons-material/ReplayRounded";
 import AccountTreeOutlinedIcon from "@mui/icons-material/AccountTreeOutlined";
 import AssigneeFace from "../tasks/AssigneeFace";
@@ -13,7 +12,7 @@ import { TASK_PRIORITIES, TASK_TYPES } from "../../constants/tasks";
 import { carriedOverLabel } from "../../utils/sprint";
 import { formatEstimate, subtaskProgress } from "../../utils/task";
 import { rowId } from "../tasks/dnd";
-import { hoverTransition, lifted } from "../../theme/motion";
+import { CARD_HOVER, CARD_TRANSITION, lifted } from "../../theme/motion";
 
 // the visible card: used in the columns and as the picture that follows the pointer while dragging. Three quiet parts:
 // the type and key with what to watch (Won't do, carried over, blocked) and the face; the title; then one line of facts
@@ -38,10 +37,11 @@ export const BoardCardContent = ({ task, estimates = false, raised = false, lift
                 border: 1,
                 borderColor: raised ? "primary.light" : "divider",
                 borderRadius: 2,
-                boxShadow: 1,
                 cursor: draggable ? "grab" : "pointer",
-                transition: hoverTransition("border-color"),
-                ...(!raised && { "&:hover": { borderColor: (theme) => alpha(theme.palette.text.primary, 0.3) } }),
+                // the one card with its shadow at rest too: there's no box around a column, so it lifts off the page
+                boxShadow: (theme) => theme.depth.soft,
+                transition: CARD_TRANSITION,
+                ...(!raised && CARD_HOVER),
                 ...(raised && lifted(1.03, lift)),
             }}
         >

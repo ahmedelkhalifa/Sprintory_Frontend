@@ -1,7 +1,6 @@
 import { Paper } from "@mui/material";
 
-// The Overview's box (the taste skill's quiet app panel): the cards' 12px corners (from the theme), a hairline and no shadow at rest (the taste
-// rule: a blurred shadow only on hover of a linked card, and these aren't links). It holds one or more
+// The Overview's box: one of the app's cards (the theme's 12px corners, a hairline). It holds one or more
 // OverviewSections (each a <section>), with a full-width hairline between them, so related parts share one box
 // instead of one each.
 const OverviewPanel = ({ children, sx }) => (
@@ -10,7 +9,6 @@ const OverviewPanel = ({ children, sx }) => (
     sx={{
       border: 1,
       borderColor: "divider",
-      boxShadow: "none",
       overflow: "hidden",
       // only between the sections: a section's snackbar (rendered in place) never gets the line
       "& > section + section": { borderTop: 1, borderColor: "divider" },

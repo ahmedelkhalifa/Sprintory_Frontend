@@ -76,7 +76,8 @@ const TimelineHoverCard = ({ hover, milestones, columns }) => {
       sx={{ zIndex: "tooltip", pointerEvents: "none" }}
     >
       {hover && (
-        <Paper elevation={0} sx={{ p: 1.5, maxWidth: 340, border: 1, borderColor: "divider", borderRadius: 2 }}>
+        // floats over the chart, so it has a menu's shadow instead of a card's border
+        <Paper elevation={8} sx={{ p: 1.5, maxWidth: 340, borderRadius: 2 }}>
           {hover.task ? (
             <TaskDetails task={hover.task} conflicts={hover.conflicts} milestone={milestone} columns={columns} />
           ) : (

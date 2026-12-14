@@ -142,8 +142,10 @@ const PALETTES = {
 
 const FONT = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
 
-// soft: cards at rest (a hairline plus a wide, faint shadow, so they sit just off the surface; theme.depth.soft);
-// raised: a card that lifts (drag); overlay: menus, popovers, dialogs
+// A shadow means "this floats, or you can pick it up"; a card at rest has only its hairline border
+// (the one exception: a Board card, which keeps the soft one).
+// soft: a clickable card under the pointer (theme.depth.soft, used by CARD_HOVER in motion.js);
+// raised: small controls that stand out (a switch's knob); overlay: menus, popovers, dialogs, a dragged card
 const DEPTH = {
   light: {
     raised: "0 1px 1px rgba(9, 30, 66, 0.25), 0 0 1px rgba(9, 30, 66, 0.31)",
@@ -163,8 +165,8 @@ const TOOLTIP = { light: "#172B4D", dark: "#B6C2CF" };
 // the light / dark theme. `mode` is "light" or "dark" (ColorModeProvider picks it, "system" included)
 export const createAppTheme = (mode) => {
   const depth = DEPTH[mode];
-  // level 0 none, 1 cards at rest (soft), 2-7 raised, 8+ overlays
-  const shadows = ["none", depth.soft, ...Array(6).fill(depth.raised), ...Array(17).fill(depth.overlay)];
+  // levels 0 and 1 (Paper's and Card's default) none, 2-7 raised, 8+ overlays
+  const shadows = ["none", "none", ...Array(6).fill(depth.raised), ...Array(17).fill(depth.overlay)];
 
   return createTheme({
     palette: { mode, ...PALETTES[mode] },
@@ -250,6 +252,8 @@ export const createAppTheme = (mode) => {
       },
       MuiSwitch: {
         styleOverrides: {
+          // the knob is white on a white page: its edge is this shadow
+          thumb: { boxShadow: depth.raised },
           // the knob slides with a spring instead of MUI's quick linear-ish step
           switchBase: {
             transition: `${hoverTransition("left")}, transform 300ms ${SPRING.easing}`,
@@ -262,10 +266,8 @@ export const createAppTheme = (mode) => {
           // MUI lightens dark-mode paper with a gradient; the palette already sets each surface
           root: { backgroundImage: "none" },
         },
-        // the app's cards are flat Papers (elevation 0) with a hairline border: they get the soft card shadow too.
-        // The shell's own surfaces (top bar, docked sidebar) and alerts opt out below.
+        // the app's cards are flat Papers (elevation 0) or outlined ones, with a hairline border and no shadow
         variants: [
-          { props: { elevation: 0 }, style: { boxShadow: depth.soft } },
           // one corner size for every card, so pages don't set their own; `square` is the shell's bar and sidebar
           {
             props: ({ elevation, variant, square }) => !square && (elevation === 0 || variant === "outlined"),

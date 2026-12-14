@@ -10,12 +10,13 @@ import { sprintDays, sprintDaysText } from "../../utils/myWork";
 import { useWorkspaceAccess } from "../../hooks/useResourceAccess";
 import { useProjectsHealth } from "../../hooks/useProjectsHealth";
 import HealthLabel from "../health/HealthLabel";
-import { hoverTransition, LOADING_DELAY_SX } from "../../theme/motion";
+import { CARD_HOVER, CARD_TRANSITION, LOADING_DELAY_SX } from "../../theme/motion";
 
 // two wide cards per row, like Jira's recent projects; the full list is the Projects page
 const MAX_CARDS = 4;
 
 const cardSx = {
+  position: "relative",
   display: "flex",
   flexDirection: "column",
   gap: 2,
@@ -24,9 +25,13 @@ const cardSx = {
   py: 2,
   border: 1,
   borderColor: "divider",
-  transition: hoverTransition("border-color"),
-  "@media (hover: hover)": { "&:hover": { borderColor: "text.disabled" } },
+  transition: CARD_TRANSITION,
+  ...CARD_HOVER,
 };
+
+// the project's name opens it from anywhere on the card; the health label and the other links stay on top
+const STRETCHED_SX = { "&::after": { content: '""', position: "absolute", inset: 0, borderRadius: "inherit" } };
+const ON_TOP_SX = { position: "relative", zIndex: 1 };
 
 const countsText = (board) =>
   board.total === 0
@@ -65,7 +70,7 @@ const ProjectCard = ({ summary, workspace, health }) => {
             to={projectPath(workspace, project)}
             color="text.primary"
             noWrap
-            sx={{ display: "block", fontWeight: 600 }}
+            sx={{ display: "block", fontWeight: 600, ...STRETCHED_SX }}
           >
             {project.name}
           </Link>
@@ -74,10 +79,12 @@ const ProjectCard = ({ summary, workspace, health }) => {
               {project.key}
             </Typography>
             <TemplateChip template={project.template} />
-            <HealthLabel health={health} />
+            <Box sx={{ ...ON_TOP_SX, display: "flex" }}>
+              <HealthLabel health={health} />
+            </Box>
           </Box>
         </Box>
-        <Box sx={{ display: "flex", gap: 2, flexShrink: 0 }}>
+        <Box sx={{ ...ON_TOP_SX, display: "flex", gap: 2, flexShrink: 0 }}>
           <Link component={RouterLink} to={projectTabPath(workspace, project, "board")} variant="body2">
             Board
           </Link>

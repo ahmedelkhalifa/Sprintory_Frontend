@@ -36,6 +36,16 @@ const STEP = 8 * ROW_HEIGHT;
 
 // ----- shared styles: the lines and bands only add their position inline, so 500 rows stay light -----
 
+// a hairline under every row; only as tall as the rows, so the room left under a short list doesn't look like empty rows
+const ROW_LINES_SX = {
+  position: "absolute",
+  top: 0,
+  left: 0,
+  right: 0,
+  backgroundImage: (theme) =>
+    `linear-gradient(to bottom, transparent ${ROW_HEIGHT - 1}px, ${theme.palette.divider} ${ROW_HEIGHT - 1}px)`,
+  backgroundSize: `100% ${ROW_HEIGHT}px`,
+};
 const LINE_SX = { position: "absolute", top: 0, bottom: 0, width: "1px", bgcolor: "divider", opacity: 0.6 };
 const WEEKEND_SX = { position: "absolute", top: 0, bottom: 0, bgcolor: (theme) => alpha(theme.palette.text.primary, 0.025) };
 // under the bars (they come later), so it never cuts through a bar's text
@@ -69,15 +79,15 @@ const GridLines = memo(({ units, range, dayWidth, zoom }) =>
 );
 
 /**
- * The Timeline's chart (PMP-48): one scroll area, as tall as what's left of the screen, with the task list sticky on
- * the left and the date header (with the milestones) sticky on top. Each scheduled task is a row, in the response's
- * order (start date, then id), with its bar placed by timelineLayout; a row whose bar is outside the view shows its
- * dates at that edge instead (OffscreenDates). Arrows join blockers to the tasks they block, and conflicts are red.
- * The Today line comes from the server's `today`. It opens on the work of now: today in the middle (or the nearest bars,
- * openingLeft), scrolled down to the first unfinished task in view; the tab gives it a new `key` per sprint, so each opens
- * this way. `ref` gets { scrollToToday, scrollToRow(id) }. The day in the middle of the view
- * stays there when the zoom changes. `columns` (the board's) fill the status circles; `highlightId` marks a row (the
- * conflict the user picked).
+ * The Timeline's chart (PMP-48): one scroll area, always as tall as what's left of the screen (under a short list the
+ * grid still runs down to the bottom), with the task list sticky on the left and the date header (with the milestones)
+ * sticky on top. Each scheduled task is a row, in the response's order (start date, then id), with its bar placed by
+ * timelineLayout; a row whose bar is outside the view shows its dates at that edge instead (OffscreenDates). Arrows
+ * join blockers to the tasks they block, and conflicts are red. The Today line comes from the server's `today`. It
+ * opens on the work of now: today in the middle (or the nearest bars, openingLeft), scrolled down to the first
+ * unfinished task in view; the tab gives it a new `key` per sprint, so each opens this way. `ref` gets {
+ * scrollToToday, scrollToRow(id) }. The day in the middle of the view stays there when the zoom changes. `columns`
+ * (the board's) fill the status circles; `highlightId` marks a row (the conflict the user picked).
  */
 const TimelineChart = ({ ref, workspace, project, schedule, zoom, members, columns, highlightId }) => {
   const theme = useTheme();
@@ -209,10 +219,17 @@ const TimelineChart = ({ ref, workspace, project, schedule, zoom, members, colum
       <Paper
         elevation={0}
         sx={{ border: 1, borderColor: "divider", overflow: "hidden", boxSizing: "border-box", display: "flex", ...reveal(1) }}
-        style={{ maxHeight: height ?? undefined }}
+        style={{ height: height ?? undefined }}
       >
         <Box ref={scrollRef} onScroll={onScroll} sx={{ flex: 1, minWidth: 0, overflow: "auto", position: "relative", scrollbarWidth: "thin" }}>
-          <Box sx={{ display: "grid" }} style={{ gridTemplateColumns: `${listWidth}px ${layout.width}px`, width: listWidth + layout.width }}>
+          <Box
+            sx={{ display: "grid", minHeight: "100%" }}
+            style={{
+              gridTemplateColumns: `${listWidth}px ${layout.width}px`,
+              gridTemplateRows: `${headerHeight}px 1fr`,
+              width: listWidth + layout.width,
+            }}
+          >
             {/* the corner: stays put both ways */}
             <Box
               sx={{
@@ -262,16 +279,9 @@ const TimelineChart = ({ ref, workspace, project, schedule, zoom, members, colum
               <TimelineRowList rows={layout.rows} people={people} columns={columns} hrefFor={hrefFor} narrow={phone} />
             </Box>
 
-            {/* the bars over the arrows, the lines and a hairline under every row */}
-            <Box
-              {...rowHover}
-              sx={(t) => ({
-                position: "relative",
-                backgroundImage: `linear-gradient(to bottom, transparent ${ROW_HEIGHT - 1}px, ${t.palette.divider} ${ROW_HEIGHT - 1}px)`,
-                backgroundSize: `100% ${ROW_HEIGHT}px`,
-              })}
-              style={{ height: layout.height }}
-            >
+            {/* the bars over the arrows and the lines */}
+            <Box {...rowHover} sx={{ position: "relative" }}>
+              <Box sx={ROW_LINES_SX} style={{ height: layout.height }} />
               <GridLines units={ticks.units} range={range} dayWidth={dayWidth} zoom={zoom} />
               {bands}
               {layout.milestones.map((milestone) => (

@@ -7,17 +7,21 @@ import { initials } from "../../utils/people";
 import { workspacePath } from "../../utils/workspace";
 import { hoverTransition, pressable } from "../../theme/motion";
 
-// a small ink tile with the initials: neutral, so it never competes with the blue actions (flips in dark mode)
+// a small tile with the initials: only an outline and gray letters, as quiet as the outlined icons under it
 const badgeSx = {
   width: 24,
   height: 24,
   borderRadius: 1.5,
   flexShrink: 0,
-  bgcolor: "text.primary",
-  color: "background.paper",
+  boxSizing: "border-box",
+  border: 1,
+  borderColor: "text.disabled",
+  color: "text.secondary",
   display: "flex",
   alignItems: "center",
   justifyContent: "center",
+  // a button does not pass the page's font on
+  fontFamily: "fontFamily",
   fontWeight: 600,
   fontSize: 11,
 };
