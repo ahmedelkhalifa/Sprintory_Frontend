@@ -46,11 +46,14 @@ const ReportsTab = ({ workspace, project, view }) => {
     if (!can(project, PERMISSIONS.VIEW_WORK)) return <NoWorkAccess />;
 
     if (report) {
-        const { title, View } = report;
+        const { title, View, ownTitle } = report;
+        const view = <View key={project.id} projectId={project.id} workspace={workspace} project={project} title={title} />;
+        // a report with `ownTitle` puts the title in its own header (Progress: on one line with its filters)
+        if (ownTitle) return view;
         return (
             <Stack spacing={2}>
                 <Typography variant="h6" component="h2">{title}</Typography>
-                <View key={project.id} projectId={project.id} workspace={workspace} project={project} />
+                {view}
             </Stack>
         );
     }

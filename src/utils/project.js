@@ -5,6 +5,7 @@ import {
   PROJECT_STATUS,
   ROLE_MESSAGES,
 } from "../constants/projects.js";
+import { MILESTONES_SECTION_ID } from "./milestone.js";
 import { parseWorkspaceId, workspacePath } from "./workspace.js";
 
 export const PROJECT_ROLE_LABEL = {
@@ -117,3 +118,6 @@ export const milestonePath = (workspace, project, milestoneId) =>
 
 // the closure summary page of a completed project
 export const closurePath = (workspace, project) => `${projectPath(workspace, project)}/closure`;
+
+// the Overview's Milestones section, which scrolls into view when the url ends with its id (ProjectMilestonesSection)
+export const projectMilestonesPath = (workspace, project) => `${projectPath(workspace, project)}#${MILESTONES_SECTION_ID}`;

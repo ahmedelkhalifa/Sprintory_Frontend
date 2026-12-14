@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Link as RouterLink } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { Link as RouterLink, useLocation } from "react-router-dom";
 import {
     Alert,
     Box,
@@ -174,6 +174,16 @@ const ProjectMilestonesSection = ({ workspace, project, writable }) => {
     const canManage = writable && Boolean(data?.canManage);
     const limitReached = milestones.length >= limit;
 
+    // "View all milestones" (the Progress report) opens the Overview at this section: the router doesn't scroll to an
+    // anchor, and the list only has its height once loaded, so scroll then, once
+    const { hash } = useLocation();
+    const scrolled = useRef(false);
+    useEffect(() => {
+        if (hash !== `#${MILESTONES_SECTION_ID}` || !data || scrolled.current) return;
+        scrolled.current = true;
+        document.getElementById(MILESTONES_SECTION_ID)?.scrollIntoView({ block: "start" });
+    }, [hash, data]);
+
     const afterSaved = () => {
         setDialog(null);
         state.reload();
@@ -210,7 +220,7 @@ const ProjectMilestonesSection = ({ workspace, project, writable }) => {
 
     return (
         <>
-            {/* the Project health card scrolls here for several overdue milestones; the margin keeps it below the top bar */}
+            {/* the Project health card and the Progress report scroll here; the margin keeps it below the top bar */}
             <OverviewSection
                 id={MILESTONES_SECTION_ID}
                 sx={{ scrollMarginTop: HEADER_HEIGHT + 16 }}

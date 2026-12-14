@@ -1,50 +1,95 @@
-import { useState } from "react";
 import { Link as RouterLink, useSearchParams } from "react-router-dom";
 import {
     Alert,
     Box,
     Button,
+    Divider,
     LinearProgress,
     Link,
     MenuItem,
     Paper,
     Stack,
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableRow,
     TextField,
+    Tooltip,
     Typography,
 } from "@mui/material";
-import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
-import BlockIcon from "@mui/icons-material/Block";
-import FlagOutlinedIcon from "@mui/icons-material/FlagOutlined";
 import LoadState from "../general/LoadState";
 import ToneChip from "../general/ToneChip";
+import DonutChart from "./DonutChart";
+import ExportButton from "./ExportButton";
+import ProgressDateRange from "./ProgressDateRange";
 import ProgressTrendChart from "./ProgressTrendChart";
 import { getProgressReport } from "../../api/reportsApi";
-import ExportButton from "./ExportButton";
 import { exportProjectReport } from "../../api/exportsApi";
 import { listMilestones } from "../../api/milestonesApi";
 import { listAllEndedSprints, listSprints } from "../../api/sprintsApi";
+import { TASK_PRIORITIES, TASK_TYPES } from "../../constants/tasks";
 import { useAsync } from "../../hooks/useAsync";
 import { useKeptData } from "../../hooks/useKeptData";
-import { formatDate } from "../../utils/format";
 import { progressLabel } from "../../utils/milestone";
-import { milestonePath } from "../../utils/project";
+import { milestonePath, projectMilestonesPath } from "../../utils/project";
 import { sprintFilterSprints } from "../../utils/schedule";
 import {
     PROGRESS_ERROR_MESSAGES,
+    assigneeChartRows,
+    assigneeProgressText,
+    assigneeProgressTitle,
+    assigneeSegments,
+    calendarDay,
+    completionBasisText,
+    completionText,
+    donePercent,
     milestoneStatusMeta,
     priorityLabel,
     progressReportParams,
+    progressRiskItems,
     progressRiskLinks,
-    progressSummaryText,
+    progressStatusRows,
+    trendRangeLabel,
     typeLabel,
     unestimatedTasksText,
+    urgentMilestones,
     validateProgressRange,
 } from "../../utils/progressReport";
-import { hoverTransition, reveal } from "../../theme/motion";
+import { reveal } from "../../theme/motion";
 import { useReloadOnFocus } from "./useReloadOnFocus";
 
-const FIELD_SX = { minWidth: { xs: "100%", sm: 170 }, "& .MuiOutlinedInput-root": { bgcolor: "background.paper" } };
 const OPTIONS_ERROR = "Couldn't load the sprints and milestones, so those filters may be incomplete.";
+
+const GAP = { xs: 2, sm: 2.5 };
+const CARD_SX = { p: { xs: 2, sm: 2.5 }, borderRadius: 2, minWidth: 0 };
+// the overall card's stages: To do has a hue of its own here, since a gray part didn't show beside the others
+const STATUS_TONES = { DONE: "success.main", IN_PROGRESS: "info.main", TODO: "chart.todo" };
+const NUMBER_SX = { fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" };
+// the cards' tables sit flush with the card's text: no padding at the outer edges, no line under the last row
+const TABLE_SX = {
+    "& .MuiTableCell-root": { px: 1 },
+    "& .MuiTableCell-root:first-of-type": { pl: 0 },
+    "& .MuiTableCell-root:last-of-type": { pr: 0 },
+    "& .MuiTableBody-root .MuiTableRow-root:last-of-type .MuiTableCell-root": { borderBottom: 0 },
+};
+// the header's compact boxes (32px high), soft blue like a selected filter (navActive fill and text, no border; the
+// focus ring still shows) and like the date box beside them; the hidden border also needs the theme's long hover
+// selector, or it turns gray under the pointer. Half the row each on phones, their own width from tablets up
+const FILTER_SX = {
+    "& .MuiInputBase-root": { height: 32, typography: "body2" },
+    "& .MuiOutlinedInput-root": {
+        color: "navActive.text",
+        bgcolor: "navActive.background",
+        fontWeight: "fontWeightMedium",
+        "&:hover": { bgcolor: "navActive.hover" },
+    },
+    "& .MuiOutlinedInput-notchedOutline, & .MuiOutlinedInput-root:hover:not(.Mui-focused):not(.Mui-disabled):not(.Mui-error) .MuiOutlinedInput-notchedOutline":
+        { borderColor: "transparent" },
+    "& .MuiSelect-icon": { color: "navActive.text" },
+};
+const SELECT_SX = { ...FILTER_SX, flex: { xs: "1 1 0", sm: "0 0 auto" }, minWidth: { xs: 0, sm: 140 }, maxWidth: { sm: 220 } };
+const LIST_SX = { m: 0, p: 0, listStyle: "none" };
 
 const loadFilterOptions = async (project, signal) => {
     const scrum = project.template === "SCRUM";
@@ -59,93 +104,340 @@ const loadFilterOptions = async (project, signal) => {
     };
 };
 
-// One breakdown card (by type, by priority, or by assignee): done versus total tasks (and points when estimated)
-const BreakdownCard = ({ title, rows, labelOf, emptyText = "No tasks" }) => (
-    <Paper variant="outlined" elevation={0} sx={{ p: 2, minWidth: 0 }}>
-        <Typography variant="subtitle1" component="h3" sx={{ mb: 1.5 }}>
-            {title}
-        </Typography>
+// the small color square that ties a row to its part of a chart
+const Swatch = ({ tone }) => (
+    <Box component="span" aria-hidden="true" sx={{ width: 10, height: 10, borderRadius: 0.5, bgcolor: tone, flexShrink: 0 }} />
+);
+
+const CardTitle = ({ children }) => (
+    <Typography variant="subtitle1" component="h3" sx={{ mb: 1.5 }}>
+        {children}
+    </Typography>
+);
+
+const NoTasks = ({ children = "No tasks" }) => (
+    <Typography variant="body2" color="text.secondary">
+        {children}
+    </Typography>
+);
+
+// one risk on one line: a dot, the label and the count at the end, all in the risk's own color (overdue red,
+// blocked orange, conflicts purple); with tasks the label opens their list, at 0 the line is gray and not a link
+const RiskRow = ({ item }) => {
+    const active = item.count > 0;
+    const tone = active ? item.tone : "text.secondary";
+    return (
+        <Box component="li" sx={{ display: "flex", alignItems: "center", gap: 1.25, minHeight: 24, typography: "body1" }}>
+            <Box
+                component="span"
+                aria-hidden="true"
+                sx={{ width: 8, height: 8, borderRadius: "50%", flexShrink: 0, bgcolor: active ? item.tone : "text.disabled" }}
+            />
+            {active ? (
+                <Link component={RouterLink} to={item.to} underline="hover" sx={{ color: tone, minWidth: 0 }}>
+                    {item.label}
+                </Link>
+            ) : (
+                <Box component="span" sx={{ color: tone, minWidth: 0 }}>
+                    {item.label}
+                </Box>
+            )}
+            <Box component="span" sx={{ ml: "auto", pl: 1, color: tone, fontWeight: active ? 600 : 400, ...NUMBER_SX }}>
+                {item.count}
+            </Box>
+        </Box>
+    );
+};
+
+// Overall: the done / in progress / to do donut (in the report's basis) beside the same numbers as a table, and
+// under a line the unestimated tasks when there are any
+const OverallCard = ({ summary, sx }) => {
+    const rows = progressStatusRows(summary);
+    const byTasks = summary.percentBasis === "TASKS";
+    const percent = completionText(summary);
+    const basis = completionBasisText(summary);
+
+    return (
+        // when the side card beside it is taller, the chart and table sit in the middle of the extra height instead
+        // of leaving it empty at the bottom
+        <Paper variant="outlined" elevation={0} sx={{ ...CARD_SX, display: "flex", flexDirection: "column", ...sx }}>
+            <Box
+                sx={{
+                    flex: 1,
+                    display: "flex",
+                    flexDirection: { xs: "column", sm: "row" },
+                    alignItems: "center",
+                    justifyContent: "center",
+                    gap: { xs: 2.5, sm: 4 },
+                }}
+            >
+                <Stack spacing={1} sx={{ alignItems: "center" }}>
+                    <DonutChart
+                        label={`${percent} complete, ${basis.toLowerCase()}`}
+                        size={132}
+                        thickness={17}
+                        segments={rows.map((row) => ({
+                            key: row.key,
+                            label: row.label,
+                            value: byTasks ? row.tasks : row.points,
+                            tone: STATUS_TONES[row.key],
+                        }))}
+                    >
+                        <Typography variant="h4" component="p" sx={NUMBER_SX}>
+                            {percent}
+                        </Typography>
+                        <Typography variant="caption" color="text.secondary">
+                            complete
+                        </Typography>
+                    </DonutChart>
+                    <Typography variant="caption" color="text.secondary">
+                        {basis}
+                    </Typography>
+                </Stack>
+
+                <Table size="small" aria-label="Tasks and points by status" sx={{ ...TABLE_SX, flex: 1, minWidth: 0 }}>
+                    <TableHead>
+                        <TableRow>
+                            <TableCell>Status</TableCell>
+                            <TableCell align="right">Tasks</TableCell>
+                            <TableCell align="right">Points</TableCell>
+                        </TableRow>
+                    </TableHead>
+                    <TableBody>
+                        {rows.map((row) => (
+                            <TableRow key={row.key}>
+                                <TableCell>
+                                    <Box sx={{ display: "flex", alignItems: "center", gap: 1.25 }}>
+                                        <Swatch tone={STATUS_TONES[row.key]} />
+                                        {row.label}
+                                    </Box>
+                                </TableCell>
+                                <TableCell align="right" sx={NUMBER_SX}>{row.tasks}</TableCell>
+                                <TableCell align="right" sx={NUMBER_SX}>{row.points}</TableCell>
+                            </TableRow>
+                        ))}
+                        <TableRow sx={{ "& .MuiTableCell-root": { typography: "subtitle1" } }}>
+                            <TableCell>Total</TableCell>
+                            <TableCell align="right" sx={NUMBER_SX}>{summary.totalTasks}</TableCell>
+                            <TableCell align="right" sx={NUMBER_SX}>{summary.totalPoints}</TableCell>
+                        </TableRow>
+                    </TableBody>
+                </Table>
+            </Box>
+
+            {summary.unestimatedTasks > 0 && (
+                <>
+                    <Divider sx={{ my: 2 }} />
+                    <Typography variant="body2" color="text.secondary">
+                        {unestimatedTasksText(summary.unestimatedTasks)}
+                    </Typography>
+                </>
+            )}
+        </Paper>
+    );
+};
+
+const taskCount = (row) => `${row.doneTasks} / ${row.totalTasks}`;
+
+// By type / By priority / By assignee: a donut of each value's tasks beside a small table of done / total for each.
+// When the card is narrower than the donut plus `tableWidth` (By assignee in the side column, phones), the table
+// moves under the donut. `segments` overrides the donut's parts; `valueTitle` adds a tooltip to the numbers.
+// A card taller than its content (a shorter list beside a longer one) keeps it in the middle, not a gap at the bottom.
+const BreakdownCard = ({ title, column, rows, total, segments, valueText = taskCount, valueTitle, tableWidth = 200, sx }) => (
+    <Paper variant="outlined" elevation={0} sx={{ ...CARD_SX, display: "flex", flexDirection: "column", ...sx }}>
+        <CardTitle>{title}</CardTitle>
         {rows.length === 0 ? (
-            <Typography variant="body2" color="text.secondary">
-                {emptyText}
-            </Typography>
+            <NoTasks />
         ) : (
-            <Stack spacing={1.5}>
-                {rows.map((row) => {
-                    const total = row.totalPoints > 0 ? row.totalPoints : row.totalTasks;
-                    const done = row.totalPoints > 0 ? row.donePoints : row.doneTasks;
-                    const percent = total > 0 ? Math.round((done * 100) / total) : 0;
-                    return (
-                        <Box key={row.key}>
-                            <Box sx={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 1, mb: 0.5 }}>
-                                <Typography variant="body2" noWrap>
-                                    {labelOf(row)}
-                                </Typography>
-                                <Typography variant="caption" color="text.secondary" sx={{ flexShrink: 0, fontVariantNumeric: "tabular-nums" }}>
-                                    {row.doneTasks} / {row.totalTasks} tasks
-                                    {row.totalPoints > 0 ? ` · ${row.donePoints} / ${row.totalPoints} pts` : ""}
-                                </Typography>
-                            </Box>
-                            <LinearProgress
-                                variant="determinate"
-                                value={percent}
-                                aria-label={`${labelOf(row)}: ${percent}% complete`}
-                                sx={{ height: 6, borderRadius: 3, bgcolor: "action.hover" }}
-                            />
-                        </Box>
-                    );
-                })}
-            </Stack>
+            <Box
+                sx={{
+                    flex: 1,
+                    display: "flex",
+                    flexWrap: "wrap",
+                    alignItems: "center",
+                    alignContent: "center",
+                    justifyContent: "center",
+                    gap: 2,
+                }}
+            >
+                <DonutChart
+                    label={`${title}: ${rows.map((row) => `${row.label} ${row.totalTasks}`).join(", ")}`}
+                    size={96}
+                    thickness={13}
+                    segments={
+                        segments ?? rows.map((row) => ({ key: row.key, label: row.label, value: row.totalTasks, tone: row.tone }))
+                    }
+                >
+                    <Typography variant="h5" component="p" sx={NUMBER_SX}>
+                        {total}
+                    </Typography>
+                    <Typography variant="caption" color="text.secondary">
+                        {total === 1 ? "task" : "tasks"}
+                    </Typography>
+                </DonutChart>
+                <Table
+                    size="small"
+                    aria-label={`Tasks done ${title.toLowerCase()}`}
+                    sx={{ ...TABLE_SX, flex: `1 1 ${tableWidth}px`, minWidth: 0 }}
+                >
+                    <TableHead>
+                        <TableRow>
+                            <TableCell>{column}</TableCell>
+                            <TableCell align="right" sx={{ whiteSpace: "nowrap" }}>Done / total</TableCell>
+                        </TableRow>
+                    </TableHead>
+                    <TableBody>
+                        {rows.map((row) => (
+                            <TableRow key={row.key}>
+                                <TableCell>
+                                    <Box sx={{ display: "flex", alignItems: "center", gap: 1.25 }}>
+                                        <Swatch tone={row.tone} />
+                                        <Box
+                                            component="span"
+                                            sx={{ color: row.muted ? "text.secondary" : "text.primary", minWidth: 0, overflowWrap: "anywhere" }}
+                                        >
+                                            {row.label}
+                                        </Box>
+                                    </Box>
+                                </TableCell>
+                                <TableCell align="right" sx={NUMBER_SX}>
+                                    {valueTitle ? (
+                                        <Tooltip title={valueTitle(row)}>
+                                            <span>{valueText(row)}</span>
+                                        </Tooltip>
+                                    ) : (
+                                        valueText(row)
+                                    )}
+                                </TableCell>
+                            </TableRow>
+                        ))}
+                    </TableBody>
+                </Table>
+            </Box>
         )}
     </Paper>
 );
 
-// One risk counter: links to the matching list or Timeline when count > 0, plain card when 0 (reports-docs.md §9.1)
-const RiskCard = ({ label, count, to, Icon, tone }) => {
-    const active = count > 0;
-    const content = (
-        <Paper
-            variant="outlined"
-            elevation={0}
-            sx={{
-                p: 2,
-                display: "flex",
-                alignItems: "center",
-                gap: 1.5,
-                ...(active && {
-                    transition: hoverTransition("border-color", "background-color"),
-                    "&:hover": { borderColor: "text.disabled", bgcolor: "action.hover" },
-                }),
-            }}
-        >
-            <Icon sx={{ color: active ? tone : "text.disabled", fontSize: 22 }} />
-            <Box sx={{ minWidth: 0, flex: 1 }}>
-                <Typography variant="h6" component="p" sx={{ color: active ? tone : "text.primary", fontVariantNumeric: "tabular-nums" }}>
-                    {count}
-                </Typography>
-                <Typography variant="body2" color="text.secondary">
-                    {label}
-                </Typography>
+// the bar's color by the milestone's state: overdue red, upcoming blue, no tasks gray
+const MILESTONE_BAR_TONES = { OVERDUE: "error.main", UPCOMING: "primary.main", EMPTY: "text.disabled" };
+
+// one milestone: its name (to its page) and its state as a lozenge, a progress bar, then the target date and how
+// many of its tasks are done (the points too in a tooltip, when it counts points)
+const MilestoneItem = ({ workspace, project, milestone, year }) => {
+    const status = milestoneStatusMeta(milestone.status);
+    const target = calendarDay(milestone.targetDate, year);
+    const progress = milestone.progress;
+    const percent = progress?.percent ?? donePercent(progress?.doneTasks ?? 0, progress?.totalTasks ?? 0);
+    return (
+        <li>
+            <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, minHeight: 22 }}>
+                <Link
+                    component={RouterLink}
+                    to={milestonePath(workspace, project, milestone.id)}
+                    variant="body1"
+                    underline="hover"
+                    noWrap
+                    title={milestone.name}
+                    sx={{ minWidth: 0, fontWeight: "fontWeightMedium" }}
+                >
+                    {milestone.name}
+                </Link>
+                <Box sx={{ ml: "auto", flexShrink: 0, display: "flex" }}>
+                    <ToneChip label={status.label} tone={status.tone} />
+                </Box>
             </Box>
-            {active && (
-                <Typography variant="caption" sx={{ color: "navActive.text", flexShrink: 0 }}>
-                    View
+            <LinearProgress
+                variant="determinate"
+                value={percent}
+                aria-label={`${milestone.name}: ${percent}% done`}
+                sx={{
+                    mt: 1,
+                    height: 6,
+                    borderRadius: 3,
+                    bgcolor: "tint.neutral.background",
+                    "& .MuiLinearProgress-bar": {
+                        borderRadius: 3,
+                        bgcolor: MILESTONE_BAR_TONES[milestone.status] ?? "primary.main",
+                    },
+                }}
+            />
+            <Box sx={{ mt: 1, display: "flex", justifyContent: "space-between", gap: 1.5 }}>
+                <Typography variant="caption" color="text.secondary" sx={NUMBER_SX}>
+                    {target ? `Due ${target}` : "No due date"}
                 </Typography>
+                {progress && progress.totalTasks > 0 && (
+                    <Tooltip title={progress.basis === "POINTS" ? progressLabel(progress) : ""}>
+                        <Typography variant="caption" color="text.secondary" sx={NUMBER_SX}>
+                            {progress.doneTasks} of {progress.totalTasks} done
+                        </Typography>
+                    </Tooltip>
+                )}
+            </Box>
+        </li>
+    );
+};
+
+// The side card: Attention (overdue, blocked and conflicting tasks, always in that order), then the milestones, kept
+// short however many there are: the three most urgent open ones and, when there are more, a link to the full list on
+// the Overview. `filtered`: the report is narrowed to one milestone, so its list doesn't hold them all
+const AttentionCard = ({ workspace, project, riskItems, milestones, filtered, sx }) => {
+    const year = new Date().getFullYear();
+    const shown = urgentMilestones(milestones);
+    const more = filtered || milestones.length > shown.length;
+    const viewAll = filtered || milestones.length === 1 ? "View all milestones" : `View all ${milestones.length} milestones`;
+    return (
+        <Paper variant="outlined" elevation={0} sx={{ ...CARD_SX, display: "flex", flexDirection: "column", ...sx }}>
+            <CardTitle>Attention</CardTitle>
+            <Stack component="ul" spacing={0.5} sx={LIST_SX}>
+                {riskItems.map((item) => (
+                    <RiskRow key={item.id} item={item} />
+                ))}
+            </Stack>
+
+            <Typography
+                variant="caption"
+                component="h3"
+                color="text.secondary"
+                sx={{ display: "block", mt: 3, mb: 1.25, fontWeight: 600, letterSpacing: "0.04em", textTransform: "uppercase" }}
+            >
+                Milestones
+            </Typography>
+            {milestones.length === 0 ? (
+                <Typography variant="body2" color="text.secondary">
+                    No milestones in this project.
+                </Typography>
+            ) : shown.length === 0 ? (
+                <Typography variant="body2" color="text.secondary">
+                    Every milestone is done.
+                </Typography>
+            ) : (
+                <Stack component="ul" spacing={2} sx={LIST_SX}>
+                    {shown.map((milestone) => (
+                        <MilestoneItem key={milestone.id} workspace={workspace} project={project} milestone={milestone} year={year} />
+                    ))}
+                </Stack>
+            )}
+            {more && milestones.length > 0 && (
+                <Link
+                    component={RouterLink}
+                    to={projectMilestonesPath(workspace, project)}
+                    variant="body2"
+                    underline="hover"
+                    sx={{ mt: "auto", pt: 2, alignSelf: "flex-start", fontWeight: "fontWeightMedium" }}
+                >
+                    {viewAll}{" "}
+                    <span aria-hidden="true">→</span>
+                </Link>
             )}
         </Paper>
-    );
-
-    if (!active) return content;
-    return (
-        <Link component={RouterLink} to={to} underline="none" color="inherit" sx={{ display: "block" }}>
-            {content}
-        </Link>
     );
 };
 
 // Reports → Progress (R22, PMP-55, backend reports-docs.md §4). Scrum and Kanban.
 // Filters (from, to, sprintId, milestoneId) live in the URL query string so shared links reproduce the exact report.
-const ProgressView = ({ workspace, project }) => {
+// From lg a grid: overall | Attention and Milestones, By type and By priority | By assignee, then the weekly chart at
+// full width. Below lg one column: overall, Attention and Milestones, By type, By priority, By assignee, the chart.
+const ProgressView = ({ workspace, project, title }) => {
     const [searchParams, setSearchParams] = useSearchParams();
     const scrum = project.template === "SCRUM";
 
@@ -153,19 +445,10 @@ const ProgressView = ({ workspace, project }) => {
     const toParam = searchParams.get("to") ?? "";
     const sprintId = scrum ? (searchParams.get("sprintId") ?? "") : "";
     const milestoneId = searchParams.get("milestoneId") ?? "";
+    // a hand-edited url can still hold a bad range; the date window itself never sends one
+    const rangeError = validateProgressRange({ from: fromParam, to: toParam });
 
-    // Draft date state lets the user pick one boundary before the second without firing a 400 request
-    const [draftDates, setDraftDates] = useState(null);
-    const effectiveFrom = draftDates ? draftDates.from : fromParam;
-    const effectiveTo = draftDates ? draftDates.to : toParam;
-    const rangeError = validateProgressRange({ from: effectiveFrom, to: effectiveTo });
-
-    const queryParams = progressReportParams({
-        from: fromParam,
-        to: toParam,
-        sprintId,
-        milestoneId,
-    });
+    const queryParams = progressReportParams({ from: fromParam, to: toParam, sprintId, milestoneId });
     const queryKey = JSON.stringify(queryParams);
 
     const options = useAsync((signal) => loadFilterOptions(project, signal), [project.id], {
@@ -193,32 +476,16 @@ const ProgressView = ({ workspace, project }) => {
         });
     };
 
-    const handleDateChange = (field, value) => {
-        const baseFrom = effectiveFrom || report?.from || "";
-        const baseTo = effectiveTo || report?.to || "";
-        const nextFrom = field === "from" ? value : baseFrom;
-        const nextTo = field === "to" ? value : baseTo;
-
-        if (!nextFrom && !nextTo) {
-            setDraftDates(null);
-            updateParams((params) => {
-                params.delete("from");
-                params.delete("to");
-            });
-            return;
-        }
-
-        if (!nextFrom || !nextTo) {
-            setDraftDates({ from: nextFrom, to: nextTo });
-            return;
-        }
-
-        setDraftDates(null);
+    const applyDates = ({ from, to }) =>
         updateParams((params) => {
-            params.set("from", nextFrom);
-            params.set("to", nextTo);
+            params.set("from", from);
+            params.set("to", to);
         });
-    };
+    const resetDates = () =>
+        updateParams((params) => {
+            params.delete("from");
+            params.delete("to");
+        });
 
     const handleSelectChange = (key, value) => {
         updateParams((params) => {
@@ -227,85 +494,97 @@ const ProgressView = ({ workspace, project }) => {
         });
     };
 
-    const hasFilters = Boolean(fromParam || toParam || sprintId || milestoneId || draftDates);
-    const clearFilters = () => {
-        setDraftDates(null);
-        setSearchParams({});
-    };
-
-    const displayedFrom = draftDates ? draftDates.from : (fromParam || report?.from || "");
-    const displayedTo = draftDates ? draftDates.to : (toParam || report?.to || "");
+    const hasFilters = Boolean(fromParam || toParam || sprintId || milestoneId);
+    const shownFrom = fromParam || report?.from || "";
+    const shownTo = toParam || report?.to || "";
     const riskLinks = progressRiskLinks(workspace, project, { sprintId, milestoneId });
 
+    const typeRows = (report?.byType ?? []).map((row) => ({
+        ...row,
+        key: row.type,
+        label: typeLabel(row.type),
+        tone: TASK_TYPES[row.type]?.tone ?? "text.disabled",
+    }));
+    const priorityRows = (report?.byPriority ?? []).map((row) => ({
+        ...row,
+        key: row.priority,
+        label: priorityLabel(row.priority),
+        tone: TASK_PRIORITIES[row.priority]?.tone ?? "text.disabled",
+    }));
+    const assigneeRows = assigneeChartRows(report?.byAssignee ?? []);
+    const totalTasks = report?.summary?.totalTasks ?? 0;
+
     return (
-        <Stack spacing={2.5}>
-            {/* Filters kept in URL query string (AC 3) */}
-            <Stack direction="row" useFlexGap spacing={1.5} sx={{ flexWrap: "wrap", alignItems: "flex-start" }}>
-                <TextField
-                    type="date"
-                    size="small"
-                    label="Trend from"
-                    value={displayedFrom}
-                    onChange={(e) => handleDateChange("from", e.target.value)}
-                    error={Boolean(rangeError)}
-                    slotProps={{ inputLabel: { shrink: true } }}
-                    sx={FIELD_SX}
-                />
-                <TextField
-                    type="date"
-                    size="small"
-                    label="Trend to"
-                    value={displayedTo}
-                    onChange={(e) => handleDateChange("to", e.target.value)}
-                    error={Boolean(rangeError)}
-                    helperText={rangeError}
-                    slotProps={{ inputLabel: { shrink: true } }}
-                    sx={FIELD_SX}
-                />
-                {scrum && (
+        <Stack spacing={GAP}>
+            {/* title and filters on one line; on phones the filters take their own lines, the dates first */}
+            <Box
+                sx={{
+                    display: "flex",
+                    flexWrap: "wrap",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    columnGap: 2,
+                    rowGap: 1.5,
+                }}
+            >
+                <Typography variant="h5" component="h2">
+                    {title}
+                </Typography>
+                <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, width: { xs: "100%", sm: "auto" } }}>
+                    <ProgressDateRange
+                        from={shownFrom}
+                        to={shownTo}
+                        label={trendRangeLabel(shownFrom, shownTo, new Date().getFullYear())}
+                        custom={Boolean(fromParam || toParam)}
+                        onApply={applyDates}
+                        onReset={resetDates}
+                        sx={{ flex: { xs: "1 1 100%", sm: "0 0 auto" }, minWidth: { sm: 150 } }}
+                    />
+                    {scrum && (
+                        <TextField
+                            select
+                            size="small"
+                            value={sprintId}
+                            onChange={(e) => handleSelectChange("sprintId", e.target.value)}
+                            slotProps={{ select: { displayEmpty: true, SelectDisplayProps: { "aria-label": "Sprint" } } }}
+                            sx={SELECT_SX}
+                        >
+                            <MenuItem value="">All sprints</MenuItem>
+                            {(options.data?.sprints ?? []).map((sprint) => (
+                                <MenuItem key={sprint.id} value={String(sprint.id)}>
+                                    {sprint.status === "CANCELLED" ? `${sprint.name} (Cancelled)` : sprint.name}
+                                </MenuItem>
+                            ))}
+                        </TextField>
+                    )}
                     <TextField
                         select
                         size="small"
-                        label="Sprint"
-                        value={sprintId}
-                        onChange={(e) => handleSelectChange("sprintId", e.target.value)}
-                        sx={FIELD_SX}
+                        value={milestoneId}
+                        onChange={(e) => handleSelectChange("milestoneId", e.target.value)}
+                        slotProps={{ select: { displayEmpty: true, SelectDisplayProps: { "aria-label": "Milestone" } } }}
+                        sx={SELECT_SX}
                     >
-                        <MenuItem value="">All sprints</MenuItem>
-                        {(options.data?.sprints ?? []).map((sprint) => (
-                            <MenuItem key={sprint.id} value={String(sprint.id)}>
-                                {sprint.status === "CANCELLED" ? `${sprint.name} (Cancelled)` : sprint.name}
+                        <MenuItem value="">All milestones</MenuItem>
+                        {(options.data?.milestones ?? []).map((milestone) => (
+                            <MenuItem key={milestone.id} value={String(milestone.id)}>
+                                {milestone.name}
                             </MenuItem>
                         ))}
                     </TextField>
-                )}
-                <TextField
-                    select
-                    size="small"
-                    label="Milestone"
-                    value={milestoneId}
-                    onChange={(e) => handleSelectChange("milestoneId", e.target.value)}
-                    sx={FIELD_SX}
-                >
-                    <MenuItem value="">All milestones</MenuItem>
-                    {(options.data?.milestones ?? []).map((milestone) => (
-                        <MenuItem key={milestone.id} value={String(milestone.id)}>
-                            {milestone.name}
-                        </MenuItem>
-                    ))}
-                </TextField>
-                {hasFilters && (
-                    <Button variant="outlined" color="inherit" onClick={clearFilters} sx={{ height: 40 }}>
-                        Reset filters
-                    </Button>
-                )}
-                {/* the file follows the same filters as the screen */}
-                <ExportButton
-                    onExport={(format) => exportProjectReport(project, "progress", format, queryParams)}
-                    disabled={Boolean(rangeError)}
-                    sx={{ ml: "auto", height: 40 }}
-                />
-            </Stack>
+                    {hasFilters && (
+                        <Button variant="text" onClick={() => setSearchParams({})} sx={{ height: 32 }}>
+                            Reset filters
+                        </Button>
+                    )}
+                    {/* the file follows the same filters as the screen */}
+                    <ExportButton
+                        onExport={(format) => exportProjectReport(project, "progress", format, queryParams)}
+                        disabled={Boolean(rangeError)}
+                        sx={{ height: 32 }}
+                    />
+                </Box>
+            </Box>
 
             {options.error && (
                 <Alert
@@ -320,215 +599,67 @@ const ProgressView = ({ workspace, project }) => {
                 </Alert>
             )}
 
-            {!report ? (
+            {rangeError ? (
+                <Alert severity="error">{rangeError}</Alert>
+            ) : !report ? (
                 <LoadState loading={!reportState.error} error={reportState.error} onRetry={reportState.reload} rows={6} />
             ) : (
-                <Stack spacing={2.5} sx={{ opacity: reportState.loading ? 0.65 : 1 }}>
-                    {/* Summary */}
-                    <Paper variant="outlined" elevation={0} sx={{ p: { xs: 2, sm: 2.5 }, ...reveal(0) }}>
-                        {(() => {
-                            const summary = report.summary;
-                            const text = progressSummaryText(summary);
-                            const stats = [
-                                {
-                                    label: "Done",
-                                    tasks: summary.doneTasks,
-                                    points: summary.donePoints,
-                                    tone: "success.main",
-                                },
-                                {
-                                    label: "In progress",
-                                    tasks: summary.inProgressTasks,
-                                    points: summary.inProgressPoints,
-                                    tone: "info.main",
-                                },
-                                {
-                                    label: "To do",
-                                    tasks: summary.todoTasks,
-                                    points: summary.todoPoints,
-                                    tone: "text.secondary",
-                                },
-                            ];
-                            return (
-                                <Stack spacing={2}>
-                                    <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", justifyContent: "space-between", gap: 1 }}>
-                                        <Box>
-                                            <Typography variant="body2" color="text.secondary">
-                                                Overall completion
-                                            </Typography>
-                                            <Typography variant="h6" component="p" sx={{ fontVariantNumeric: "tabular-nums" }}>
-                                                {text.headline}
-                                            </Typography>
-                                        </Box>
-                                        <Typography variant="body2" color="text.secondary" sx={{ fontVariantNumeric: "tabular-nums" }}>
-                                            {text.subline}
-                                        </Typography>
-                                    </Box>
-
-                                    <LinearProgress
-                                        variant="determinate"
-                                        value={text.percent}
-                                        aria-label={`Progress: ${text.percent}%`}
-                                        sx={{ height: 8, borderRadius: 4, bgcolor: "action.hover" }}
-                                    />
-
-                                    <Box sx={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 1.5 }}>
-                                        {stats.map((item) => (
-                                            <Box
-                                                key={item.label}
-                                                sx={{ p: 1.5, borderRadius: 1.5, bgcolor: "background.default", border: 1, borderColor: "divider" }}
-                                            >
-                                                <Box sx={{ display: "flex", alignItems: "center", gap: 0.75, mb: 0.5 }}>
-                                                    <Box component="span" sx={{ width: 8, height: 8, borderRadius: "50%", bgcolor: item.tone }} />
-                                                    <Typography variant="caption" color="text.secondary">
-                                                        {item.label}
-                                                    </Typography>
-                                                </Box>
-                                                <Typography variant="subtitle1" component="p" sx={{ fontVariantNumeric: "tabular-nums" }}>
-                                                    {item.tasks} {item.tasks === 1 ? "task" : "tasks"}
-                                                </Typography>
-                                                <Typography variant="caption" color="text.secondary" sx={{ fontVariantNumeric: "tabular-nums" }}>
-                                                    {item.points} pts
-                                                </Typography>
-                                            </Box>
-                                        ))}
-                                    </Box>
-
-                                    {summary.unestimatedTasks > 0 && (
-                                        <Alert severity="info">{unestimatedTasksText(summary.unestimatedTasks)}</Alert>
-                                    )}
-                                </Stack>
-                            );
-                        })()}
-                    </Paper>
-
-                    {/* Breakdowns: by type, by priority, by assignee */}
+                <Box
+                    sx={{
+                        display: { xs: "flex", lg: "grid" },
+                        flexDirection: "column",
+                        // rows, so each side card is as tall as the cards beside it, and the weekly chart under both
+                        // columns at full width: no corner of the page stays empty
+                        gridTemplateColumns: "minmax(0, 7fr) minmax(300px, 3fr)",
+                        gridTemplateAreas: '"overall attention" "breakdown assignee" "trend trend"',
+                        gap: GAP,
+                        opacity: reportState.loading ? 0.65 : 1,
+                    }}
+                >
+                    <OverallCard
+                        summary={report.summary ?? {}}
+                        sx={{ gridArea: "overall", order: { xs: 1, lg: 0 }, ...reveal(0) }}
+                    />
                     <Box
                         sx={{
+                            gridArea: "breakdown",
+                            order: { xs: 3, lg: 0 },
                             display: "grid",
-                            gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "repeat(3, minmax(0, 1fr))" },
-                            gap: 2,
+                            gridTemplateColumns: { xs: "minmax(0, 1fr)", sm: "repeat(2, minmax(0, 1fr))" },
+                            gap: GAP,
                             ...reveal(1),
                         }}
                     >
-                        <BreakdownCard
-                            title="By type"
-                            rows={(report.byType ?? []).map((row) => ({ ...row, key: row.type }))}
-                            labelOf={(row) => typeLabel(row.type)}
-                        />
-                        <BreakdownCard
-                            title="By priority"
-                            rows={(report.byPriority ?? []).map((row) => ({ ...row, key: row.priority }))}
-                            labelOf={(row) => priorityLabel(row.priority)}
-                        />
-                        <BreakdownCard
-                            title="By assignee"
-                            rows={(report.byAssignee ?? []).map((row) => ({ ...row, key: row.userId ?? "unassigned" }))}
-                            labelOf={(row) => row.name}
-                        />
+                        <BreakdownCard title="By type" column="Type" rows={typeRows} total={totalTasks} />
+                        <BreakdownCard title="By priority" column="Priority" rows={priorityRows} total={totalTasks} />
                     </Box>
 
-                    {/* Risks */}
-                    <Box sx={reveal(2)}>
-                        <Typography variant="subtitle1" component="h3" sx={{ mb: 1.25 }}>
-                            Risks
-                        </Typography>
-                        <Box
-                            sx={{
-                                display: "grid",
-                                gridTemplateColumns: { xs: "minmax(0, 1fr)", sm: "repeat(3, minmax(0, 1fr))" },
-                                gap: 2,
-                            }}
-                        >
-                            <RiskCard
-                                label="Overdue tasks"
-                                count={report.risks?.overdueTasks ?? 0}
-                                to={riskLinks.overdue}
-                                Icon={InfoOutlinedIcon}
-                                tone="error.main"
-                            />
-                            <RiskCard
-                                label="Blocked tasks"
-                                count={report.risks?.blockedTasks ?? 0}
-                                to={riskLinks.blocked}
-                                Icon={BlockIcon}
-                                tone="warning.main"
-                            />
-                            <RiskCard
-                                label="Schedule conflicts"
-                                count={report.risks?.scheduleConflicts ?? 0}
-                                to={riskLinks.conflicts}
-                                Icon={FlagOutlinedIcon}
-                                tone="error.main"
-                            />
-                        </Box>
-                    </Box>
+                    {/* the side column; on phones Attention comes right after the overall card, so the risks stay near
+                        the top */}
+                    <AttentionCard
+                        workspace={workspace}
+                        project={project}
+                        riskItems={progressRiskItems(report.risks, riskLinks)}
+                        milestones={report.milestones ?? []}
+                        filtered={Boolean(milestoneId)}
+                        sx={{ gridArea: "attention", order: { xs: 2, lg: 0 }, ...reveal(1) }}
+                    />
+                    <BreakdownCard
+                        title="By assignee"
+                        column="Name"
+                        rows={assigneeRows}
+                        segments={assigneeSegments(assigneeRows)}
+                        total={totalTasks}
+                        valueText={assigneeProgressText}
+                        valueTitle={assigneeProgressTitle}
+                        tableWidth={240}
+                        sx={{ gridArea: "assignee", order: { xs: 4, lg: 0 }, ...reveal(2) }}
+                    />
 
-                    {/* Milestones */}
-                    <Paper variant="outlined" elevation={0} sx={{ overflow: "hidden", ...reveal(3) }}>
-                        <Box sx={{ px: 2, py: 1.5, borderBottom: 1, borderColor: "divider" }}>
-                            <Typography variant="subtitle1" component="h3">
-                                Milestones
-                            </Typography>
-                        </Box>
-                        {(report.milestones ?? []).length === 0 ? (
-                            <Typography variant="body2" color="text.secondary" sx={{ p: 2 }}>
-                                No milestones in this project.
-                            </Typography>
-                        ) : (
-                            <Stack divider={<Box sx={{ borderTop: 1, borderColor: "divider" }} />}>
-                                {report.milestones.map((milestone) => {
-                                    const status = milestoneStatusMeta(milestone.status);
-                                    const percent = milestone.progress?.percent ?? 0;
-                                    return (
-                                        <Box key={milestone.id} sx={{ px: 2, py: 1.5 }}>
-                                            <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1, mb: 0.75 }}>
-                                                <Link
-                                                    component={RouterLink}
-                                                    to={milestonePath(workspace, project, milestone.id)}
-                                                    underline="hover"
-                                                    sx={{ flexGrow: 1, minWidth: 0 }}
-                                                >
-                                                    {milestone.name}
-                                                </Link>
-                                                {milestone.targetDate && (
-                                                    <Typography variant="caption" color="text.secondary">
-                                                        Target {formatDate(milestone.targetDate)}
-                                                    </Typography>
-                                                )}
-                                                <ToneChip tag label={status.label} tone={status.tone} />
-                                            </Box>
-                                            <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
-                                                <LinearProgress
-                                                    variant="determinate"
-                                                    value={percent}
-                                                    aria-label={`${milestone.name}: ${percent}%`}
-                                                    sx={{ flexGrow: 1, height: 6, borderRadius: 3, bgcolor: "action.hover" }}
-                                                />
-                                                <Typography variant="caption" color="text.secondary" sx={{ flexShrink: 0, fontVariantNumeric: "tabular-nums" }}>
-                                                    {progressLabel(milestone.progress)} · {percent}%
-                                                </Typography>
-                                            </Box>
-                                        </Box>
-                                    );
-                                })}
-                            </Stack>
-                        )}
-                    </Paper>
-
-                    {/* Trend */}
-                    <Paper variant="outlined" elevation={0} sx={{ p: { xs: 2, sm: 2.5 }, ...reveal(4) }}>
-                        <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", justifyContent: "space-between", gap: 1, mb: 1.5 }}>
-                            <Typography variant="subtitle1" component="h3">
-                                Weekly trend
-                            </Typography>
-                            <Typography variant="caption" color="text.secondary">
-                                {formatDate(report.from)} – {formatDate(report.to)}
-                            </Typography>
-                        </Box>
+                    <Paper variant="outlined" elevation={0} sx={{ ...CARD_SX, gridArea: "trend", order: { xs: 5, lg: 0 }, ...reveal(2) }}>
                         <ProgressTrendChart trend={report.trend ?? []} />
                     </Paper>
-                </Stack>
+                </Box>
             )}
         </Stack>
     );
