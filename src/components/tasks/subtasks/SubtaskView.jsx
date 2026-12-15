@@ -19,7 +19,7 @@ import WontDoMark from "../WontDoMark";
 import TaskTitleField from "../TaskTitleField";
 import { updateSubtask } from "../../../api/tasksApi";
 import { useFieldSave } from "../../../hooks/useFieldSave";
-import { findAssignee, formatMinutes, subtaskChanges, subtaskValues, taskPath } from "../../../utils/task";
+import { findAssignees, formatMinutes, subtaskChanges, subtaskValues, taskPath } from "../../../utils/task";
 import { validateSubtask } from "../../../utils/validation";
 import { revealChildren } from "../../../theme/motion";
 import TaskMilestoneField from "../../milestones/TaskMilestoneField";
@@ -77,9 +77,9 @@ const SubtaskView = ({
     if (ok || !invalid) setMinutes(null);
   };
 
-  const saveAssignee = (member) => {
-    if (member && !people.some((person) => person.userId === member.userId)) setPeople((prev) => [...prev, member]);
-    save({ assigneeId: member?.userId ?? null });
+  const saveAssignee = (members) => {
+    setPeople((prev) => [...prev, ...members.filter((member) => !prev.some((person) => person.userId === member.userId))]);
+    save({ assigneeIds: members.map((member) => member.userId) });
   };
 
   const alerts = fields.error && (
@@ -176,11 +176,11 @@ const SubtaskView = ({
   const details = (
     <DetailsCard>
       <DetailSubhead>People</DetailSubhead>
-      <DetailRow id="subtask-assignee" label="Assignee">
+      <DetailRow id="subtask-assignee" label="Assignees">
         <AssigneeField
           id="subtask-assignee"
           projectId={project.id}
-          value={findAssignee(task.assigneeId, people)}
+          value={findAssignees(task, people)}
           people={people}
           disabled={locked}
           onChange={saveAssignee}

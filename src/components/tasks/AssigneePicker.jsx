@@ -13,8 +13,9 @@ const AssigneePicker = ({
   value,
   onChange,
   disabled = false,
-  label = "Assignee",
-  placeholder = "Unassigned",
+  multiple = false,
+  label = multiple ? "Assignees" : "Assignee",
+  placeholder = multiple ? "Select people" : "Unassigned",
   error = "",
 }) => {
   const people = usePagedList(
@@ -23,7 +24,8 @@ const AssigneePicker = ({
     { enabled: !disabled, size: 20 },
   );
   // the current assignee stays a valid option even when the search doesn't return them
-  const options = value && !people.items.some((member) => member.userId === value.userId) ? [value, ...people.items] : people.items;
+  const selected = multiple ? value ?? [] : value ? [value] : [];
+  const options = [...selected.filter((member) => !people.items.some((p) => p.userId === member.userId)), ...people.items];
 
   return (
     <Box>
@@ -34,7 +36,10 @@ const AssigneePicker = ({
       )}
       <Autocomplete
         id={id}
-        value={value}
+        multiple={multiple}
+        disableCloseOnSelect={multiple}
+        limitTags={3}
+        value={multiple ? selected : value}
         onChange={(_, member) => onChange(member)}
         onInputChange={(_, text, reason) => reason === "input" && people.setSearch(text)}
         options={options}

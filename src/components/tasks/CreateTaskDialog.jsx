@@ -26,7 +26,7 @@ const INITIAL_VALUES = {
   type: TASK_TYPES.STORY.value,
   priority: TASK_PRIORITIES.MEDIUM.value,
   estimate: "",
-  assignee: null,
+  assignees: [],
   startDate: "",
   dueDate: "",
   description: "",
@@ -42,7 +42,7 @@ const createBody = (values) => ({
   type: values.type,
   priority: values.priority,
   ...(values.estimate !== "" && { estimate: Number(values.estimate) }),
-  ...(values.assignee && { assigneeId: values.assignee.userId }),
+  assigneeIds: values.assignees.map((member) => member.userId),
   ...(values.startDate && values.dueDate && { startDate: values.startDate, dueDate: values.dueDate }),
   ...(values.description.trim() && { description: values.description.trim() }),
 });
@@ -129,8 +129,9 @@ const CreateTaskDialog = ({ open = true, project, onClose, onCreated }) => {
             <AssigneePicker
               id="new-task-assignee"
               projectId={project.id}
-              value={values.assignee}
-              onChange={(member) => set("assignee", member)}
+              multiple
+              value={values.assignees}
+              onChange={(members) => set("assignees", members)}
             />
             <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" }, gap: 2 }}>
               <FormField {...dateField("startDate")} label="Start date" />
