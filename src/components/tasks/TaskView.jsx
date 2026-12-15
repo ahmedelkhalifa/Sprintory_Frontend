@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { Alert, Box, Button, Divider, Typography, useMediaQuery } from "@mui/material";
 import FormField from "../forms/FormField";
 import DetailRow from "./DetailRow";
@@ -27,6 +27,7 @@ import { canSeeAllocations } from "../../utils/allocation";
 import TaskAttachments from "./attachments/TaskAttachments";
 import TaskMilestoneField from "../milestones/TaskMilestoneField";
 import TaskTimeSection from "../timelog/TaskTimeSection";
+import { useReloadOnFocus } from "../reports/useReloadOnFocus";
 import { getTask, updateTask } from "../../api/tasksApi";
 import { useFieldSave } from "../../hooks/useFieldSave";
 import { useLatched } from "../../hooks/useLatched";
@@ -34,7 +35,7 @@ import { TASK_PRIORITIES, TASK_TYPES } from "../../constants/tasks";
 import { wipWarningText } from "../../utils/board";
 import { findAssignee, formatEstimate, taskChanges, taskValues } from "../../utils/task";
 import { validateTask } from "../../utils/validation";
-import { confirmedMove, moveConfirmation } from "../../utils/dependency";
+import { confirmedSave, saveConfirmation } from "../../utils/dependency";
 import { revealChildren } from "../../theme/motion";
 
 // One task with all its parts, in three layouts:
@@ -68,8 +69,8 @@ const TaskView = ({
   const [task, setTask] = useState(initialTask);
   const [estimate, setEstimate] = useState(null); // the typed estimate, until it's saved
   const [people, setPeople] = useState(members); // to name the assignee, plus anyone picked beyond the first page
-  // a status change the backend wants confirmed (a blocked task going forward, or a parent with open subtasks going
-  // into Done): { changes, confirmation }, waiting for a yes
+  // a save the backend wants confirmed (a blocked task going forward, a parent with open subtasks going into Done, or
+  // dates that make a schedule conflict): { changes, confirmation }, waiting for a yes
   const [confirmDone, setConfirmDone] = useState(null);
   const shownConfirmDone = useLatched(confirmDone);
   const [wipNotice, setWipNotice] = useState(null); // a status change put the task over a column's WIP limit
@@ -96,8 +97,8 @@ const TaskView = ({
   const datesEditable = canEdit;
 
   const askToConfirm = (saved) => {
-    // allowed, but only once the user confirms (backend tasks-docs §10.3, dependencies-docs §5)
-    const confirmation = moveConfirmation(saved.error);
+    // allowed, but only once the user confirms (backend tasks-docs §10.3, dependencies-docs §5, schedule-docs §5)
+    const confirmation = saveConfirmation(saved.error);
     if (confirmation) {
       fields.clearError();
       setConfirmDone({ changes: saved.changes, confirmation });
@@ -112,10 +113,10 @@ const TaskView = ({
   };
 
   // the same changes again with the confirmed flag; if the other warning comes back too, ask for that one next
-  const moveAnyway = async () => {
-    const changes = confirmedMove(confirmDone.changes, confirmDone.confirmation);
+  const saveAnyway = async () => {
+    const changes = confirmedSave(confirmDone.changes, confirmDone.confirmation);
     const { ok, error } = await fields.send(changes);
-    const next = ok ? null : moveConfirmation(error);
+    const next = ok ? null : saveConfirmation(error);
     if (next && !changes[next.flag]) {
       fields.clearError();
       setConfirmDone({ changes, confirmation: next });
@@ -124,11 +125,9 @@ const TaskView = ({
     setConfirmDone(null);
   };
 
-  // a subtask was added, changed or deleted: the parent's "3 / 5 done" comes from the backend, so ask again.
-  // Only the counts are taken: a field saved meanwhile must not be overwritten by an older copy of the task,
-  // and of several refreshes only the last one counts
-  const refreshTask = () => {
-    onChanged?.();
+  // the parent's "3 / 5 done" comes from the backend, so ask again. Only the counts are taken: a field saved
+  // meanwhile must not be overwritten by an older copy of the task, and of several refreshes only the last one counts
+  const refreshCounts = useCallback(() => {
     const request = ++refreshCount.current;
     getTask(project.id, task.id)
       .then((fresh) => {
@@ -136,6 +135,15 @@ const TaskView = ({
         setTask((prev) => ({ ...prev, subtaskDone: fresh.subtaskDone, subtaskTotal: fresh.subtaskTotal }));
       })
       .catch(() => {}); // the counts stay as they were; the list itself already shows the change
+  }, [project.id, task.id]);
+  // a merged pull request moves linked subtasks to Done in the background (integrations-docs §4.5), so the counts
+  // load again when the window regains focus, like the subtask list and the GitHub links
+  useReloadOnFocus(refreshCounts);
+
+  // a subtask was added, changed or deleted
+  const refreshTask = () => {
+    onChanged?.();
+    refreshCounts();
   };
 
   const saveEstimate = async () => {
@@ -347,6 +355,8 @@ const TaskView = ({
         errors={errors}
         onEdit={fields.clearFieldError}
         onSave={(dates) => saveFields(dates)}
+        // while the conflict warning is open, the dates it asks about stay in the boxes
+        pending={confirmDone?.confirmation.kind === "schedule" ? confirmDone.changes : null}
       />
     </DetailsCard>
   );
@@ -361,7 +371,7 @@ const TaskView = ({
       confirmation={shownConfirmDone.confirmation}
       columnName={targetColumn?.name}
       loading={fields.submitting}
-      onConfirm={moveAnyway}
+      onConfirm={saveAnyway}
       onClose={() => setConfirmDone(null)}
     />
   );

@@ -45,7 +45,9 @@ Errors: `400 BAD_REQUEST` (bad `unit` / `days`), `401`, `403 ACCESS_DENIED`, `40
   `listAllEndedSprints` (every page of the history). The default is the active sprint, else the one that ended last (`completedAt`).
 - **Full report** ([BurndownView](../src/components/reports/BurndownView.jsx)): the sprint is `?sprint=` in the url
   (a `404` falls back to the default, a `409` shows "Sprint has not started."). Unit and days are kept in
-  localStorage (`sprintory.burndownOptions`). `hasDailyData: false` shows "No daily data for this sprint".
+  localStorage (`sprintory.burndownOptions`); a link's `?unit=&days=` wins over them without being saved
+  (`linkedOptions`; the health card's "Behind" row sends `points` / `working`, what the health status is counted in),
+  and changing either menu saves what's on screen and drops them from the url. `hasDailyData: false` shows "No daily data for this sprint".
 - **Header:** like the Sprint report's: "Burndown · " and the sprint's name as the picker
   ([SprintPicker](../src/components/reports/SprintPicker.jsx)), under it the state, the dates and the time left
   (`daysLeft`, "7 working days left" in that mode) or how it ended (`sprintFactsText`); on the right a Points / Tasks

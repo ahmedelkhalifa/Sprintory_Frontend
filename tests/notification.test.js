@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  isGitHubNotification,
   mergeNotifications,
   notificationTargetPath,
   notificationWhere,
@@ -14,6 +15,14 @@ const note = (id, createdAt, extra = {}) => ({ id, createdAt, read: false, messa
 test("notificationTargetPath: a task opens the task page under the workspace slug", () => {
   const target = { kind: "TASK", workspaceId: 4, projectId: 15, taskId: 230, taskKey: "MOB-42" };
   assert.equal(notificationTargetPath(target, workspaces), "/workspaces/acme/projects/15/tasks/230");
+});
+
+test("GITHUB_MOVE_SKIPPED shows GitHub's mark and opens its task", () => {
+  assert.equal(isGitHubNotification("GITHUB_MOVE_SKIPPED"), true);
+  assert.equal(isGitHubNotification("TASK_STATUS_CHANGED"), false);
+  assert.equal(isGitHubNotification(undefined), false);
+  const target = { kind: "TASK", workspaceId: 4, projectId: 15, taskId: 230 };
+  assert.equal(notificationTargetPath(target, workspaces, "GITHUB_MOVE_SKIPPED"), "/workspaces/acme/projects/15/tasks/230");
 });
 
 test("notificationTargetPath: a project (membership, roles) opens the project", () => {

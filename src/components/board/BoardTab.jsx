@@ -34,7 +34,7 @@ import { can, projectTabPath } from "../../utils/project";
 import { boardMove, groupByColumn, wipWarningText } from "../../utils/board";
 import { sprintEndedText, sprintPath } from "../../utils/sprint";
 import { projectLabels, taskStage } from "../../utils/task";
-import { confirmedMove, moveConfirmation } from "../../utils/dependency";
+import { confirmedSave, saveConfirmation } from "../../utils/dependency";
 import { EMPTY_TASK_FILTERS } from "../../utils/taskFilters";
 import { reveal, revealChildren } from "../../theme/motion";
 import { listMilestones } from "../../api/milestonesApi";
@@ -213,7 +213,7 @@ const BoardTab = ({
       const was = before.find((task) => task.id === move.taskId);
       if (was && was.statusId !== move.statusId) reload();
     } catch (err) {
-      const confirmation = moveConfirmation(err);
+      const confirmation = saveConfirmation(err);
       if (confirmation && !move[confirmation.flag]) {
         setConfirmMove({ move, before, confirmation });
         return;
@@ -237,7 +237,7 @@ const BoardTab = ({
   const moveAnyway = () => {
     const { move, before, confirmation } = confirmMove;
     setConfirmMove(null);
-    sendMove(confirmedMove(move, confirmation), before);
+    sendMove(confirmedSave(move, confirmation), before);
   };
 
   const cancelMove = () => {

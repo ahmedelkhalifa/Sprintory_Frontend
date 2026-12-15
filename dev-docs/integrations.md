@@ -9,7 +9,7 @@ and [utils/calendarFeed.js](../src/utils/calendarFeed.js), screens in [src/compo
 
 - **GitHub.** One GitHub App ("Sprintory") sends the platform webhooks. Branches, commits and pull requests that mention
   a task key (`SPR-12`, case-insensitive, not glued to other letters or digits) appear on that task or subtask; a
-  merged PR moves its top-level tasks to the first `DONE` column when the project's **auto-move** is on. The backend
+  merged PR moves its tasks and subtasks to the first `DONE` column when the project's **auto-move** is on. The backend
   finds the keys, stores the links and moves the tasks; the frontend only connects repositories and shows the links.
 - **Calendar.** Private, read-only iCal feeds (a URL with a secret token) that calendar apps subscribe to: a
   **personal** feed (due dates of my assigned tasks, all my projects) and one **project** feed per project (sprints,
@@ -81,6 +81,11 @@ calendar apps only; the frontend never calls them.
 - **Board card** ([PullRequestBadge](../src/components/integrations/PullRequestBadge.jsx)): `#12` with a merge icon in
   the state's color (theme `pullRequest.open` / `merged` / `closed`, GitHub's green / purple / grey, light and dark),
   the state in its tooltip and label; it opens the PR in a new tab without opening the task or starting a drag.
+- **Moves in the background** (§4.5): a merge can move a task's subtasks to Done without anyone touching the page,
+  so the subtask list ([SubtaskList](../src/components/tasks/subtasks/SubtaskList.jsx)) and the parent's
+  `subtaskDone` / `subtaskTotal` (TaskView's `refreshCounts`) reload when the window regains focus. Board cards pick it
+  up on their next load. A move that couldn't happen (a blocked task, subtasks not done) notifies every watcher with
+  `GITHUB_MOVE_SKIPPED` ([notifications.md](notifications.md)).
 - **History** ([TaskHistory](../src/components/tasks/TaskHistory.jsx)): an entry whose actor has no id and a name
   starting with "GitHub" (`isGitHubActor`) gets a GitHub icon instead of an avatar; the name is shown as it comes.
 - **Settings > Calendar feeds** ([CalendarFeedsSettings](../src/components/settings/CalendarFeedsSettings.jsx), on

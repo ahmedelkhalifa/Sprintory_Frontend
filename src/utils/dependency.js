@@ -1,3 +1,5 @@
+import { formatDate } from "./format.js";
+
 // Task dependencies (PMP-45, backend docs/dependencies-docs.md): pure helpers for the task page's Dependencies
 // section, the Blocked marks on board cards and backlog rows, and the "move anyway?" confirmations.
 
@@ -72,11 +74,13 @@ export const cyclePathOf = (err) => {
 export const cycleMessage = (path) =>
   path.length > 0 ? `This would create a cycle: ${path.join(" -> ")}.` : "This would create a cycle.";
 
-// A move the backend wants confirmed first (both are allowed, they are warnings): a blocked task moving forward
-// (409 BLOCKED_TASK_CONFIRMATION_REQUIRED, with its `openBlockers`) or a parent with open subtasks going into Done
-// (409 OPEN_SUBTASKS_CONFIRMATION_REQUIRED). Answers { kind, flag, openBlockers } or null for any other error;
-// after a yes the same request goes again with `[flag]: true`, keeping the flags of earlier confirmations
-export const moveConfirmation = (err) => {
+// A save the backend wants confirmed first (all allowed, they are warnings): a blocked task moving forward
+// (409 BLOCKED_TASK_CONFIRMATION_REQUIRED, with its `openBlockers`), a parent with open subtasks going into Done
+// (409 OPEN_SUBTASKS_CONFIRMATION_REQUIRED) or new dates that make a schedule conflict (409
+// SCHEDULE_CONFLICT_CONFIRMATION_REQUIRED, with its `conflicts`, schedule-docs §5). Answers { kind, flag,
+// openBlockers } (plus `conflicts` for the dates) or null for any other error; after a yes the same request goes
+// again with `[flag]: true`, keeping the flags of earlier confirmations
+export const saveConfirmation = (err) => {
   const data = err?.response?.data;
   if (data?.code === "BLOCKED_TASK_CONFIRMATION_REQUIRED") {
     return { kind: "blocked", flag: "confirmBlocked", openBlockers: data.openBlockers ?? [] };
@@ -84,11 +88,35 @@ export const moveConfirmation = (err) => {
   if (data?.code === "OPEN_SUBTASKS_CONFIRMATION_REQUIRED") {
     return { kind: "subtasks", flag: "confirmOpenSubtasks", openBlockers: [] };
   }
+  if (data?.code === "SCHEDULE_CONFLICT_CONFIRMATION_REQUIRED") {
+    return { kind: "schedule", flag: "confirmScheduleConflict", openBlockers: [], conflicts: data.conflicts ?? [] };
+  }
   return null;
 };
 
+const quoted = (title) => (title ? ` "${title}"` : "");
+
+// One sentence per conflict the new dates of `task` would make, from the 409's `conflicts`: the task as the blocked
+// one, as the blocker, or ending after its milestone. Without the details it needs, the backend's own `message`
+export const conflictLines = (conflicts, task) =>
+  (conflicts ?? []).map((conflict) => {
+    const { blocker, blocked, milestone } = conflict;
+    if (conflict.type === "DEPENDENCY" && blocker && blocked) {
+      if (blocked.id === task.id) {
+        return `${blocked.key} would start on ${formatDate(blocked.startDate)}, but its blocker ${blocker.key}${quoted(blocker.title)} is due ${formatDate(blocker.dueDate)}.`;
+      }
+      if (blocker.id === task.id) {
+        return `${blocker.key} would be due ${formatDate(blocker.dueDate)}, but ${blocked.key}${quoted(blocked.title)}, which it blocks, starts on ${formatDate(blocked.startDate)}.`;
+      }
+    }
+    if (conflict.type === "MILESTONE" && milestone) {
+      return `${task.key} would end after the milestone${quoted(milestone.name)} on ${formatDate(milestone.targetDate)}.`;
+    }
+    return conflict.message ?? "";
+  }).filter(Boolean);
+
 // the request again after the user confirmed `confirmation`
-export const confirmedMove = (request, confirmation) => ({ ...request, [confirmation.flag]: true });
+export const confirmedSave = (request, confirmation) => ({ ...request, [confirmation.flag]: true });
 
 // History entries of a link (backend §7): the value is a snapshot from the task's side, "Blocked by PMP-10" or
 // "Blocks PMP-11", in newValue when added and oldValue when removed; refId is the other task.

@@ -38,6 +38,13 @@ export const saveOptions = (options) => {
   }
 };
 
+// what a link asks for (`?unit=&days=`, e.g. the health card's "Behind" row) wins over the saved choice, so the page
+// opens on the same count the link was made from; an unknown or missing value keeps the saved one
+export const linkedOptions = (params, saved) => ({
+  unit: pick(UNIT_OPTIONS, params.get("unit"), saved.unit),
+  days: pick(DAY_OPTIONS, params.get("days"), saved.days),
+});
+
 const completedTime = (sprint) => Date.parse(sprint.completedAt) || 0;
 
 // the active sprint first, then ended ones, latest first; planned ones are never offered
