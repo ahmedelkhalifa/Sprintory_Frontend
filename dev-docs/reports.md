@@ -62,6 +62,14 @@ focus (`useReloadOnFocus`).
   3. Created vs completed, beside the three most urgent open milestones (overdue first, then the nearest target;
      reached ones left out) and "View all N milestones" to the Overview's Milestones section
      (`…/projects/:id#milestones`).
+
+  **Donut or bars.** A two-icon switch at the end of the filters (Donut charts / Bar charts) redraws the four rings as
+  bars: the completion as one thick bar of the stages (2px gaps) with the percent over it and the status table under
+  it, and each breakdown as one list ([BreakdownBars.jsx](../src/components/reports/BreakdownBars.jsx)) whose bars
+  are as long as their tasks on the card's own scale (`breakdownBars`), solid as far as they're done, with the numbers
+  on the same row (no "Others": everyone has a row). Donuts are the default; the choice is each person's, kept in
+  localStorage (`sprintory.progressChart`, `loadProgressChart` / `saveProgressChart`), not in the url, and the export
+  doesn't change.
 - **Sprint** ([SprintView.jsx](../src/components/reports/SprintView.jsx)): loads active sprints (`listSprints`) and
   paginated ended sprints (`listEndedSprints`, newest first, with a "Load older sprints" option), defaults to the
   last ended sprint (else the active sprint), and keeps `?sprintId=` in the URL. The sprint's name is the title and the

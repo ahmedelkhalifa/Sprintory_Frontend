@@ -1,5 +1,9 @@
+import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Alert, Box, Button, Paper, Stack, Typography } from "@mui/material";
+import { Alert, Box, Button, Paper, Stack, ToggleButton, ToggleButtonGroup, Tooltip, Typography } from "@mui/material";
+import DonutLargeOutlinedIcon from "@mui/icons-material/DonutLargeOutlined";
+import AlignHorizontalLeftOutlinedIcon from "@mui/icons-material/AlignHorizontalLeftOutlined";
+import { segmentedSx } from "../general/segmentedSx";
 import LoadState from "../general/LoadState";
 import BreakdownCard from "./BreakdownCard";
 import ExportButton from "./ExportButton";
@@ -20,10 +24,12 @@ import {
     PROGRESS_ERROR_MESSAGES,
     assigneeChartRows,
     assigneeSegments,
+    loadProgressChart,
     priorityLabel,
     progressReportParams,
     progressRiskLinks,
     progressRiskRows,
+    saveProgressChart,
     trendRangeLabel,
     typeLabel,
     validateProgressRange,
@@ -31,11 +37,17 @@ import {
 import { reveal } from "../../theme/motion";
 import { useReloadOnFocus } from "./useReloadOnFocus";
 
+// the chart switch: donuts (the default) or bars, each with its icon and what it says to screen readers
+const CHART_OPTIONS = [
+    { value: "donut", label: "Donut charts", Icon: DonutLargeOutlinedIcon },
+    { value: "bars", label: "Bar charts", Icon: AlignHorizontalLeftOutlinedIcon },
+];
+
 const OPTIONS_ERROR = "Couldn't load the sprints and milestones, so those filters may be incomplete.";
 
 const GAP = { xs: 2, sm: 2.5 };
-// half the row each on phones, their own width from tablets up
-const SELECT_SX = { flex: { xs: "1 1 0", sm: "0 0 auto" } };
+// half the row each on phones (the chart switch and Export go under them), their own width from tablets up
+const SELECT_SX = { flex: { xs: "1 1 calc(50% - 4px)", sm: "0 0 auto" } };
 
 const loadFilterOptions = async (project, signal) => {
     const scrum = project.template === "SCRUM";
@@ -53,10 +65,17 @@ const loadFilterOptions = async (project, signal) => {
 // Reports → Progress (R22, PMP-55, backend reports-docs.md §4). Scrum and Kanban.
 // Filters (from, to, sprintId, milestoneId) live in the URL query string so shared links reproduce the exact report.
 // The completion and the risks in one panel, a ring per breakdown (type, priority, assignee), then the weekly chart beside
-// the milestones. One column on phones.
+// the milestones. One column on phones. The rings can be bars instead: a switch at the end of the filters, each
+// person's own choice kept in this browser (loadProgressChart), not in the url.
 const ProgressView = ({ workspace, project, title }) => {
     const [searchParams, setSearchParams] = useSearchParams();
     const scrum = project.template === "SCRUM";
+    const [chart, setChart] = useState(loadProgressChart);
+    const changeChart = (value) => {
+        if (!value) return; // the selected one was clicked again
+        setChart(value);
+        saveProgressChart(value);
+    };
 
     const fromParam = searchParams.get("from") ?? "";
     const toParam = searchParams.get("to") ?? "";
@@ -187,6 +206,22 @@ const ProgressView = ({ workspace, project, title }) => {
                             Reset filters
                         </Button>
                     )}
+                    <ToggleButtonGroup
+                        exclusive
+                        value={chart}
+                        onChange={(_, value) => changeChart(value)}
+                        aria-label="Chart style"
+                        sx={segmentedSx(FILTER_HEIGHT)}
+                    >
+                        {CHART_OPTIONS.map(({ value, label, Icon }) => (
+                            <ToggleButton key={value} value={value} aria-label={label}>
+                                {/* on the icon: a Tooltip around the button would hide it from the group */}
+                                <Tooltip title={label}>
+                                    <Icon sx={{ fontSize: 18 }} />
+                                </Tooltip>
+                            </ToggleButton>
+                        ))}
+                    </ToggleButtonGroup>
                     {/* the file follows the same filters as the screen */}
                     <ExportButton
                         onExport={(format) => exportProjectReport(project, "progress", format, queryParams)}
@@ -218,6 +253,7 @@ const ProgressView = ({ workspace, project, title }) => {
                     <ProgressSummary
                         summary={report.summary ?? {}}
                         risks={progressRiskRows(report.risks, riskLinks)}
+                        chart={chart}
                         sx={reveal(0)}
                     />
                     <Box
@@ -228,13 +264,14 @@ const ProgressView = ({ workspace, project, title }) => {
                             ...reveal(1),
                         }}
                     >
-                        <BreakdownCard title="By type" column="Type" rows={typeRows} {...totals} />
-                        <BreakdownCard title="By priority" column="Priority" rows={priorityRows} {...totals} />
+                        <BreakdownCard title="By type" column="Type" rows={typeRows} chart={chart} {...totals} />
+                        <BreakdownCard title="By priority" column="Priority" rows={priorityRows} chart={chart} {...totals} />
                         <BreakdownCard
                             title="By assignee"
                             column="Name"
                             rows={assigneeRows}
                             segments={assigneeSegments(assigneeRows)}
+                            chart={chart}
                             {...totals}
                             sx={{ gridColumn: { md: "1 / -1", lg: "auto" } }}
                         />

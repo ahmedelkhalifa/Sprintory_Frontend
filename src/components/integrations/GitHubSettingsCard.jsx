@@ -18,6 +18,7 @@ import {
   GITHUB_TEXTS,
   MAX_REPOSITORIES,
   activeConnections,
+  connectedText,
   canConnectMore,
   disconnectMessage,
   newConnectState,
@@ -83,7 +84,7 @@ const GitHubSettingsCard = ({ project, returnTo }) => {
   const toggle = useSubmit();
   const disconnect = useSubmit();
   const settings = saved ?? state.data;
-  // the repository just connected on the GitHub callback page, said once
+  // the repositories just connected on the GitHub callback page (a name, or several), said once
   const location = useLocation();
   const [justConnected, setJustConnected] = useState(() => location.state?.githubConnected ?? null);
 
@@ -144,8 +145,8 @@ const GitHubSettingsCard = ({ project, returnTo }) => {
         {justConnected && (
           <Box sx={{ ...edge, pb: 1.5 }}>
             <Alert severity="success" onClose={() => setJustConnected(null)}>
-              {justConnected} is connected. New branches, commits and pull requests that mention a task key will appear on
-              that task.
+              {connectedText(justConnected)} New branches, commits and pull requests that mention a task key will appear
+              on that task.
             </Alert>
           </Box>
         )}

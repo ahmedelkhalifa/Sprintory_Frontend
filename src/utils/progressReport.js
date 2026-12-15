@@ -123,6 +123,40 @@ export const breakdownText = (row) =>
 export const breakdownSegments = (rows = []) =>
     rows.map((row) => ({ key: row.key, label: row.label, value: row.totalTasks, done: row.doneTasks, tone: row.tone }));
 
+// the bar view of a breakdown: each row's bar as long as its tasks, on one scale for the card (the biggest row fills
+// it), and solid as far as they're done. `widthPercent` and `donePercent` are 0–100
+export const breakdownBars = (rows = []) => {
+    const max = Math.max(0, ...rows.map((row) => row.totalTasks ?? 0));
+    return rows.map((row) => ({
+        ...row,
+        widthPercent: max > 0 ? ((row.totalTasks ?? 0) * 100) / max : 0,
+        donePercent: row.totalTasks > 0 ? ((row.doneTasks ?? 0) * 100) / row.totalTasks : 0,
+    }));
+};
+
+// How the charts are drawn, picked by each person and kept in this browser (not a filter, so not in the url):
+// donuts by default, or bars
+export const PROGRESS_CHARTS = ["donut", "bars"];
+const CHART_KEY = "sprintory.progressChart";
+
+// storage can be blocked or hold anything, so a read falls back to donuts
+export const loadProgressChart = () => {
+    try {
+        const saved = globalThis.localStorage.getItem(CHART_KEY);
+        return PROGRESS_CHARTS.includes(saved) ? saved : "donut";
+    } catch {
+        return "donut";
+    }
+};
+
+export const saveProgressChart = (chart) => {
+    try {
+        globalThis.localStorage.setItem(CHART_KEY, chart);
+    } catch {
+        // the choice then lasts until the page is left
+    }
+};
+
 // By assignee's donut: how many people get a color of their own (the theme's chart.people); the rest share one
 export const ASSIGNEE_COLORS = 8;
 export const UNASSIGNED_TONE = "text.disabled";

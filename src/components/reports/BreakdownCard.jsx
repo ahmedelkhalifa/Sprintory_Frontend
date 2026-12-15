@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Box, Button, Paper, Typography } from "@mui/material";
+import BreakdownBars from "./BreakdownBars";
 import DonutChart, { Swatch } from "./DonutChart";
 import { breakdownSegments, breakdownText, donePercent } from "../../utils/progressReport";
 
@@ -46,7 +47,8 @@ const Legend = () => (
 // done, beside the same numbers as a table. Pointing at a part or at its row puts that value's tasks and points in the
 // middle; otherwise the middle has every task of the report. `rows` are { key, label, tone, doneTasks, totalTasks,
 // donePoints, totalPoints, muted }; `segments` overrides the ring's parts (By assignee folds some people into one).
-const BreakdownCard = ({ title, column, rows, segments = breakdownSegments(rows), done, total, sx }) => {
+// `chart` "bars" draws the same rows as bars instead (BreakdownBars), with the numbers on each row.
+const BreakdownCard = ({ title, column, rows, segments = breakdownSegments(rows), done, total, chart = "donut", sx }) => {
   const [active, setActive] = useState(null);
   const [showAll, setShowAll] = useState(false);
   // one row too many isn't worth a button
@@ -56,6 +58,11 @@ const BreakdownCard = ({ title, column, rows, segments = breakdownSegments(rows)
   const part = segments.find((item) => item.key === active);
   // a person past the palette has no part of their own: their row points at "Others"
   const ringKey = row?.other ? "others" : active;
+  const foldButton = folds && (
+    <Button color="primary" size="small" onClick={() => setShowAll(!showAll)} sx={{ mt: 0.75, ml: -1 }}>
+      {showAll ? "Show fewer" : `Show all ${rows.length}`}
+    </Button>
+  );
 
   return (
     <Paper variant="outlined" sx={{ p: 2.5, minWidth: 0, containerType: "inline-size", ...sx }}>
@@ -69,6 +76,11 @@ const BreakdownCard = ({ title, column, rows, segments = breakdownSegments(rows)
         <Typography variant="body2" sx={{ color: "text.secondary" }}>
           No tasks
         </Typography>
+      ) : chart === "bars" ? (
+        <>
+          <BreakdownBars title={title} column={column} rows={rows} count={shown.length} activeKey={active} onActive={setActive} />
+          {foldButton}
+        </>
       ) : (
         <Box
           sx={{
@@ -144,11 +156,7 @@ const BreakdownCard = ({ title, column, rows, segments = breakdownSegments(rows)
                 </Box>
               ))}
             </Box>
-            {folds && (
-              <Button color="primary" size="small" onClick={() => setShowAll(!showAll)} sx={{ mt: 0.75, ml: -1 }}>
-                {showAll ? "Show fewer" : `Show all ${rows.length}`}
-              </Button>
-            )}
+            {foldButton}
           </Box>
         </Box>
       )}

@@ -68,8 +68,15 @@ calendar apps only; the frontend never calls them.
   **`/integrations/github/callback?code=&state=`** ([GitHubCallbackPage](../src/pages/integrations/GitHubCallbackPage.jsx),
   inside the signed-in shell but outside the workspace routes): the state must match (else "The GitHub sign-in could
   not be verified. Try again."), the saved attempt is used up, the `code` is sent once (3.2, guarded against
-  StrictMode), the repositories are a radio list (`alreadyConnected` disabled, Private / Public), and Connect (3.3)
-  goes back to `returnTo` with a "… is connected." notice. An empty list says "Install the GitHub App on a repository
+  StrictMode). The page has the project / Integrations breadcrumb and the theme's h4; the repositories are a checkbox
+  list in one card ("owner / name", `alreadyConnected` ticked and disabled, Private / Public in gray) with a footer
+  that sticks to the bottom of the screen ("2 selected · 1 more can be connected", Back, Connect). At most
+  what the limit leaves can be ticked (`connectRoom`, from the settings' active connections), and "Connect N
+  repositories" sends 3.3 once per pick with the same `connectToken`, one after
+  another (`connectAll`; the token is valid for its 10 minutes, not used up). All through: back to `returnTo` with
+  "a/web and a/api are connected." (`connectedText`). Otherwise the page stays: the connected ones are marked, an alert
+  lists what was connected, what wasn't and why, and what wasn't tried after a refusal that ends it (`CONNECT_STOPS`:
+  an expired or invalid choice, which shows the error with what did connect, or the limit). An empty list says "Install the GitHub App on a repository
   first." with an install button; a refused or expired code / token sends the person back to connect again; a `409`
   stays on the page with the message. `installation_id` and `setup_action` are ignored.
 - **Task page** ([TaskGitHubLinks](../src/components/integrations/TaskGitHubLinks.jsx), tasks and subtasks, every
