@@ -1,0 +1,124 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  SLACK_CALLBACK_MESSAGES,
+  SLACK_CONNECT_KEY,
+  SLACK_MESSAGES,
+  clearSlackAttempt,
+  needsReconnecting,
+  readSlackAttempt,
+  safeSlackUrl,
+  saveSlackAttempt,
+  slackSwitchRequest,
+  slackSwitchesFor,
+  withSlackChannel,
+  withoutSlackChannel,
+} from "../src/utils/slack.js";
+import { errorMessage } from "../src/utils/apiError.js";
+
+// a sessionStorage stand-in
+const memoryStorage = () => {
+  const data = new Map();
+  return {
+    getItem: (key) => (data.has(key) ? data.get(key) : null),
+    setItem: (key, value) => data.set(key, String(value)),
+    removeItem: (key) => data.delete(key),
+  };
+};
+
+const RETURN_TO = "/workspaces/acme/projects/15/settings/integrations";
+const channel = (id, extra = {}) => ({
+  id,
+  channelName: `#c${id}`,
+  status: "CONNECTED",
+  sprintEvents: true,
+  taskDone: true,
+  projectLifecycle: true,
+  taskCreatedAssigned: false,
+  includeSubtasks: false,
+  ...extra,
+});
+
+test("the callback only trusts the state saved before leaving for Slack", () => {
+  const storage = memoryStorage();
+  saveSlackAttempt(storage, { state: "s1", projectId: 15, returnTo: RETURN_TO });
+  assert.deepEqual(readSlackAttempt(storage, "s1"), { state: "s1", projectId: 15, returnTo: RETURN_TO });
+  assert.equal(readSlackAttempt(storage, "other"), null);
+  assert.equal(readSlackAttempt(storage, null), null, "a callback without a state");
+  clearSlackAttempt(storage);
+  assert.equal(readSlackAttempt(storage, "s1"), null, "used up");
+  assert.equal(readSlackAttempt(memoryStorage(), undefined), null);
+});
+
+test("a broken saved attempt is no attempt", () => {
+  const storage = memoryStorage();
+  storage.setItem(SLACK_CONNECT_KEY, "{not json");
+  assert.equal(readSlackAttempt(storage, "s1"), null);
+  saveSlackAttempt(storage, { state: "s1", projectId: "15/../16", returnTo: RETURN_TO });
+  assert.equal(readSlackAttempt(storage, "s1"), null);
+});
+
+test("the way back is always a workspace page of this app", () => {
+  const storage = memoryStorage();
+  const back = (returnTo) => {
+    saveSlackAttempt(storage, { state: "s", projectId: 1, returnTo });
+    return readSlackAttempt(storage, "s").returnTo;
+  };
+  assert.equal(back(RETURN_TO), RETURN_TO);
+  for (const bad of ["https://evil.example/workspaces/a", "//evil.example", "/\\evil.example", "/workspaces/a\\b", "javascript:alert(1)", undefined]) {
+    assert.equal(back(bad), "/", String(bad));
+  }
+});
+
+test("a change of one switch sends all five, as booleans", () => {
+  assert.deepEqual(slackSwitchRequest(channel(1), { taskCreatedAssigned: true }), {
+    sprintEvents: true,
+    taskDone: true,
+    projectLifecycle: true,
+    taskCreatedAssigned: true,
+    includeSubtasks: false,
+  });
+  // nothing else of the channel is sent, and a missing value is never null
+  assert.deepEqual(Object.values(slackSwitchRequest({ id: 1 })), [false, false, false, false, false]);
+});
+
+test("Kanban has no Sprint events switch, but its value is still sent as it was", () => {
+  assert.equal(slackSwitchesFor("SCRUM").length, 5);
+  const kanban = slackSwitchesFor("KANBAN").map(({ field }) => field);
+  assert.deepEqual(kanban, ["taskDone", "projectLifecycle", "taskCreatedAssigned", "includeSubtasks"]);
+  assert.equal(slackSwitchRequest(channel(1), { taskDone: false }).sprintEvents, true);
+  assert.equal(slackSwitchRequest(channel(1, { sprintEvents: false }), { taskDone: false }).sprintEvents, false);
+});
+
+test("one channel is replaced or removed, the others stay as they are", () => {
+  const settings = { configured: true, canManage: true, channels: [channel(1), channel(2)] };
+  const changed = withSlackChannel(settings, channel(2, { taskDone: false }));
+  assert.deepEqual(changed.channels.map((c) => c.taskDone), [true, false]);
+  assert.equal(changed.channels[0], settings.channels[0]);
+  assert.deepEqual(withoutSlackChannel(settings, 1).channels.map((c) => c.id), [2]);
+  assert.equal(settings.channels.length, 2, "the old settings aren't changed");
+  assert.equal(needsReconnecting(channel(1)), false);
+  assert.equal(needsReconnecting(channel(1, { status: "NEEDS_RECONNECTING" })), true);
+});
+
+test("only https slack.com pages become links, never a webhook address", () => {
+  assert.equal(safeSlackUrl("https://example.slack.com/services/B123"), "https://example.slack.com/services/B123");
+  assert.equal(safeSlackUrl("https://slack.com/apps"), "https://slack.com/apps");
+  assert.equal(safeSlackUrl("https://hooks.slack.com/services/T1/B1/secret"), null);
+  assert.equal(safeSlackUrl("http://example.slack.com/services/B123"), null);
+  assert.equal(safeSlackUrl("https://slack.com.evil.example/a"), null);
+  assert.equal(safeSlackUrl("https://evilslack.com/a"), null);
+  assert.equal(safeSlackUrl("javascript:alert(1)"), null);
+  assert.equal(safeSlackUrl(null), null);
+});
+
+test("a read-only project's refusal shows the backend's words, not \"name already in use\"", () => {
+  const refusal = (code, message) => ({ response: { status: 409, data: { code, message } } });
+  const readOnly = refusal("CONFLICT", "Project is read-only.");
+  assert.equal(errorMessage(readOnly, undefined, SLACK_MESSAGES), "Project is read-only.");
+  assert.equal(errorMessage(readOnly, undefined, SLACK_CALLBACK_MESSAGES), "Project is read-only.");
+  assert.equal(
+    errorMessage(refusal("SLACK_CHANNEL_LIMIT_REACHED", "A project can have at most 5 Slack channels."), undefined, SLACK_CALLBACK_MESSAGES),
+    "A project can have at most 5 Slack channels.",
+  );
+});

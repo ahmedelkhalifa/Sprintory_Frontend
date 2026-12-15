@@ -24,6 +24,8 @@ const PROJECT_TAB_BY_TYPE = {
   // a ready or failed handover package is on the closure page; a lifecycle change opens the project itself
   PROJECT_HANDOVER_READY: "closure",
   PROJECT_HANDOVER_FAILED: "closure",
+  // a Slack channel stopped accepting messages (R28): Reconnect is in Settings > Integrations
+  SLACK_NEEDS_RECONNECTING: "settings/integrations",
 };
 
 // a project was completed, archived, restored or reopened, or its handover package is ready / failed (PMP-186)

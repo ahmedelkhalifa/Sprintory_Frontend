@@ -39,6 +39,9 @@ export const AUDIT_ACTIONS = {
   GITHUB_REPOSITORY_CONNECTED: { area: "PROJECT", label: "GitHub repository connected" },
   GITHUB_REPOSITORY_DISCONNECTED: { area: "PROJECT", label: "GitHub repository disconnected" },
   GITHUB_AUTO_MOVE_CHANGED: { area: "PROJECT", label: "GitHub auto-move changed" },
+  SLACK_CHANNEL_CONNECTED: { area: "PROJECT", label: "Slack channel connected" },
+  SLACK_CHANNEL_DISCONNECTED: { area: "PROJECT", label: "Slack channel disconnected" },
+  SLACK_SWITCHES_CHANGED: { area: "PROJECT", label: "Slack updates changed" },
   TASK_DELETED: { area: "TASK", label: "Task deleted" },
   TASK_RESTORED: { area: "TASK", label: "Task restored" },
   PASSWORD_RESET: { area: "SECURITY", label: "Password reset" },
@@ -64,6 +67,8 @@ export const AUDIT_FIELD_LABELS = {
   roles: "Roles",
   repository: "Repository",
   autoMove: "Auto-move on merge",
+  // a Slack channel's switches (R28), one value with all five
+  switches: "Updates posted",
   team: "Team",
   viaTeam: "Via team",
   failedAttempts: "Failed attempts",

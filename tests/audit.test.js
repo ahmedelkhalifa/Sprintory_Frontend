@@ -344,3 +344,29 @@ test("allocation entries: the person is the target, percent shown with %, only c
   assert.equal(auditSentence(deleted), 'Ada Lovelace removed Damir Gabaidullin\'s allocation of 40% in "Mobile App"');
   assert.equal(AUDIT_ACTIONS.ALLOCATION_DELETED.label, "Allocation deleted");
 });
+
+test("Slack entries: a label each, the channel once, and the switches that are on", () => {
+  assert.equal(auditActionLabel("SLACK_CHANNEL_CONNECTED"), "Slack channel connected");
+  assert.equal(auditActionLabel("SLACK_CHANNEL_DISCONNECTED"), "Slack channel disconnected");
+  assert.equal(AUDIT_ACTIONS.SLACK_SWITCHES_CHANGED.area, "PROJECT");
+  const changes = visibleChanges(
+    entry(30, "2026-12-15T10:00:00Z", {
+      action: "SLACK_SWITCHES_CHANGED",
+      changes: [
+        { field: "slackChannel", oldValue: "T123/C123", newValue: "T123/C123" },
+        {
+          field: "switches",
+          oldValue: "Switches[sprintEvents=true, taskDone=true, projectLifecycle=false, taskCreatedAssigned=false, includeSubtasks=false]",
+          newValue: "Switches[sprintEvents=false, taskDone=false, projectLifecycle=false, taskCreatedAssigned=false, includeSubtasks=false]",
+        },
+      ],
+    }),
+  );
+  assert.deepEqual(
+    changes.map(({ label, kind, oldText, newText }) => [label, kind, oldText, newText]),
+    [
+      ["Slack channel", "same", "T123/C123", "T123/C123"],
+      ["Updates posted", "changed", "Sprint events, Task done", "None"],
+    ],
+  );
+});
