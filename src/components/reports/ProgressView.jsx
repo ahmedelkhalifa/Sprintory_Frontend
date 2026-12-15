@@ -232,6 +232,7 @@ const ProgressView = ({ workspace, project, title }) => {
                         <BreakdownCard title="By priority" column="Priority" rows={priorityRows} {...totals} />
                         <BreakdownCard
                             title="By assignee"
+                            note="Shared tasks count once for each assignee; the chart shows assignments."
                             column="Name"
                             rows={assigneeRows}
                             segments={assigneeSegments(assigneeRows)}

@@ -91,7 +91,7 @@ export const ListHeader = ({ title, state, when, meta = [], actions, menu, fold 
 
 // who has work in the sprint, by their tasks' order
 const SprintPeople = ({ tasks }) => {
-  const people = [...new Map(tasks.filter((task) => task.assignee).map((task) => [task.assignee.userId, task.assignee])).values()];
+  const people = [...new Map(tasks.flatMap((task) => task.assignees ?? (task.assignee ? [task.assignee] : [])).map((member) => [member.userId, member])).values()];
   if (people.length === 0) return null;
 
   return (
