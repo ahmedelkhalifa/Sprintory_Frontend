@@ -67,8 +67,8 @@ export const AUDIT_FIELD_LABELS = {
   roles: "Roles",
   repository: "Repository",
   autoMove: "Auto-move on merge",
-  // a Slack channel's switches (R28), one value with all five
-  switches: "Updates posted",
+  // a Slack channel's switches (R28), one value with all of them; file sync isn't an update, so not "Updates posted"
+  switches: "Sent to Slack",
   team: "Team",
   viaTeam: "Via team",
   failedAttempts: "Failed attempts",

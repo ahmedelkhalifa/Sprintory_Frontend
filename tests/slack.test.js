@@ -6,6 +6,8 @@ import {
   SLACK_MESSAGES,
   canTurnOnFileSync,
   clearSlackAttempt,
+  fileSharingChannels,
+  fileSharingText,
   fileSyncNotice,
   hasFileSync,
   needsReconnecting,
@@ -128,6 +130,31 @@ test("a channel that takes no files says why and how to fix it", () => {
   assert.match(fileSyncNotice(withStatus("CHANNEL_ACCESS_REQUIRED")).text, /In Slack, add the Sprintory app/);
   // the whole connection is broken: that warning is enough
   assert.equal(fileSyncNotice(withStatus("REAUTH_REQUIRED", { fileSync: true, status: "NEEDS_RECONNECTING" })), null);
+});
+
+test("someone who uploads a file is told which channels get a copy", () => {
+  const sharing = (id, extra) => channel(id, { teamId: "T1", teamName: "Acme", fileSync: true, fileSyncStatus: "READY", ...extra });
+  const settings = (...channels) => ({ configured: true, canManage: false, channels });
+  assert.match(fileSharingText(settings(sharing(1))), /^New files are also copied to #c1 in Slack\./);
+  assert.match(fileSharingText(settings(sharing(1), sharing(2))), /copied to #c1 and #c2 in Slack/);
+  // the same name in two Slack workspaces
+  const twice = settings(sharing(1), sharing(2, { channelName: "#c1", teamId: "T2", teamName: "Client" }));
+  assert.match(fileSharingText(twice), /copied to #c1 \(Acme\) and #c1 \(Client\) in Slack/);
+});
+
+test("channels that get no copies aren't named", () => {
+  const on = { fileSync: true, fileSyncStatus: "READY" };
+  const channels = [
+    channel(1, { ...on, fileSync: false }),
+    channel(2, { ...on, fileSyncStatus: "REAUTH_REQUIRED" }),
+    channel(3, { ...on, status: "NEEDS_RECONNECTING" }),
+    channel(4),
+    channel(5, on),
+  ];
+  assert.deepEqual(fileSharingChannels({ configured: true, channels }).map((c) => c.id), [5]);
+  assert.equal(fileSharingText({ configured: true, channels: channels.slice(0, 4) }), "");
+  assert.equal(fileSharingText({ configured: false, channels }), "", "no Slack on this server");
+  assert.equal(fileSharingText(null), "", "not loaded, or it failed to");
 });
 
 test("one channel is replaced or removed, the others stay as they are", () => {

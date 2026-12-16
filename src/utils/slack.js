@@ -100,11 +100,11 @@ export const slackSwitchRequest = (channel, change = {}) => {
   return hasFileSync(channel) ? { ...request, fileSync: Boolean(values.fileSync) } : request;
 };
 
-// the audit log's one value for all five, "Switches[sprintEvents=true, taskDone=false, ...]", as the ones that are on:
-// "Sprint events, Task done", "None"; any other text stays as it is
+// the audit log's one value for all switches, "Switches[sprintEvents=true, taskDone=false, ...]", as the ones that are
+// on: "Sprint events, File synchronization", "None"; any other text stays as it is
 export const slackSwitchesText = (value) => {
   if (!/^Switches\[.*\]$/.test(value)) return value;
-  const on = SLACK_SWITCHES.filter(({ field }) => value.includes(`${field}=true`)).map(({ label }) => label);
+  const on = [...SLACK_SWITCHES, SLACK_FILE_SWITCH].filter(({ field }) => value.includes(`${field}=true`)).map(({ label }) => label);
   return on.join(", ") || "None";
 };
 
@@ -147,6 +147,22 @@ export const fileSyncNotice = (channel) => {
   return channel.fileSync
     ? { severity: "warning", text: `New project files aren't copied to this channel, and won't be sent later. ${fix}` }
     : { severity: "info", text: `File synchronization isn't available for this channel yet. ${fix}` };
+};
+
+// the channels a new project file is copied to right now: one whose files Slack refuses gets nothing, not even later
+export const fileSharingChannels = (settings) =>
+  settings?.configured
+    ? settings.channels.filter((channel) => channel.fileSync === true && canTurnOnFileSync(channel, true))
+    : [];
+
+// what someone who uploads a project file should know first (§12.1), or "" when it goes nowhere else. Channels of
+// several Slack workspaces can have the same name, so then each one says whose it is
+export const fileSharingText = (settings) => {
+  const channels = fileSharingChannels(settings);
+  if (channels.length === 0) return "";
+  const severalTeams = new Set(channels.map(({ teamId }) => teamId)).size > 1;
+  const names = channels.map(({ channelName, teamName }) => (severalTeams ? `${channelName} (${teamName})` : channelName));
+  return `New files are also copied to ${new Intl.ListFormat("en").format(names)} in Slack. Everyone there can open them, even without access to this project, and the copies stay if a file is deleted here.`;
 };
 
 // the settings with one channel's new values (after a switch), or without a disconnected one

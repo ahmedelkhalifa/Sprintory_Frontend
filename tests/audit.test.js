@@ -366,7 +366,19 @@ test("Slack entries: a label each, the channel once, and the switches that are o
     changes.map(({ label, kind, oldText, newText }) => [label, kind, oldText, newText]),
     [
       ["Slack channel", "same", "T123/C123", "T123/C123"],
-      ["Updates posted", "changed", "Sprint events, Task done", "None"],
+      ["Sent to Slack", "changed", "Sprint events, Task done", "None"],
     ],
   );
+});
+
+test("turning file sync on shows in the audit log", () => {
+  const value = (fileSync) =>
+    `Switches[sprintEvents=false, taskDone=true, projectLifecycle=false, taskCreatedAssigned=false, includeSubtasks=false, fileSync=${fileSync}]`;
+  const [change] = visibleChanges(
+    entry(31, "2026-12-16T10:00:00Z", {
+      action: "SLACK_SWITCHES_CHANGED",
+      changes: [{ field: "switches", oldValue: value(false), newValue: value(true) }],
+    }),
+  );
+  assert.deepEqual([change.kind, change.oldText, change.newText], ["changed", "Task done", "Task done, File synchronization"]);
 });
