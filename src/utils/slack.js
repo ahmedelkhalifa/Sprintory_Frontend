@@ -12,7 +12,7 @@ export const SLACK_CALLBACK_PATH = "/integrations/slack/callback";
 export const SLACK_CONNECT_KEY = "sprintory.slackConnect";
 
 export const SLACK_TEXTS = {
-  notConfigured: "Slack is not configured on this server, so channels can't be added or tested.",
+  notConfigured: "Slack is not configured on this server, so channels can't be added or tested, and file synchronization can't be turned on.",
   audience: "Everyone in this Slack channel will see these updates, even if they are not members of this project.",
   // asked before file sync is turned on (§12.1): a copy in Slack can't be taken back
   fileSyncWarning:
@@ -134,6 +134,20 @@ export const hasFileSync = (channel) => typeof channel?.fileSync === "boolean";
 // turning it on needs a working connection that takes files; turning it off is always allowed
 export const canTurnOnFileSync = (channel, configured) =>
   Boolean(configured) && hasFileSync(channel) && !needsReconnecting(channel) && channel.fileSyncStatus === FILE_SYNC_STATUS.READY;
+
+// why Slack takes no files for a channel and what to do about it (§12.2), { severity, text }: a warning when file sync
+// is on, because files are being missed, else only how to make it available. Null when there is nothing to fix, and for
+// a connection that is broken altogether: its own warning already asks to reconnect, which repairs both
+export const fileSyncNotice = (channel) => {
+  if (!hasFileSync(channel) || needsReconnecting(channel) || channel.fileSyncStatus === FILE_SYNC_STATUS.READY) return null;
+  const fix =
+    channel.fileSyncStatus === FILE_SYNC_STATUS.CHANNEL_ACCESS_REQUIRED
+      ? "In Slack, add the Sprintory app to this channel and check that files are allowed there. Then reconnect it here."
+      : "Reconnect this channel to give Sprintory permission to send files.";
+  return channel.fileSync
+    ? { severity: "warning", text: `New project files aren't copied to this channel, and won't be sent later. ${fix}` }
+    : { severity: "info", text: `File synchronization isn't available for this channel yet. ${fix}` };
+};
 
 // the settings with one channel's new values (after a switch), or without a disconnected one
 export const withSlackChannel = (settings, channel) => ({

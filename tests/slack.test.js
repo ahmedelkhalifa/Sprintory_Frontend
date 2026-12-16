@@ -6,6 +6,7 @@ import {
   SLACK_MESSAGES,
   canTurnOnFileSync,
   clearSlackAttempt,
+  fileSyncNotice,
   hasFileSync,
   needsReconnecting,
   readSlackAttempt,
@@ -114,6 +115,19 @@ test("file sync can only be turned on for a working channel that takes files", (
   assert.equal(canTurnOnFileSync(channel(1), true), false, "a backend from before file sync");
   assert.equal(hasFileSync(channel(1)), false);
   assert.equal(hasFileSync(ready), true);
+});
+
+test("a channel that takes no files says why and how to fix it", () => {
+  const withStatus = (fileSyncStatus, extra) => channel(1, { fileSync: false, fileSyncStatus, ...extra });
+  assert.equal(fileSyncNotice(withStatus("READY")), null);
+  assert.equal(fileSyncNotice(channel(1)), null, "a backend from before file sync");
+  // off: only how to make it available; on: files are being missed
+  assert.equal(fileSyncNotice(withStatus("REAUTH_REQUIRED")).severity, "info");
+  assert.equal(fileSyncNotice(withStatus("REAUTH_REQUIRED", { fileSync: true })).severity, "warning");
+  assert.match(fileSyncNotice(withStatus("REAUTH_REQUIRED")).text, /Reconnect this channel/);
+  assert.match(fileSyncNotice(withStatus("CHANNEL_ACCESS_REQUIRED")).text, /In Slack, add the Sprintory app/);
+  // the whole connection is broken: that warning is enough
+  assert.equal(fileSyncNotice(withStatus("REAUTH_REQUIRED", { fileSync: true, status: "NEEDS_RECONNECTING" })), null);
 });
 
 test("one channel is replaced or removed, the others stay as they are", () => {

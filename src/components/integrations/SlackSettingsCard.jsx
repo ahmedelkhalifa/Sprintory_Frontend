@@ -120,7 +120,7 @@ const SlackSettingsCard = ({ project, returnTo }) => {
                 canManage={canManage}
                 onChanged={(saved) => change((current) => withSlackChannel(current, saved))}
                 onStale={state.reload}
-                onReconnect={(broken) => setConnecting({ channel: broken })}
+                onReconnect={(target) => setConnecting({ channel: target })}
                 onDisconnect={setDisconnecting}
               />
             ))}
@@ -175,8 +175,8 @@ const SlackSettingsCard = ({ project, returnTo }) => {
           title={`Disconnect ${shownDisconnecting.channelName}?`}
           message={
             <>
-              New updates will no longer be posted there. Messages already in Slack stay. The Sprintory app stays installed
-              in Slack
+              New updates and files will no longer be sent there. Messages and files already in Slack stay. The Sprintory
+              app stays installed in Slack
               {slackPage ? (
                 <>
                   ; you can remove it{" "}

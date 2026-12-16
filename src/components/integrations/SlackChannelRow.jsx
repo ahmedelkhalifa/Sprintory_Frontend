@@ -14,6 +14,7 @@ import {
   SLACK_MESSAGES,
   SLACK_TEXTS,
   canTurnOnFileSync,
+  fileSyncNotice,
   hasFileSync,
   needsReconnecting,
   safeSlackUrl,
@@ -26,8 +27,8 @@ const OUT_OF_DATE = [403, 404, 409];
 
 // One connected Slack channel (slack-docs.md §7.3): where it posts and who connected it, its five event switches and
 // file sync (each saves at once, one save at a time per channel; only turning file sync on asks first, §12.1), a test
-// message, Reconnect while it is broken, and Disconnect. Without `canManage` it only shows. `onChanged(channel)` gets
-// the backend's new values, `onStale()` loads the settings again.
+// message, Reconnect while it is broken or takes no files, and Disconnect. Without `canManage` it only shows.
+// `onChanged(channel)` gets the backend's new values, `onStale()` loads the settings again.
 const SlackChannelRow = ({ projectId, template, channel, configured, canManage, onChanged, onStale, onReconnect, onDisconnect }) => {
   const [change, setChange] = useState(null); // the switch being saved, shown right away
   const [tested, setTested] = useState(false);
@@ -38,13 +39,14 @@ const SlackChannelRow = ({ projectId, template, channel, configured, canManage, 
   const test = useSubmit(SLACK_MESSAGES);
   const broken = needsReconnecting(channel);
   const slackPage = safeSlackUrl(channel.configurationUrl);
+  const filesNotice = fileSyncNotice(channel);
   const shown = { ...channel, ...change };
   const switches = [...slackSwitchesFor(template), ...(hasFileSync(channel) ? [SLACK_FILE_SWITCH] : [])];
   const isFileSwitch = (field) => field === SLACK_FILE_SWITCH.field;
 
-  const saveSwitch = async (submit, change) => {
+  const saveSwitch = async (submit, values) => {
     const { ok, result, error } = await submit.run(() =>
-      updateSlackSwitches(projectId, channel.id, slackSwitchRequest(channel, change)),
+      updateSlackSwitches(projectId, channel.id, slackSwitchRequest(channel, values)),
     );
     if (ok) onChanged(result);
     else if (OUT_OF_DATE.includes(error?.response?.status)) onStale();
@@ -74,6 +76,12 @@ const SlackChannelRow = ({ projectId, template, channel, configured, canManage, 
     // a failed test can be how the backend finds out that the connection is broken
     if (!ok) onStale();
   };
+
+  const reconnect = canManage && (
+    <Button color="inherit" size="small" onClick={() => onReconnect(channel)} disabled={!configured}>
+      Reconnect
+    </Button>
+  );
 
   return (
     <ListItem divider sx={{ display: "block", px: { xs: 2, sm: 3 }, py: 2 }}>
@@ -117,23 +125,13 @@ const SlackChannelRow = ({ projectId, template, channel, configured, canManage, 
       </Stack>
 
       {broken && (
-        <Alert
-          severity="warning"
-          sx={{ mt: 1.5 }}
-          action={
-            canManage && (
-              <Button color="inherit" size="small" onClick={() => onReconnect(channel)} disabled={!configured}>
-                Reconnect
-              </Button>
-            )
-          }
-        >
-          Slack stopped accepting messages for this channel, so nothing is posted there.
+        <Alert severity="warning" sx={{ mt: 1.5 }} action={reconnect}>
+          Slack stopped accepting messages for this channel, so nothing is sent there.
         </Alert>
       )}
       {tested && (
         <Alert severity="success" sx={{ mt: 1.5 }} onClose={() => setTested(false)}>
-          Test message sent to {channel.channelName}.
+          Test message sent to {channel.channelName}.{channel.fileSync && " It only checks messages, not file synchronization."}
         </Alert>
       )}
       {/* a test that found the connection broken: the warning above says it */}
@@ -186,6 +184,12 @@ const SlackChannelRow = ({ projectId, template, channel, configured, canManage, 
           />
         ))}
       </Box>
+      {/* someone who can only look needs no steps to turn it on */}
+      {filesNotice && (canManage || channel.fileSync) && (
+        <Alert severity={filesNotice.severity} sx={{ mt: 1.5 }} action={reconnect}>
+          {filesNotice.text}
+        </Alert>
+      )}
       {save.error && (
         <Alert severity="error" sx={{ mt: 1.5 }} onClose={save.clearError}>
           {save.error}
