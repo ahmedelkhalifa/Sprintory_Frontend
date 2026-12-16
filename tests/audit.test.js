@@ -373,7 +373,7 @@ test("Slack entries: a label each, the channel once, and the switches that are o
 
 test("turning file sync on shows in the audit log", () => {
   const value = (fileSync) =>
-    `Switches[sprintEvents=false, taskDone=true, projectLifecycle=false, taskCreatedAssigned=false, includeSubtasks=false, fileSync=${fileSync}]`;
+    `SlackSwitches[sprintEvents=false, taskDone=true, projectLifecycle=false, taskCreatedAssigned=false, includeSubtasks=false, fileSync=${fileSync}]`;
   const [change] = visibleChanges(
     entry(31, "2026-12-16T10:00:00Z", {
       action: "SLACK_SWITCHES_CHANGED",

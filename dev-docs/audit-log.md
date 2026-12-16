@@ -42,7 +42,7 @@ All optional, combined with AND; `actions` / `areas` are comma-separated and OR 
 
 ## Showing `changes`
 
-`field: old → new`. Old `null` = added (show the new value), new `null` = removed (show the old value struck through). Only `role`, `roles` and `template` values get labels, the same ones as the rest of the app (`ROLE_LABEL` in utils/workspace.js, `projectRoleLabel` in utils/project.js, `TEMPLATES` in constants/projects.js); a Slack channel's `switches` (one value with all five) list the ones that are on (`slackSwitchesText`), and a value that is the same before and after is shown once; every other value is shown as stored. A set of project roles is one string, `", "`-separated. `MEMBER` is "Member" here (the entry doesn't say whether the project is Scrum). Long values (project descriptions) are cut, the full text is in a tooltip.
+`field: old → new`. Old `null` = added (show the new value), new `null` = removed (show the old value struck through). Only `role`, `roles` and `template` values get labels, the same ones as the rest of the app (`ROLE_LABEL` in utils/workspace.js, `projectRoleLabel` in utils/project.js, `TEMPLATES` in constants/projects.js); a Slack channel's `switches` (one value with all of them, file synchronization included) list the ones that are on (`slackSwitchesText`), and a value that is the same before and after is shown once; every other value is shown as stored. A set of project roles is one string, `", "`-separated. `MEMBER` is "Member" here (the entry doesn't say whether the project is Scrum). Long values (project descriptions) are cut, the full text is in a tooltip.
 
 ## Errors
 

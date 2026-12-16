@@ -100,10 +100,11 @@ export const slackSwitchRequest = (channel, change = {}) => {
   return hasFileSync(channel) ? { ...request, fileSync: Boolean(values.fileSync) } : request;
 };
 
-// the audit log's one value for all switches, "Switches[sprintEvents=true, taskDone=false, ...]", as the ones that are
-// on: "Sprint events, File synchronization", "None"; any other text stays as it is
+// the audit log's one value for all switches, "SlackSwitches[sprintEvents=true, taskDone=false, ...]", as the ones that
+// are on: "Sprint events, File synchronization", "None"; any other text stays as it is. The word in front is a Java class
+// name, which the backend already renamed once (from "Switches"), so any name ending in it counts
 export const slackSwitchesText = (value) => {
-  if (!/^Switches\[.*\]$/.test(value)) return value;
+  if (!/^\w*Switches\[.*\]$/.test(value)) return value;
   const on = [...SLACK_SWITCHES, SLACK_FILE_SWITCH].filter(({ field }) => value.includes(`${field}=true`)).map(({ label }) => label);
   return on.join(", ") || "None";
 };
