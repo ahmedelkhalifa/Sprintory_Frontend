@@ -237,6 +237,18 @@ test("each entry reads as one sentence on a phone, with the names stored in it",
   );
   assert.equal(
     auditSentence(
+      entry(12, "2026-12-15T14:05:31Z", {
+        action: "PROJECT_FILE_DELETED",
+        area: "PROJECT",
+        target: { type: "PROJECT_FILE", id: 41, name: "Brand guidelines.pdf" },
+        changes: [],
+      }),
+    ),
+    'Ada Lovelace deleted the project file "Brand guidelines.pdf" in "Mobile App"',
+  );
+  assert.equal(auditActionLabel("PROJECT_FILE_DELETED"), "Project file deleted");
+  assert.equal(
+    auditSentence(
       entry(7, "2026-11-25T14:05:31Z", {
         action: "RETRO_CLOSED",
         area: "PROJECT",

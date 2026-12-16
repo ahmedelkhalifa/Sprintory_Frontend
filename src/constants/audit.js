@@ -39,6 +39,7 @@ export const AUDIT_ACTIONS = {
   GITHUB_REPOSITORY_CONNECTED: { area: "PROJECT", label: "GitHub repository connected" },
   GITHUB_REPOSITORY_DISCONNECTED: { area: "PROJECT", label: "GitHub repository disconnected" },
   GITHUB_AUTO_MOVE_CHANGED: { area: "PROJECT", label: "GitHub auto-move changed" },
+  PROJECT_FILE_DELETED: { area: "PROJECT", label: "Project file deleted" },
   TASK_DELETED: { area: "TASK", label: "Task deleted" },
   TASK_RESTORED: { area: "TASK", label: "Task restored" },
   PASSWORD_RESET: { area: "SECURITY", label: "Password reset" },

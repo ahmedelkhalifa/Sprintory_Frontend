@@ -340,6 +340,12 @@ export const historyLine = (entry, { subtask = false } = {}) => {
       return { text: `attached ${newValue ?? oldValue ?? "a file"}` };
     case "ATTACHMENT_REMOVED":
       return { text: `removed the attachment ${newValue ?? oldValue ?? ""}`.trim() };
+    // a project file put on or taken off the task (backend project-files-docs §4): the name it had then, never a
+    // link (refId is the project file, which may be deleted or renamed since)
+    case "PROJECT_FILE_ATTACHED":
+      return { text: `attached project file ${newValue ?? ""}`.trim() };
+    case "PROJECT_FILE_DETACHED":
+      return { text: `removed project file ${oldValue ?? ""}`.trim() };
     // taken into or out of a sprint after it started (backend sprints-docs §4): the sprint's name is in newValue
     // when added, in oldValue when removed
     case "SPRINT_SCOPE_CHANGED":

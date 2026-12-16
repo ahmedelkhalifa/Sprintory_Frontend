@@ -1,9 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { NavLink, useParams } from "react-router-dom";
-import { alpha } from "@mui/material/styles";
 import {
   Alert,
-  Avatar,
   Box,
   Button,
   CircularProgress,
@@ -18,6 +16,7 @@ import {
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import ChatBubbleOutlineIcon from "@mui/icons-material/ChatBubbleOutlineOutlined";
 import ProjectChatPanel from "../../components/chat/ProjectChatPanel";
+import ProjectAvatar from "../../components/projects/ProjectAvatar";
 import { getProject, listProjects } from "../../api/projectsApi";
 import { useAsync } from "../../hooks/useAsync";
 import { useWorkspaceAccess } from "../../hooks/useResourceAccess";
@@ -169,19 +168,7 @@ const WorkspaceChats = ({ workspace }) => {
                       selected={active}
                       sx={{ py: 1.5, px: 2, gap: 1.5, borderBottom: 1, borderColor: "divider" }}
                     >
-                      <Avatar
-                        variant="rounded"
-                        sx={(theme) => ({
-                          width: 38,
-                          height: 38,
-                          fontSize: 14,
-                          fontWeight: 700,
-                          bgcolor: alpha(theme.palette.primary.main, 0.13),
-                          color: "navActive.text",
-                        })}
-                      >
-                        {(project.key ?? project.name ?? "P").slice(0, 2).toUpperCase()}
-                      </Avatar>
+                      <ProjectAvatar project={project} size={38} />
                       <ListItemText
                         primary={project.name}
                         secondary={project.key ?? undefined}

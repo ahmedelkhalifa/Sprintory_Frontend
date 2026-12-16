@@ -156,6 +156,7 @@ const ProjectPage = () => {
               canInvite={canManage}
               onInvite={openInvite}
               backlogPath={scrum ? tabPath("backlog") : null}
+              uploadPath={canCreateTask && canOpenProjectChat(project) ? tabPath("files") : null}
               actions={workspaceArchived ? [] : projectActionsFor(project)}
               onAction={(type) => openDialog({ type })}
               peoplePath={settingsPath("people")}

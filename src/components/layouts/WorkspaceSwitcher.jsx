@@ -1,19 +1,15 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Box, ButtonBase, Divider, Menu, MenuItem, Tooltip, Typography } from "@mui/material";
+import { ButtonBase, Divider, Menu, MenuItem, Tooltip, Typography } from "@mui/material";
 import { CheckRounded, UnfoldMoreRounded } from "@mui/icons-material";
 import { useWorkspaces } from "../../context/WorkspaceContext";
-import { initials } from "../../utils/people";
+import WorkspaceAvatar from "../workspace/WorkspaceAvatar";
 import { workspacePath } from "../../utils/workspace";
 import { hoverTransition, pressable } from "../../theme/motion";
 
-// a small tile with the initials: only an outline and gray letters, as quiet as the outlined icons under it
+// a small tile with the initials (or the workspace's logo): only an outline and gray letters, as quiet as the
+// outlined icons under it
 const badgeSx = {
-  width: 24,
-  height: 24,
-  borderRadius: 1.5,
-  flexShrink: 0,
-  boxSizing: "border-box",
   border: 1,
   borderColor: "text.disabled",
   color: "text.secondary",
@@ -62,7 +58,7 @@ const WorkspaceSwitcher = ({ compact = false }) => {
             "&:hover, &[aria-expanded='true']": { bgcolor: "action.hover" },
           }}
         >
-          <Box sx={badgeSx}>{current ? initials(current.name) : "?"}</Box>
+          <WorkspaceAvatar workspace={current} size={24} tileSx={badgeSx} />
           {!compact && (
             <>
               <Typography noWrap sx={{ minWidth: 0, flexGrow: 1, fontSize: 14, fontWeight: 600 }}>{name}</Typography>
@@ -82,7 +78,7 @@ const WorkspaceSwitcher = ({ compact = false }) => {
       >
         {workspaces.map((w) => (
           <MenuItem key={w.id} onClick={() => go(workspacePath(w))} sx={{ gap: 1.5 }}>
-            <Box sx={badgeSx}>{initials(w.name)}</Box>
+            <WorkspaceAvatar workspace={w} size={24} tileSx={badgeSx} />
             <Typography noWrap sx={{ flexGrow: 1 }}>{w.name}</Typography>
             {w.id === current?.id && <CheckRounded fontSize="small" color="primary" />}
           </MenuItem>

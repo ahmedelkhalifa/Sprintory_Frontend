@@ -59,6 +59,13 @@ export const ATTACHMENT_ERROR_MESSAGES = {
   RESOURCE_NOT_FOUND: "This file no longer exists, or you no longer have access to it.",
 };
 
+// the same for project files (project-files-docs §5): the backend's own texts say which file, sprint or task, and why
+export const PROJECT_FILE_ERROR_MESSAGES = {
+  ...TASK_ERROR_MESSAGES,
+  RESOURCE_NOT_FOUND: null,
+  BAD_REQUEST: null,
+};
+
 // the same for changes to the board's columns
 export const COLUMN_ERROR_MESSAGES = {
   ...TASK_ERROR_MESSAGES,
