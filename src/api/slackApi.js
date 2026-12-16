@@ -19,7 +19,8 @@ export const completeSlackAuthorization = (projectId, { code, state }) =>
 // 3.4 uses up the state of an attempt that Slack ended with an error, without connecting anything
 export const cancelSlackAuthorization = (projectId, state) => api.post(`${slackPath(projectId)}/cancel`, { state });
 
-// 3.5 all five switches, always (slackSwitchRequest); answers the channel
+// 3.5 the five event switches, always, and file sync when the channel has it (slackSwitchRequest); answers the channel.
+// Turning file sync on for a channel that can't take files: 409 SLACK_FILE_SYNC_UNAVAILABLE, and no switch changes
 export const updateSlackSwitches = (projectId, connectionId, switches) =>
   api.patch(channelPath(projectId, connectionId), switches).then((res) => res.data);
 

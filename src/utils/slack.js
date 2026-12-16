@@ -14,6 +14,9 @@ export const SLACK_CONNECT_KEY = "sprintory.slackConnect";
 export const SLACK_TEXTS = {
   notConfigured: "Slack is not configured on this server, so channels can't be added or tested.",
   audience: "Everyone in this Slack channel will see these updates, even if they are not members of this project.",
+  // asked before file sync is turned on (§12.1): a copy in Slack can't be taken back
+  fileSyncWarning:
+    "New project files, including their contents, will be copied to this Slack channel. Everyone who can access the channel may see or download them, even without Sprintory access. Turning this off or deleting a file in Sprintory does not remove copies already shared in Slack.",
   stateMismatch: "The Slack sign-in could not be verified. Nothing was connected. Try again.",
   cancelled: "Connecting Slack was cancelled. Nothing was connected.",
   refused: "Slack couldn't connect the channel. Nothing was connected. Try again.",
@@ -89,9 +92,13 @@ export const SLACK_SWITCHES = [
 // the switches a project shows: a Kanban project has no sprints
 export const slackSwitchesFor = (template) => SLACK_SWITCHES.filter(({ scrumOnly }) => !scrumOnly || template === "SCRUM");
 
-// the PATCH body: all five switches with one change, the one a Kanban project doesn't show included (§3.5)
-export const slackSwitchRequest = (channel, change = {}) =>
-  Object.fromEntries(SLACK_SWITCHES.map(({ field }) => [field, Boolean({ ...channel, ...change }[field])]));
+// the PATCH body: all event switches with one change, the one a Kanban project doesn't show included (§3.5).
+// `fileSync` goes along only when the backend sent it: left out it stays as it is, and null is refused
+export const slackSwitchRequest = (channel, change = {}) => {
+  const values = { ...channel, ...change };
+  const request = Object.fromEntries(SLACK_SWITCHES.map(({ field }) => [field, Boolean(values[field])]));
+  return hasFileSync(channel) ? { ...request, fileSync: Boolean(values.fileSync) } : request;
+};
 
 // the audit log's one value for all five, "Switches[sprintEvents=true, taskDone=false, ...]", as the ones that are on:
 // "Sprint events, Task done", "None"; any other text stays as it is
@@ -104,6 +111,29 @@ export const slackSwitchesText = (value) => {
 // ---- channels ----
 
 export const needsReconnecting = (channel) => channel?.status === "NEEDS_RECONNECTING";
+
+// ---- file synchronization (§12) ----
+
+// whether Slack takes files for a channel; apart from `status`, which is about messages. Only READY can be turned on
+export const FILE_SYNC_STATUS = {
+  READY: "READY",
+  REAUTH_REQUIRED: "REAUTH_REQUIRED", // no key for files yet (connected before file sync), or Slack revoked it
+  CHANNEL_ACCESS_REQUIRED: "CHANNEL_ACCESS_REQUIRED", // the app isn't in the channel, or the channel takes no files
+};
+
+// the sixth switch, apart from SLACK_SWITCHES: it shares whole files instead of messages, so turning it on asks first
+export const SLACK_FILE_SWITCH = {
+  field: "fileSync",
+  label: "File synchronization",
+  description: "Each new project file is copied to the channel. Files already in the project aren't sent.",
+};
+
+// a backend from before file sync doesn't send the switch
+export const hasFileSync = (channel) => typeof channel?.fileSync === "boolean";
+
+// turning it on needs a working connection that takes files; turning it off is always allowed
+export const canTurnOnFileSync = (channel, configured) =>
+  Boolean(configured) && hasFileSync(channel) && !needsReconnecting(channel) && channel.fileSyncStatus === FILE_SYNC_STATUS.READY;
 
 // the settings with one channel's new values (after a switch), or without a disconnected one
 export const withSlackChannel = (settings, channel) => ({

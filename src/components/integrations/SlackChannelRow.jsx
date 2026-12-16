@@ -3,36 +3,68 @@ import { Alert, Box, Button, FormControlLabel, Link, ListItem, Stack, Switch, Ty
 import LinkOffIcon from "@mui/icons-material/LinkOff";
 import OpenInNewIcon from "@mui/icons-material/OpenInNew";
 import { FaSlack } from "react-icons/fa";
+import ConfirmDialog from "../general/ConfirmDialog";
 import ToneChip from "../general/ToneChip";
 import { sendSlackTest, updateSlackSwitches } from "../../api/slackApi";
+import { useLatched } from "../../hooks/useLatched";
 import { useSubmit } from "../../hooks/useSubmit";
 import { formatDate } from "../../utils/format";
-import { SLACK_MESSAGES, needsReconnecting, safeSlackUrl, slackSwitchRequest, slackSwitchesFor } from "../../utils/slack";
+import {
+  SLACK_FILE_SWITCH,
+  SLACK_MESSAGES,
+  SLACK_TEXTS,
+  canTurnOnFileSync,
+  hasFileSync,
+  needsReconnecting,
+  safeSlackUrl,
+  slackSwitchRequest,
+  slackSwitchesFor,
+} from "../../utils/slack";
 
 // the page is out of date: the channel is gone, or the caller may no longer change it
 const OUT_OF_DATE = [403, 404, 409];
 
-// One connected Slack channel (slack-docs.md §7.3): where it posts and who connected it, its five event switches (each
-// saves at once, one save at a time per channel), a test message, Reconnect while it is broken, and Disconnect. Without
-// `canManage` it only shows. `onChanged(channel)` gets the backend's new values, `onStale()` loads the settings again.
+// One connected Slack channel (slack-docs.md §7.3): where it posts and who connected it, its five event switches and
+// file sync (each saves at once, one save at a time per channel; only turning file sync on asks first, §12.1), a test
+// message, Reconnect while it is broken, and Disconnect. Without `canManage` it only shows. `onChanged(channel)` gets
+// the backend's new values, `onStale()` loads the settings again.
 const SlackChannelRow = ({ projectId, template, channel, configured, canManage, onChanged, onStale, onReconnect, onDisconnect }) => {
   const [change, setChange] = useState(null); // the switch being saved, shown right away
   const [tested, setTested] = useState(false);
+  const [askingFiles, setAskingFiles] = useState(null); // true while the file sync warning is open
+  const shownAskingFiles = useLatched(askingFiles);
   const save = useSubmit(SLACK_MESSAGES);
+  const shareFiles = useSubmit(SLACK_MESSAGES); // its own error: a refusal is said in the warning's window
   const test = useSubmit(SLACK_MESSAGES);
   const broken = needsReconnecting(channel);
   const slackPage = safeSlackUrl(channel.configurationUrl);
   const shown = { ...channel, ...change };
+  const switches = [...slackSwitchesFor(template), ...(hasFileSync(channel) ? [SLACK_FILE_SWITCH] : [])];
+  const isFileSwitch = (field) => field === SLACK_FILE_SWITCH.field;
 
-  const flip = async (field, value) => {
-    setChange({ [field]: value });
-    const { ok, result, error } = await save.run(() =>
-      updateSlackSwitches(projectId, channel.id, slackSwitchRequest(channel, { [field]: value })),
+  const saveSwitch = async (submit, change) => {
+    const { ok, result, error } = await submit.run(() =>
+      updateSlackSwitches(projectId, channel.id, slackSwitchRequest(channel, change)),
     );
     if (ok) onChanged(result);
     else if (OUT_OF_DATE.includes(error?.response?.status)) onStale();
+    return ok;
+  };
+
+  const flip = async (field, value) => {
+    // files in Slack can't be taken back, so nothing is sent before the warning is confirmed
+    if (isFileSwitch(field) && value) {
+      setAskingFiles(true);
+      return;
+    }
+    setChange({ [field]: value });
+    await saveSwitch(save, { [field]: value });
     // saved: the new values are in `channel` now; refused: back to the last confirmed ones
     setChange(null);
+  };
+
+  const confirmFiles = async () => {
+    if (await saveSwitch(shareFiles, { [SLACK_FILE_SWITCH.field]: true })) setAskingFiles(null);
   };
 
   const sendTest = async () => {
@@ -117,7 +149,7 @@ const SlackChannelRow = ({ projectId, template, channel, configured, canManage, 
         aria-busy={save.submitting}
         sx={{ mt: 1.5, display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", lg: "repeat(2, minmax(0, 1fr))" }, columnGap: 3, rowGap: 1 }}
       >
-        {slackSwitchesFor(template).map(({ field, label, description }) => (
+        {switches.map(({ field, label, description }) => (
           <FormControlLabel
             key={field}
             control={
@@ -125,7 +157,12 @@ const SlackChannelRow = ({ projectId, template, channel, configured, canManage, 
                 size="small"
                 checked={Boolean(shown[field])}
                 onChange={(event) => flip(field, event.target.checked)}
-                disabled={!canManage || save.submitting}
+                // file sync that is on can always be turned off
+                disabled={
+                  !canManage ||
+                  save.submitting ||
+                  (isFileSwitch(field) && !channel.fileSync && !canTurnOnFileSync(channel, configured))
+                }
                 slotProps={{ input: { "aria-label": label, "aria-describedby": `slack-${channel.id}-${field}` } }}
               />
             }
@@ -153,6 +190,23 @@ const SlackChannelRow = ({ projectId, template, channel, configured, canManage, 
         <Alert severity="error" sx={{ mt: 1.5 }} onClose={save.clearError}>
           {save.error}
         </Alert>
+      )}
+
+      {shownAskingFiles && (
+        <ConfirmDialog
+          open={Boolean(askingFiles)}
+          tone="warning"
+          title={`Share new project files in ${channel.channelName}?`}
+          message={SLACK_TEXTS.fileSyncWarning}
+          confirmLabel="Share new files"
+          loading={shareFiles.submitting}
+          error={shareFiles.error}
+          onConfirm={confirmFiles}
+          onClose={() => {
+            setAskingFiles(null);
+            shareFiles.clearError();
+          }}
+        />
       )}
     </ListItem>
   );

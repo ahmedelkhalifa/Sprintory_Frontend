@@ -4,7 +4,9 @@ import {
   SLACK_CALLBACK_MESSAGES,
   SLACK_CONNECT_KEY,
   SLACK_MESSAGES,
+  canTurnOnFileSync,
   clearSlackAttempt,
+  hasFileSync,
   needsReconnecting,
   readSlackAttempt,
   safeSlackUrl,
@@ -70,7 +72,7 @@ test("the way back is always a workspace page of this app", () => {
   }
 });
 
-test("a change of one switch sends all five, as booleans", () => {
+test("a change of one switch sends all five event switches, as booleans", () => {
   assert.deepEqual(slackSwitchRequest(channel(1), { taskCreatedAssigned: true }), {
     sprintEvents: true,
     taskDone: true,
@@ -88,6 +90,30 @@ test("Kanban has no Sprint events switch, but its value is still sent as it was"
   assert.deepEqual(kanban, ["taskDone", "projectLifecycle", "taskCreatedAssigned", "includeSubtasks"]);
   assert.equal(slackSwitchRequest(channel(1), { taskDone: false }).sprintEvents, true);
   assert.equal(slackSwitchRequest(channel(1, { sprintEvents: false }), { taskDone: false }).sprintEvents, false);
+});
+
+test("file sync is sent as it is with every change, and only when the backend knows it", () => {
+  const syncing = channel(1, { fileSync: true, fileSyncStatus: "READY" });
+  assert.equal(slackSwitchRequest(syncing, { taskDone: false }).fileSync, true, "another switch doesn't turn it off");
+  assert.equal(slackSwitchRequest(syncing, { fileSync: false }).fileSync, false);
+  assert.equal(slackSwitchRequest(channel(1, { fileSync: false }), { fileSync: true }).fileSync, true);
+  assert.equal("fileSyncStatus" in slackSwitchRequest(syncing), false, "read-only");
+  // a backend from before file sync: left out, never null
+  assert.equal("fileSync" in slackSwitchRequest(channel(1), { taskDone: false }), false);
+  assert.equal("fileSync" in slackSwitchRequest(channel(1, { fileSync: null })), false);
+});
+
+test("file sync can only be turned on for a working channel that takes files", () => {
+  const ready = channel(1, { fileSync: false, fileSyncStatus: "READY" });
+  assert.equal(canTurnOnFileSync(ready, true), true);
+  assert.equal(canTurnOnFileSync(ready, false), false, "no Slack on this server");
+  assert.equal(canTurnOnFileSync({ ...ready, status: "NEEDS_RECONNECTING" }, true), false);
+  for (const fileSyncStatus of ["REAUTH_REQUIRED", "CHANNEL_ACCESS_REQUIRED", "SOMETHING_NEW", undefined]) {
+    assert.equal(canTurnOnFileSync({ ...ready, fileSyncStatus }, true), false, String(fileSyncStatus));
+  }
+  assert.equal(canTurnOnFileSync(channel(1), true), false, "a backend from before file sync");
+  assert.equal(hasFileSync(channel(1)), false);
+  assert.equal(hasFileSync(ready), true);
 });
 
 test("one channel is replaced or removed, the others stay as they are", () => {
