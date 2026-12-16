@@ -47,8 +47,9 @@ const Legend = () => (
 // done, beside the same numbers as a table. Pointing at a part or at its row puts that value's tasks and points in the
 // middle; otherwise the middle has every task of the report. `rows` are { key, label, tone, doneTasks, totalTasks,
 // donePoints, totalPoints, muted }; `segments` overrides the ring's parts (By assignee folds some people into one).
-// `chart` "bars" draws the same rows as bars instead (BreakdownBars), with the numbers on each row.
-const BreakdownCard = ({ title, column, rows, segments = breakdownSegments(rows), done, total, chart = "donut", sx }) => {
+// `chart` "bars" draws the same rows as bars instead (BreakdownBars), with the numbers on each row. `note` is a gray
+// line under the title.
+const BreakdownCard = ({ title, column, rows, segments = breakdownSegments(rows), done, total, chart = "donut", sx, note }) => {
   const [active, setActive] = useState(null);
   const [showAll, setShowAll] = useState(false);
   // one row too many isn't worth a button
@@ -72,6 +73,7 @@ const BreakdownCard = ({ title, column, rows, segments = breakdownSegments(rows)
         </Typography>
         {rows.length > 0 && <Legend />}
       </Box>
+      {note && <Typography variant="caption" color="text.secondary" sx={{ display: "block", mb: 2 }}>{note}</Typography>}
       {rows.length === 0 ? (
         <Typography variant="body2" sx={{ color: "text.secondary" }}>
           No tasks

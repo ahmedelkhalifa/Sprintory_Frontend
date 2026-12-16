@@ -1,6 +1,7 @@
 import { Link as RouterLink } from "react-router-dom";
 import { Box, Link, Tooltip, Typography } from "@mui/material";
 import AssigneeFace from "../tasks/AssigneeFace";
+import { reportAssignees } from "../../utils/task";
 import StatusIcon from "../tasks/StatusIcon";
 import RetroHeading from "./RetroHeading";
 import { TASK_STAGES } from "../../constants/tasks";
@@ -51,7 +52,7 @@ const ActionRow = ({ task, workspace, project }) => {
               {task.key} · {task.sprintName ?? "Backlog"}
             </Typography>
           </Box>
-          <AssigneeFace assignee={task.assignee && { userId: task.assignee.id, firstName: task.assignee.name }} />
+          <AssigneeFace assignees={reportAssignees(task)} />
         </>
       )}
     </Box>

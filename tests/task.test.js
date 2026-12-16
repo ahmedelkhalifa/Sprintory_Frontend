@@ -6,6 +6,8 @@ import {
   deleteTaskMessage,
   describeTasks,
   findAssignee,
+  findAssignees,
+  taskAssigneeIds,
   findTask,
   formatEstimate,
   formatMinutes,
@@ -536,4 +538,16 @@ test("historyLine words dependency entries with the other task's key", () => {
   assert.deepEqual(historyLine(added), { text: "added blocker PMP-10", taskKey: "PMP-10", taskId: 10 });
   const removed = { type: "DEPENDENCY_REMOVED", field: null, oldValue: "Blocks PMP-11", newValue: null, refId: 11 };
   assert.equal(historyLine(removed).text, "removed blocked task PMP-11");
+});
+
+
+test("multi-assignee edits replace the set, ignore order and clear explicitly", () => {
+  const current = task(1, { assigneeId: 2, assigneeIds: [2, 7] });
+  assert.deepEqual(taskAssigneeIds(current), [2, 7]);
+  assert.deepEqual(taskChanges(current, { ...taskValues(current), assigneeIds: [7, 2, 7] }), {});
+  assert.deepEqual(taskChanges(current, { ...taskValues(current), assigneeIds: [] }), { assigneeIds: [] });
+  assert.deepEqual(subtaskChanges(current, { ...subtaskValues(current), assigneeIds: [7, 9] }), { assigneeIds: [7, 9] });
+  assert.deepEqual(taskAssigneeIds({ assigneeId: 5 }), [5]);
+  assert.deepEqual(taskAssigneeIds({ assigneeId: 5, assigneeIds: [] }), []);
+  assert.deepEqual(findAssignees(current, [{ userId: 2, firstName: "Ada" }]), [{userId: 2, firstName: "Ada"}, {userId: 7}]);
 });

@@ -134,11 +134,27 @@ export const scheduleSummary = (startDate, dueDate, today) => {
 };
 
 // adds what the screens show but the task response only refers to: the assignee (from the member list) and the stage
+export const taskAssigneeIds = (task) => [...new Set(Array.isArray(task.assigneeIds)
+  ? task.assigneeIds : task.assigneeId == null ? [] : [task.assigneeId])].sort((a, b) => a - b);
+export const findAssignees = (task, people = []) => taskAssigneeIds(task).map((id) => findAssignee(id, people));
+export const reportAssignees = (task) => (task.assignees ?? (task.assignee ? [task.assignee] : []))
+  .map(({ id, name }) => ({ userId: id, firstName: name }));
+const assignmentChange = (task, values, changes) => {
+  if (Array.isArray(values.assigneeIds)) {
+    const ids = taskAssigneeIds(values);
+    if (!sameLabels(ids, taskAssigneeIds(task))) changes.assigneeIds = ids;
+  } else if (values.assigneeId !== (task.assigneeId ?? null)) {
+    if (values.assigneeId === null) changes.clearAssignee = true;
+    else changes.assigneeId = values.assigneeId;
+  }
+};
+
 export const describeTasks = (tasks, { members = [], columns = [] }) => {
   const people = new Map(members.map((member) => [member.userId, member]));
   return tasks.map((task) => ({
     ...task,
     assignee: task.assigneeId == null ? null : (people.get(task.assigneeId) ?? { userId: task.assigneeId }),
+    ...(Array.isArray(task.assigneeIds) && { assignees: taskAssigneeIds(task).map((id) => people.get(id) ?? { userId: id }) }),
     stage: taskStage(task.statusId, columns),
     // how full its status circle is (StatusIcon), for the lists that show the status as one
     fill: statusFill(task.statusId, columns),
@@ -158,6 +174,7 @@ export const taskValues = (task) => ({
   estimate: task.estimate ?? "",
   labels: task.labels ?? [],
   assigneeId: task.assigneeId ?? null,
+  ...(Array.isArray(task.assigneeIds) && { assigneeIds: taskAssigneeIds(task) }),
   startDate: task.startDate ?? "",
   dueDate: task.dueDate ?? "",
 });
@@ -205,10 +222,7 @@ export const taskChanges = (task, values) => {
     else changes.estimate = estimate;
   }
 
-  if (values.assigneeId !== (task.assigneeId ?? null)) {
-    if (values.assigneeId === null) changes.clearAssignee = true;
-    else changes.assigneeId = values.assigneeId;
-  }
+  assignmentChange(task, values, changes);
 
   const labels = [...values.labels].sort();
   if (!sameLabels(labels, [...(task.labels ?? [])].sort())) changes.labels = labels;
@@ -224,6 +238,7 @@ export const subtaskValues = (subtask) => ({
   title: subtask.title,
   statusId: subtask.statusId,
   assigneeId: subtask.assigneeId ?? null,
+  ...(Array.isArray(subtask.assigneeIds) && { assigneeIds: taskAssigneeIds(subtask) }),
   estimateMinutes: subtask.estimateMinutes ?? "",
   description: subtask.description ?? "",
 });
@@ -236,10 +251,7 @@ export const subtaskChanges = (subtask, values) => {
   if (title !== subtask.title) changes.title = title;
   if (values.statusId !== subtask.statusId) changes.statusId = values.statusId;
 
-  if (values.assigneeId !== (subtask.assigneeId ?? null)) {
-    if (values.assigneeId === null) changes.clearAssignee = true;
-    else changes.assigneeId = values.assigneeId;
-  }
+  assignmentChange(subtask, values, changes);
 
   const blank = values.estimateMinutes === "" || values.estimateMinutes == null;
   const minutes = blank ? null : Number(values.estimateMinutes);

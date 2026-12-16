@@ -1,18 +1,16 @@
 import { useState } from "react";
-import { Box, ButtonBase, Link, Popover, Typography } from "@mui/material";
-import UserAvatar from "../../general/UserAvatar";
+import { Box, Button, ButtonBase, Link, Popover, Typography } from "@mui/material";
+import AssigneeFace from "../AssigneeFace";
 import AssigneePicker from "../AssigneePicker";
-import NoAssignee from "../NoAssignee";
 import { useAuth } from "../../../context/AuthContext";
 import { memberLabel } from "../../../utils/people";
 import { hoverTransition, pressable } from "../../../theme/motion";
 
-// A task's assignee in its Details, like Jira: the avatar and name as text; a click opens the people picker, and
-// "Assign to me" shows while nobody is assigned. `value` is a member or null, `people` the members already loaded
-// (to find the caller); `onChange(member | null)`. Read-only when `disabled`.
+// A task's equal assignees: edit a draft selection and apply it as one change. Read-only when disabled.
 const AssigneeField = ({ id, projectId, value, people, disabled, onChange }) => {
   const { user } = useAuth();
   const [anchor, setAnchor] = useState(null);
+  const [draft, setDraft] = useState([]);
   // the caller as a member: from the list, else from their own account (the backend checks they're in the project)
   const me =
     user &&
@@ -22,11 +20,11 @@ const AssigneeField = ({ id, projectId, value, people, disabled, onChange }) => 
       lastName: user.lastName,
       email: user.email,
     });
-  const name = value ? memberLabel(value) : "Unassigned";
+  const name = value.map(memberLabel).join(", ") || "Unassigned";
 
-  const pick = (member) => {
+  const pick = () => {
     setAnchor(null);
-    onChange(member);
+    onChange(draft);
   };
 
   return (
@@ -34,8 +32,8 @@ const AssigneeField = ({ id, projectId, value, people, disabled, onChange }) => 
       <ButtonBase
         id={id}
         disabled={disabled}
-        onClick={(e) => setAnchor(e.currentTarget)}
-        aria-label={`Assignee: ${name}`}
+        onClick={(e) => { setDraft(value); setAnchor(e.currentTarget); }}
+        aria-label={`Assignees: ${name}`}
         sx={{
           display: "flex",
           justifyContent: "flex-start",
@@ -51,13 +49,13 @@ const AssigneeField = ({ id, projectId, value, people, disabled, onChange }) => 
           "&:focus-visible": { outline: 2, outlineColor: "primary.main" },
         }}
       >
-        {value ? <UserAvatar user={value} size={26} /> : <NoAssignee />}
-        <Typography noWrap color={value ? "text.primary" : "text.secondary"}>
+        <AssigneeFace assignees={value} />
+        <Typography noWrap color={value.length ? "text.primary" : "text.secondary"}>
           {name}
         </Typography>
       </ButtonBase>
-      {!value && !disabled && me && (
-        <Link component="button" type="button" underline="hover" onClick={() => onChange(me)} sx={{ display: "block", fontWeight: 600 }}>
+      {!disabled && me && !value.some((person) => person.userId === me.userId) && (
+        <Link component="button" type="button" underline="hover" onClick={() => onChange([...value, me])} sx={{ display: "block", fontWeight: 600 }}>
           Assign to me
         </Link>
       )}
@@ -70,7 +68,10 @@ const AssigneeField = ({ id, projectId, value, people, disabled, onChange }) => 
         transformOrigin={{ vertical: "top", horizontal: "left" }}
         slotProps={{ paper: { sx: { p: 1.5, width: 300 } } }}
       >
-        <AssigneePicker id={`${id}-picker`} label="Assignee" projectId={projectId} value={value} onChange={pick} />
+        <AssigneePicker multiple id={`${id}-picker`} projectId={projectId} value={draft} onChange={setDraft} />
+        <Box sx={{ display: "flex", justifyContent: "flex-end", gap: 1, mt: 1 }}>
+          <Button onClick={() => setAnchor(null)}>Cancel</Button><Button variant="contained" onClick={pick}>Apply</Button>
+        </Box>
       </Popover>
     </Box>
   );

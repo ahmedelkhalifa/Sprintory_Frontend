@@ -51,12 +51,12 @@ const LabelCell = ({ labels }) =>
   );
 
 // the person's face, or a dashed ring for nobody, and their name where the table is wide enough
-const AssigneeCell = ({ assignee }) => {
-  const name = assignee ? memberLabel(assignee) : "Unassigned";
+const AssigneeCell = ({ assignee, assignees }) => {
+  const name = (assignees ?? (assignee ? [assignee] : [])).map(memberLabel).join(", ") || "Unassigned";
 
   return (
     <Box sx={{ display: "flex", alignItems: "center", gap: 1, minWidth: 0 }}>
-      <AssigneeFace assignee={assignee} />
+      <AssigneeFace assignees={assignees} assignee={assignee} />
       <Box sx={{ ...fromWideSx, minWidth: 0 }}>
         <Typography variant="body2" noWrap color="text.secondary">
           {name}
@@ -185,7 +185,7 @@ export const TaskRowContent = ({ task, handle, onOpen, actions, raised = false, 
           {estimate || "–"}
         </Typography>
       </Tooltip>
-      <AssigneeCell assignee={task.assignee} />
+      <AssigneeCell assignees={task.assignees} assignee={task.assignee} />
       {/* the menu's clicks come up through React even from its popup: they aren't clicks on the row */}
       <Box onClick={(e) => e.stopPropagation()} sx={{ display: "flex", cursor: "default" }}>
         {actions}

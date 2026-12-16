@@ -33,7 +33,7 @@ import { useFieldSave } from "../../hooks/useFieldSave";
 import { useLatched } from "../../hooks/useLatched";
 import { TASK_PRIORITIES, TASK_TYPES } from "../../constants/tasks";
 import { wipWarningText } from "../../utils/board";
-import { findAssignee, formatEstimate, taskChanges, taskValues } from "../../utils/task";
+import { findAssignees, formatEstimate, taskChanges, taskValues } from "../../utils/task";
 import { validateTask } from "../../utils/validation";
 import { confirmedSave, saveConfirmation } from "../../utils/dependency";
 import { revealChildren } from "../../theme/motion";
@@ -153,9 +153,9 @@ const TaskView = ({
     if (ok || !invalid) setEstimate(null);
   };
 
-  const saveAssignee = (member) => {
-    if (member && !people.some((person) => person.userId === member.userId)) setPeople((prev) => [...prev, member]);
-    saveFields({ assigneeId: member?.userId ?? null });
+  const saveAssignee = (members) => {
+    setPeople((prev) => [...prev, ...members.filter((member) => !prev.some((person) => person.userId === member.userId))]);
+    saveFields({ assigneeIds: members.map((member) => member.userId) });
   };
 
   const { errors } = fields;
@@ -270,11 +270,11 @@ const TaskView = ({
   const details = (
     <DetailsCard>
       <DetailSubhead>People</DetailSubhead>
-      <DetailRow id="task-assignee" label="Assignee">
+      <DetailRow id="task-assignee" label="Assignees">
         <AssigneeField
           id="task-assignee"
           projectId={project.id}
-          value={findAssignee(task.assigneeId, people)}
+          value={findAssignees(task, people)}
           people={people}
           disabled={locked}
           onChange={saveAssignee}
