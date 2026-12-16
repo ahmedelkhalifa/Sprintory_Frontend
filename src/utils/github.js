@@ -22,6 +22,7 @@ export const GITHUB_TEXTS = {
   stateMismatch: "The GitHub sign-in could not be verified. Try again.",
   noRepositories: "Install the GitHub App on a repository first.",
   autoMove: "Move linked tasks to Done when their pull request is merged",
+  branchCommits: "Link every commit on a task's branch, even without the key in its message",
   disconnected: "Repository disconnected",
 };
 

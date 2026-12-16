@@ -32,11 +32,11 @@ and [utils/calendarFeed.js](../src/utils/calendarFeed.js), screens in [src/compo
 
 | Method | Path | Function | Notes |
 | --- | --- | --- | --- |
-| GET | `/projects/{id}/integrations/github` | `getGitHubSettings` | `{ configured, installUrl, authorizeUrl, autoMove, canManage, connections }`; `configured: false` = no GitHub App on this server |
+| GET | `/projects/{id}/integrations/github` | `getGitHubSettings` | `{ configured, installUrl, authorizeUrl, autoMove, branchCommits, canManage, connections }`; `configured: false` = no GitHub App on this server |
 | POST | `/projects/{id}/integrations/github/authorize` `{ code }` | `authorizeGitHub` | `{ connectToken (10 min), repositories: [{ repositoryId, fullName, private, alreadyConnected }] }`; `400 GITHUB_AUTHORIZATION_FAILED`, `502 GITHUB_UNAVAILABLE` |
 | POST | `/projects/{id}/integrations/github/repositories` `{ connectToken, repositoryId }` | `connectRepository` | `201` connection; `400 INVALID_TOKEN` / `BAD_REQUEST` (connect again), `409 GITHUB_REPOSITORY_LIMIT_REACHED` (5), `409 GITHUB_REPOSITORY_ALREADY_CONNECTED` |
 | DELETE | `/projects/{id}/integrations/github/repositories/{connectionId}` | `disconnectRepository` | `204`; links stay, `repositoryDisconnected: true` |
-| PATCH | `/projects/{id}/integrations/github` `{ autoMove }` | `setGitHubAutoMove` | answers the settings |
+| PATCH | `/projects/{id}/integrations/github` `{ autoMove }` and / or `{ branchCommits }` | `updateGitHubSettings` | answers the settings; a missing field stays as it is, neither is `400 BAD_REQUEST` |
 | GET | `/projects/{id}/tasks/{taskId}/github-links?page&size` | `listGitHubLinks` | PageResponse of `{ id, type (BRANCH / COMMIT / PULL_REQUEST), title, number, state (OPEN / CLOSED / MERGED), author, url, repository, repositoryDisconnected, occurredAt }`, newest first |
 | GET | `/calendar-feeds` | `listCalendarFeeds` | `{ personal: { createdAt } | null, projects: [{ projectId, projectName, projectKey, createdAt }] }`, never URLs |
 | POST / DELETE | `/calendar-feeds/personal` | `createPersonalFeed` / `deletePersonalFeed` | POST creates or regenerates: `201 { url, createdAt }` |
@@ -45,7 +45,8 @@ and [utils/calendarFeed.js](../src/utils/calendarFeed.js), screens in [src/compo
 Also: every `TaskResponse` has `pullRequest` (`{ number, state, url }` of the most recently changed linked PR, or
 `null`); a status move made by GitHub has the actor `GitHub (PR #12) - <assignee>` (the assignee's id) or
 `GitHub (PR #12)` with `actor.id: null`; the audit log has `GITHUB_REPOSITORY_CONNECTED`,
-`GITHUB_REPOSITORY_DISCONNECTED` (`changes.repository`) and `GITHUB_AUTO_MOVE_CHANGED` (`changes.autoMove`). The
+`GITHUB_REPOSITORY_DISCONNECTED` (`changes.repository`), `GITHUB_AUTO_MOVE_CHANGED` (`changes.autoMove`) and
+`GITHUB_BRANCH_COMMITS_CHANGED` (`changes.branchCommits`, 16 Dec 2026). The
 webhook (`POST /integrations/github/webhook`) and the feed download (`GET /ical/{token}.ics`) are for GitHub and
 calendar apps only; the frontend never calls them.
 
@@ -57,9 +58,12 @@ calendar apps only; the frontend never calls them.
     GitHub, "Connected by … on …", **Disconnect** with "Disconnect ahmed/sprintory-web? New activity will no longer
     be linked; existing links stay."), **Connect GitHub** while fewer than 5 are active ("Install the GitHub App" →
     `installUrl`, "I already installed it" → `authorizeUrl`), the **auto-move** switch ("Move linked tasks to Done
-    when their pull request is merged"), and the disconnected ones greyed with "Repository disconnected on <date>".
+    when their pull request is merged"), the **branch commits** switch ("Link every commit on a task's branch, even
+    without the key in its message", `branchCommits`, off by default: a new commit pushed to a branch whose name holds
+    a key is linked to that task too), each sent alone and both disabled while one saves, and the disconnected ones
+    greyed with "Repository disconnected on <date>".
     Every button follows `canManage`; without it an info line says who can. `configured: false` shows "GitHub is not
-    configured on this server." A `403` / `409` on the switch or a `404` / `409` on Disconnect reloads the card.
+    configured on this server." A `403` / `409` on a switch or a `404` / `409` on Disconnect reloads the card.
   - [ProjectCalendarCard](../src/components/integrations/ProjectCalendarCard.jsx): the caller's own feed of this
     project (Create link, or Regenerate link and Delete), "Viewers can't create calendar feeds." for Viewers.
 - **Connecting** (§3 of the contract): the card makes a random `state` (`newConnectState`), saves
@@ -104,7 +108,7 @@ calendar apps only; the frontend never calls them.
   [FeedLinkDialog](../src/components/integrations/FeedLinkDialog.jsx) with Copy, "Keep this link private. Anyone with
   it can see these dates.", how to add it in Google Calendar, and "This link is shown only once…". The page never
   stores a URL.
-- **Audit log:** labels and filter options for the three new actions; `repository` and `autoMove` field labels.
+- **Audit log:** labels and filter options for the four actions; `repository`, `autoMove` and `branchCommits` field labels.
 
 ## Gaps
 

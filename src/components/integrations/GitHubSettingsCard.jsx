@@ -9,7 +9,7 @@ import ConfirmDialog from "../general/ConfirmDialog";
 import LoadState from "../general/LoadState";
 import SectionCard from "../general/SectionCard";
 import ToneChip from "../general/ToneChip";
-import { disconnectRepository, getGitHubSettings, setGitHubAutoMove } from "../../api/integrationsApi";
+import { disconnectRepository, getGitHubSettings, updateGitHubSettings } from "../../api/integrationsApi";
 import { useAsync } from "../../hooks/useAsync";
 import { useLatched } from "../../hooks/useLatched";
 import { useSubmit } from "../../hooks/useSubmit";
@@ -94,8 +94,9 @@ const GitHubSettingsCard = ({ project, returnTo }) => {
     window.location.assign(withState(url, nonce));
   };
 
-  const switchAutoMove = async (autoMove) => {
-    const { ok, result, error } = await toggle.run(() => setGitHubAutoMove(project.id, autoMove));
+  // one switch at a time: `change` is { autoMove } or { branchCommits }, sent alone
+  const switchSetting = async (change) => {
+    const { ok, result, error } = await toggle.run(() => updateGitHubSettings(project.id, change));
     if (ok) setSaved(result);
     // a refusal that means the page is out of date (read-only now, no longer allowed): load it again
     else if ([403, 409].includes(error?.response?.status)) {
@@ -205,14 +206,28 @@ const GitHubSettingsCard = ({ project, returnTo }) => {
             control={
               <Switch
                 checked={Boolean(settings.autoMove)}
-                onChange={(event) => switchAutoMove(event.target.checked)}
+                onChange={(event) => switchSetting({ autoMove: event.target.checked })}
                 disabled={!canManage || toggle.submitting}
               />
             }
             label={GITHUB_TEXTS.autoMove}
           />
-          <Typography variant="caption" color="text.secondary" component="p" sx={{ mt: 0.25 }}>
+          <Typography variant="caption" component="p" sx={{ mt: 0.25, color: "text.secondary" }}>
             Tasks with open subtasks or open blockers, subtasks and tasks already done are never moved.
+          </Typography>
+          <FormControlLabel
+            sx={{ mt: 1.5 }}
+            control={
+              <Switch
+                checked={Boolean(settings.branchCommits)}
+                onChange={(event) => switchSetting({ branchCommits: event.target.checked })}
+                disabled={!canManage || toggle.submitting}
+              />
+            }
+            label={GITHUB_TEXTS.branchCommits}
+          />
+          <Typography variant="caption" component="p" sx={{ mt: 0.25, color: "text.secondary" }}>
+            A commit pushed to a branch named after a task is linked to that task. Off by default.
           </Typography>
           {toggle.error && (
             <Alert severity="error" sx={{ mt: 1 }}>

@@ -247,6 +247,11 @@ test("each entry reads as one sentence on a phone, with the names stored in it",
     'Ada Lovelace deleted the project file "Brand guidelines.pdf" in "Mobile App"',
   );
   assert.equal(auditActionLabel("PROJECT_FILE_DELETED"), "Project file deleted");
+  assert.equal(auditActionLabel("GITHUB_BRANCH_COMMITS_CHANGED"), "GitHub branch commits changed");
+  assert.deepEqual(
+    visibleChanges({ changes: [{ field: "branchCommits", oldValue: "false", newValue: "true" }] }).map(({ label, oldText, newText }) => [label, oldText, newText]),
+    [["Link branch commits", "false", "true"]],
+  );
   assert.equal(
     auditSentence(
       entry(7, "2026-11-25T14:05:31Z", {
