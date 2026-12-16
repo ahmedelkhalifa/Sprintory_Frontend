@@ -4,6 +4,7 @@ import {
   chartRows,
   dayLabel,
   idealTodayText,
+  linkedOptions,
   loadOptions,
   remainingText,
   saveOptions,
@@ -34,6 +35,17 @@ test("options default, persist and survive broken storage", () => {
     if (original) Object.defineProperty(globalThis, "localStorage", original);
     else delete globalThis.localStorage;
   }
+});
+
+test("linkedOptions: a link's unit and days win over the saved choice, bad or missing ones keep it", () => {
+  const saved = { unit: "tasks", days: "calendar" };
+  assert.deepEqual(linkedOptions(new URLSearchParams("sprint=4&unit=points&days=working"), saved), {
+    unit: "points",
+    days: "working",
+  });
+  assert.deepEqual(linkedOptions(new URLSearchParams("days=working"), saved), { unit: "tasks", days: "working" });
+  assert.deepEqual(linkedOptions(new URLSearchParams("sprint=4"), saved), saved);
+  assert.deepEqual(linkedOptions(new URLSearchParams("unit=hours&days=WORKING"), saved), saved);
 });
 
 test("only started sprints: active first, then the latest ended", () => {

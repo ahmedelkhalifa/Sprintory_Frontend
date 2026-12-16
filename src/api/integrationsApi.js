@@ -21,9 +21,10 @@ export const connectRepository = (projectId, { connectToken, repositoryId }) =>
 export const disconnectRepository = (projectId, connectionId) =>
   api.delete(`/projects/${projectId}/integrations/github/repositories/${connectionId}`);
 
-// 3.5 the project's auto-move on merge; answers the whole settings
-export const setGitHubAutoMove = (projectId, autoMove) =>
-  api.patch(`/projects/${projectId}/integrations/github`, { autoMove }).then((res) => res.data);
+// 3.5 the project's switches, `{ autoMove }` and / or `{ branchCommits }` (a missing one stays as it is); answers the
+// whole settings
+export const updateGitHubSettings = (projectId, body) =>
+  api.patch(`/projects/${projectId}/integrations/github`, body).then((res) => res.data);
 
 // 3.6 a task's (or subtask's) branches, commits and pull requests, newest first, as a PageResponse
 export const listGitHubLinks = (projectId, taskId, { page = 0, size = 20 } = {}, signal) =>

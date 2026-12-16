@@ -22,6 +22,7 @@ export const GITHUB_TEXTS = {
   stateMismatch: "The GitHub sign-in could not be verified. Try again.",
   noRepositories: "Install the GitHub App on a repository first.",
   autoMove: "Move linked tasks to Done when their pull request is merged",
+  branchCommits: "Link every commit on a task's branch, even without the key in its message",
   disconnected: "Repository disconnected",
 };
 
@@ -72,6 +73,48 @@ export const takeConnectAttempt = (storage, state, now = Date.now()) => {
 export const activeConnections = (connections = []) => connections.filter((connection) => !connection.disconnectedAt);
 export const pastConnections = (connections = []) => connections.filter((connection) => connection.disconnectedAt);
 export const canConnectMore = (connections = []) => activeConnections(connections).length < MAX_REPOSITORIES;
+
+// how many more repositories the callback page lets this project pick: the limit less its active connections, never
+// below 0; null when the settings couldn't be loaded (the backend still checks, 409 GITHUB_REPOSITORY_LIMIT_REACHED)
+export const connectRoom = (settings) =>
+  settings ? Math.max(0, MAX_REPOSITORIES - activeConnections(settings.connections).length) : null;
+
+// "a/web", "a/web and a/api", "a/web, a/api and a/docs"
+export const repositoryList = (names = []) =>
+  names.length <= 1 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+
+// the notice on the Integrations page after the callback page connected `names` (one name, as before, or several)
+export const connectedText = (names) => {
+  const list = [names].flat().filter(Boolean);
+  return list.length ? `${repositoryList(list)} ${list.length === 1 ? "is" : "are"} connected.` : "";
+};
+
+// refusals after which the next repository can't go through either: the GitHub choice expired or is no longer valid,
+// or the project is full. The rest are then left out, not sent
+export const CONNECT_STOPS = ["INVALID_TOKEN", "BAD_REQUEST", "GITHUB_AUTHORIZATION_FAILED", "GITHUB_REPOSITORY_LIMIT_REACHED"];
+
+// Connects the picked repositories one after another with the same connectToken (it stays valid for its 10 minutes;
+// 3.3 takes one repository per request). `connectOne(id)` sends one; `describe(err)` words a refusal. Answers
+// { connected: [id], failed: [{ id, message }], skipped: [id], stop: code | null }: a refusal in CONNECT_STOPS ends
+// it and the rest are `skipped`; any other refusal (e.g. already connected meanwhile) only fails that one
+export const connectAll = async (ids, connectOne, describe) => {
+  const result = { connected: [], failed: [], skipped: [], stop: null };
+  for (const [index, id] of ids.entries()) {
+    try {
+      await connectOne(id);
+      result.connected.push(id);
+    } catch (err) {
+      const code = err?.response?.data?.code ?? null;
+      result.failed.push({ id, message: describe(err) });
+      if (CONNECT_STOPS.includes(code)) {
+        result.stop = code;
+        result.skipped = ids.slice(index + 1);
+        break;
+      }
+    }
+  }
+  return result;
+};
 
 // a pull request's state: its words and its color (theme palette pullRequest.*, GitHub's own colors)
 export const PULL_REQUEST_STATES = {

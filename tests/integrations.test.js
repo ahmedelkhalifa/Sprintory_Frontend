@@ -5,6 +5,9 @@ import {
   MAX_REPOSITORIES,
   activeConnections,
   canConnectMore,
+  connectAll,
+  connectRoom,
+  connectedText,
   disconnectMessage,
   githubLinkTitle,
   isGitHubActor,
@@ -132,4 +135,39 @@ test("project feeds: who can create one, and the rows", () => {
     [3, false, true],
     [1, true, false],
   ]);
+});
+
+test("connectRoom: what's left of the limit, never below 0, null without settings", () => {
+  const conn = (id, disconnectedAt = null) => ({ id, disconnectedAt });
+  assert.equal(connectRoom({ connections: [conn(1), conn(2), conn(3, "2026-12-01T00:00:00Z")] }), MAX_REPOSITORIES - 2);
+  assert.equal(connectRoom({ connections: Array.from({ length: 6 }, (_, i) => conn(i)) }), 0);
+  assert.equal(connectRoom({ connections: [] }), MAX_REPOSITORIES);
+  assert.equal(connectRoom(null), null);
+});
+
+test("connectedText names one or several repositories", () => {
+  assert.equal(connectedText("a/web"), "a/web is connected.");
+  assert.equal(connectedText(["a/web", "a/api"]), "a/web and a/api are connected.");
+  assert.equal(connectedText(["a/web", "a/api", "a/docs"]), "a/web, a/api and a/docs are connected.");
+  assert.equal(connectedText([]), "");
+  assert.equal(connectedText(null), "");
+});
+
+test("connectAll connects one by one, keeps going past a single refusal and stops at one that ends it", async () => {
+  const refusal = (code, message) => Object.assign(new Error(message), { response: { data: { code, message } } });
+  const describe = (err) => err.response?.data?.message ?? "failed";
+  const sent = [];
+  const answers = { 2: refusal("GITHUB_REPOSITORY_ALREADY_CONNECTED", "Already connected."), 3: refusal("GITHUB_REPOSITORY_LIMIT_REACHED", "Full.") };
+  const one = async (id) => {
+    sent.push(id);
+    if (answers[id]) throw answers[id];
+  };
+  assert.deepEqual(await connectAll([1, 2, 3, 4], one, describe), {
+    connected: [1],
+    failed: [{ id: 2, message: "Already connected." }, { id: 3, message: "Full." }],
+    skipped: [4],
+    stop: "GITHUB_REPOSITORY_LIMIT_REACHED",
+  });
+  assert.deepEqual(sent, [1, 2, 3]); // 4 is never sent
+  assert.deepEqual(await connectAll([5, 6], async () => {}, describe), { connected: [5, 6], failed: [], skipped: [], stop: null });
 });

@@ -5,13 +5,13 @@ import LoadState from "../../components/general/LoadState";
 import ProjectSettingsTab from "../../components/projects/settings/ProjectSettingsTab";
 import ProjectDescriptionCard from "../../components/projects/overview/ProjectDescriptionCard";
 import ProjectMembersCard from "../../components/projects/overview/ProjectMembersCard";
-import ComingSoonPanel from "../../components/projects/overview/ComingSoonPanel";
 import BacklogTab from "../../components/backlog/BacklogTab";
 import BoardTab from "../../components/board/BoardTab";
 import SprintsTab from "../../components/sprints/SprintsTab";
 import SprintSummaryPage from "../../components/sprints/SprintSummaryPage";
 import RetroPage from "../../components/retro/RetroPage";
 import ReportsTab from "../../components/reports/ReportsTab";
+import ProjectFilesTab from "../../components/files/ProjectFilesTab";
 import TimelineTab from "../../components/timeline/TimelineTab";
 import CharterGoals from "../../components/charter/CharterGoals";
 import CharterScope from "../../components/charter/CharterScope";
@@ -19,7 +19,6 @@ import CharterRecords from "../../components/charter/CharterRecords";
 import OverviewPanel from "../../components/projects/overview/OverviewPanel";
 import { CARD_PX } from "../../components/projects/overview/cardLayout";
 import { useCharter } from "../../components/charter/useCharter";
-import { tabLabel } from "../../components/projects/overview/tabList";
 import { canOpenProjectChat } from "../../utils/chat";
 import { projectSettingsPath } from "../../utils/project";
 import { useProjectAccess, useWorkspaceAccess } from "../../hooks/useResourceAccess";
@@ -335,8 +334,13 @@ export const ProjectReportsPage = () => {
   return <ReportsTab workspace={workspace} project={project} view={view} />;
 };
 
-// .../files until it is built
-export const ProjectComingSoonPage = ({ tab }) => <ComingSoonPanel title={tabLabel(tab)} />;
+// .../files (members only: ProjectPage sends anyone else to Overview)
+export const ProjectFilesPage = () => {
+  const { workspace } = useWorkspaceAccess();
+  const { project } = useProjectAccess();
+  const page = useProjectPage();
+  return <ProjectFilesTab workspace={workspace} project={project} writable={page.writable} />;
+};
 export const ProjectMilestonePage = () => {
   const { workspace } = useWorkspaceAccess();
   const { project } = useProjectAccess();

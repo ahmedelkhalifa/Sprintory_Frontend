@@ -9,7 +9,15 @@ import { reveal } from "../../theme/motion";
 import LoadState from "../general/LoadState";
 import { segmentedSx } from "../general/segmentedSx";
 import SprintState from "../tasks/SprintState";
-import { DAY_OPTIONS, UNIT_OPTIONS, formatAmount, loadOptions, saveOptions, sprintFactsText } from "../../utils/burndown";
+import {
+  DAY_OPTIONS,
+  UNIT_OPTIONS,
+  formatAmount,
+  linkedOptions,
+  loadOptions,
+  saveOptions,
+  sprintFactsText,
+} from "../../utils/burndown";
 import { projectTabPath } from "../../utils/project";
 import { buildSprintSelectorOptions } from "../../utils/sprintReport";
 import BurndownChart from "./BurndownChart";
@@ -25,7 +33,8 @@ import { useStartedSprints } from "./useStartedSprints";
 // (BurndownSummary) over the chart.
 const BurndownView = ({ workspace, project, projectId }) => {
   const [searchParams, setSearchParams] = useSearchParams();
-  const [options, setOptions] = useState(loadOptions);
+  const [saved, setSaved] = useState(loadOptions);
+  const options = linkedOptions(searchParams, saved);
 
   const sprints = useStartedSprints(projectId);
 
@@ -60,9 +69,18 @@ const BurndownView = ({ workspace, project, projectId }) => {
   }, [linkedMissing, setSearchParams]);
 
   const changeOption = (name, value) => {
+    // what's on screen becomes the saved choice, and the link's values give way to it
     const next = { ...options, [name]: value };
-    setOptions(next);
+    setSaved(next);
     saveOptions(next);
+    setSearchParams(
+      (params) => {
+        params.delete("unit");
+        params.delete("days");
+        return params;
+      },
+      { replace: true },
+    );
   };
 
   const changeSprint = (id) =>

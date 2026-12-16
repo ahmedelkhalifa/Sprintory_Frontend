@@ -33,7 +33,7 @@ export const getTask = (projectId, taskId, signal) =>
 // (backend schedule-docs §1). Not for subtasks (updateSubtask): `estimate` is story points.
 // Moving a parent into a Done column while it has open subtasks answers 409 OPEN_SUBTASKS_CONFIRMATION_REQUIRED,
 // moving a blocked task forward 409 BLOCKED_TASK_CONFIRMATION_REQUIRED; the same changes plus
-// `confirmOpenSubtasks` / `confirmBlocked: true` go through (moveConfirmation in utils/dependency.js)
+// `confirmOpenSubtasks` / `confirmBlocked: true` go through (saveConfirmation in utils/dependency.js)
 export const updateTask = (projectId, taskId, changes) =>
   api.patch(`${tasksPath(projectId)}/${taskId}`, changes).then((res) => res.data);
 

@@ -3,7 +3,9 @@ import { Box, List, Paper, Table, TableBody, TableCell, TableHead, TableRow, Typ
 import BlockIcon from "@mui/icons-material/Block";
 import EventBusyOutlinedIcon from "@mui/icons-material/EventBusyOutlined";
 import ScheduleOutlinedIcon from "@mui/icons-material/ScheduleOutlined";
-import DonutChart, { Swatch } from "./DonutChart";
+import DonutChart, { OPEN_OPACITY, Swatch } from "./DonutChart";
+import { hoverTransition } from "../../theme/motion";
+import { PILL_RADIUS } from "../../theme/layout";
 import SignalRow from "../health/SignalRow";
 import { CARD_PX } from "../projects/overview/cardLayout";
 import { completionBasisText, completionText, donePercent, progressStatusRows, unestimatedTasksText } from "../../utils/progressReport";
@@ -25,9 +27,47 @@ const TABLE_SX = {
   "& .MuiTableBody-root .MuiTableRow-root:last-of-type .MuiTableCell-root": { borderBottom: 0 },
 };
 
-// how much of the project is done: the ring in the report's own unit (points, or tasks while nothing is estimated) with
-// the backend's percent in the middle, beside the same numbers as a table
-const Completion = ({ summary }) => {
+const BAR_HEIGHT = 16;
+const BAR_GAP = "2px"; // the surface gap between two parts, as in the ring
+
+// the "Bars" view of the completion: one thick bar split into the stages, each as long as its share of the unit, with
+// a 2px gap between them; pointing at a part fades the others, like the ring's
+const CompletionBar = ({ label, parts, activeKey, onActive }) => {
+  const shown = parts.filter((part) => part.value > 0);
+  return (
+    <Box
+      role="img"
+      aria-label={label}
+      onMouseLeave={() => onActive(null)}
+      sx={{ display: "flex", gap: BAR_GAP, height: BAR_HEIGHT, width: "100%" }}
+    >
+      {shown.length === 0 && <Box sx={{ flex: 1, borderRadius: PILL_RADIUS, bgcolor: "action.selected" }} />}
+      {shown.map((part, index) => (
+        <Box
+          key={part.key}
+          onMouseEnter={() => onActive(part.key)}
+          sx={{
+            flex: `${part.value} 1 0`,
+            minWidth: 4,
+            bgcolor: part.tone,
+            opacity: (part.open ? OPEN_OPACITY : 1) * (activeKey === null || activeKey === part.key ? 1 : 0.35),
+            transition: hoverTransition("opacity"),
+            // only the bar's two ends are round
+            borderTopLeftRadius: index === 0 ? PILL_RADIUS : 0,
+            borderBottomLeftRadius: index === 0 ? PILL_RADIUS : 0,
+            borderTopRightRadius: index === shown.length - 1 ? PILL_RADIUS : 0,
+            borderBottomRightRadius: index === shown.length - 1 ? PILL_RADIUS : 0,
+          }}
+        />
+      ))}
+    </Box>
+  );
+};
+
+// how much of the project is done, in the report's own unit (points, or tasks while nothing is estimated): the ring with
+// the backend's percent in the middle beside the same numbers as a table, or with `chart` "bars" the percent over one
+// bar of the stages and the table under it
+const Completion = ({ summary, chart }) => {
   const [active, setActive] = useState(null);
   const rows = progressStatusRows(summary);
   const unit = summary.percentBasis === "TASKS" ? "tasks" : "points";
@@ -35,6 +75,83 @@ const Completion = ({ summary }) => {
   const picked = rows.find((row) => row.key === active);
   const percent = completionText(summary);
   const basis = completionBasisText(summary);
+
+  const parts = rows.map((row) => ({
+    key: row.key,
+    label: row.label,
+    value: row[unit],
+    tone: STAGES[row.key].tone,
+    open: STAGES[row.key].open,
+    // nothing of it is done, so the whole part is light
+    ...(STAGES[row.key].open && { done: 0 }),
+  }));
+  const middle = (
+    <>
+      <Typography component="p" sx={{ ...NUMBER_SX, fontSize: 36, fontWeight: 600, lineHeight: 1.1, letterSpacing: "-0.02em" }}>
+        {picked ? `${donePercent(picked[unit], total)}%` : percent}
+      </Typography>
+      <Typography variant="body2" sx={{ color: "text.secondary" }}>
+        {picked ? picked.label.toLowerCase() : "complete"}
+      </Typography>
+      <Typography variant="caption" sx={{ color: "text.secondary" }}>
+        {basis.toLowerCase()}
+      </Typography>
+    </>
+  );
+  const table = (
+    <Box sx={{ flex: 1, minWidth: 0, width: "100%" }}>
+      <Table size="small" aria-label="Tasks and points by status" sx={TABLE_SX} onMouseLeave={() => setActive(null)}>
+        <TableHead>
+          <TableRow>
+            <TableCell>Status</TableCell>
+            <TableCell align="right">Tasks</TableCell>
+            <TableCell align="right">Points</TableCell>
+          </TableRow>
+        </TableHead>
+        <TableBody>
+          {rows.map((row) => (
+            <TableRow key={row.key} onMouseEnter={() => setActive(row.key)}>
+              <TableCell>
+                <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+                  <Swatch {...STAGES[row.key]} />
+                  {row.label}
+                </Box>
+              </TableCell>
+              <TableCell align="right" sx={NUMBER_SX}>{row.tasks}</TableCell>
+              <TableCell align="right" sx={NUMBER_SX}>{row.points}</TableCell>
+            </TableRow>
+          ))}
+          <TableRow sx={{ "& .MuiTableCell-root": { fontWeight: 600 } }}>
+            <TableCell>Total</TableCell>
+            <TableCell align="right" sx={NUMBER_SX}>{summary.totalTasks ?? 0}</TableCell>
+            <TableCell align="right" sx={NUMBER_SX}>{summary.totalPoints ?? 0}</TableCell>
+          </TableRow>
+        </TableBody>
+      </Table>
+      {summary.unestimatedTasks > 0 && (
+        <Typography variant="caption" component="p" sx={{ mt: 1, color: "text.secondary" }}>
+          {unestimatedTasksText(summary.unestimatedTasks)}
+        </Typography>
+      )}
+    </Box>
+  );
+
+  if (chart === "bars") {
+    return (
+      <Box sx={{ containerType: "inline-size", px: CARD_PX, py: 3, minWidth: 0 }}>
+        <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", columnGap: 1, mb: 1.5 }}>
+          <Typography component="p" sx={{ ...NUMBER_SX, fontSize: 36, fontWeight: 600, lineHeight: 1.1, letterSpacing: "-0.02em" }}>
+            {picked ? `${donePercent(picked[unit], total)}%` : percent}
+          </Typography>
+          <Typography variant="body2" sx={{ color: "text.secondary" }}>
+            {picked ? picked.label.toLowerCase() : "complete"} · {basis.toLowerCase()}
+          </Typography>
+        </Box>
+        <CompletionBar label={`${percent} complete, ${basis.toLowerCase()}`} parts={parts} activeKey={active} onActive={setActive} />
+        <Box sx={{ mt: 2.5 }}>{table}</Box>
+      </Box>
+    );
+  }
 
   return (
     <Box sx={{ containerType: "inline-size", px: CARD_PX, py: 3, minWidth: 0 }}>
@@ -53,61 +170,11 @@ const Completion = ({ summary }) => {
           thickness={26}
           activeKey={active}
           onActive={setActive}
-          segments={rows.map((row) => ({
-            key: row.key,
-            label: row.label,
-            value: row[unit],
-            tone: STAGES[row.key].tone,
-            // nothing of it is done, so the whole part is light
-            ...(STAGES[row.key].open && { done: 0 }),
-          }))}
+          segments={parts}
         >
-          <Typography component="p" sx={{ ...NUMBER_SX, fontSize: 36, fontWeight: 600, lineHeight: 1.1, letterSpacing: "-0.02em" }}>
-            {picked ? `${donePercent(picked[unit], total)}%` : percent}
-          </Typography>
-          <Typography variant="body2" sx={{ color: "text.secondary" }}>
-            {picked ? picked.label.toLowerCase() : "complete"}
-          </Typography>
-          <Typography variant="caption" sx={{ color: "text.secondary" }}>
-            {basis.toLowerCase()}
-          </Typography>
+          <Box sx={{ display: "flex", flexDirection: "column", alignItems: "center" }}>{middle}</Box>
         </DonutChart>
-
-        <Box sx={{ flex: 1, minWidth: 0, width: "100%" }}>
-          <Table size="small" aria-label="Tasks and points by status" sx={TABLE_SX} onMouseLeave={() => setActive(null)}>
-            <TableHead>
-              <TableRow>
-                <TableCell>Status</TableCell>
-                <TableCell align="right">Tasks</TableCell>
-                <TableCell align="right">Points</TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {rows.map((row) => (
-                <TableRow key={row.key} onMouseEnter={() => setActive(row.key)}>
-                  <TableCell>
-                    <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-                      <Swatch {...STAGES[row.key]} />
-                      {row.label}
-                    </Box>
-                  </TableCell>
-                  <TableCell align="right" sx={NUMBER_SX}>{row.tasks}</TableCell>
-                  <TableCell align="right" sx={NUMBER_SX}>{row.points}</TableCell>
-                </TableRow>
-              ))}
-              <TableRow sx={{ "& .MuiTableCell-root": { fontWeight: 600 } }}>
-                <TableCell>Total</TableCell>
-                <TableCell align="right" sx={NUMBER_SX}>{summary.totalTasks ?? 0}</TableCell>
-                <TableCell align="right" sx={NUMBER_SX}>{summary.totalPoints ?? 0}</TableCell>
-              </TableRow>
-            </TableBody>
-          </Table>
-          {summary.unestimatedTasks > 0 && (
-            <Typography variant="caption" component="p" sx={{ mt: 1, color: "text.secondary" }}>
-              {unestimatedTasksText(summary.unestimatedTasks)}
-            </Typography>
-          )}
-        </Box>
+        {table}
       </Box>
     </Box>
   );
@@ -115,12 +182,12 @@ const Completion = ({ summary }) => {
 
 // The Progress report's first panel: the completion, and the risks beside it behind a hairline (under it when the
 // page is narrow), as the Overview's Status section shows them. `risks` come from progressRiskRows.
-const ProgressSummary = ({ summary, risks, sx }) => (
+const ProgressSummary = ({ summary, risks, chart = "donut", sx }) => (
   <Paper
     variant="outlined"
     sx={{ display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", lg: "minmax(0, 7fr) minmax(0, 5fr)" }, overflow: "hidden", ...sx }}
   >
-    <Completion summary={summary} />
+    <Completion summary={summary} chart={chart} />
     {/* the color is set at lg too: a border set in a media query starts over in the text's color */}
     <Box
       component="section"

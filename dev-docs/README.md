@@ -1,7 +1,7 @@
 # Backend contract summaries (frontend view)
 
 Short summaries of the backend API contracts, for whoever works on the frontend (people and Claude).
-**Source of truth:** `sprintory_backend/docs/*.md`. Each summary matches its backend doc as of its own date (workspaces, teams and roles as of 24 Oct; tasks, comments, mentions, history, board, chat and notifications as of 6 Nov; attachments as of 7 Nov; sprints and the project charter as of 9 Nov; retrospectives and their notifications as of 25 Nov; task dependencies as of 24 Nov; the timeline, task dates and milestones in the schedule as of 27 Nov; milestones, time logging and velocity as of 28 Nov; burndown as of 1 Dec; time reporting as of 2 Dec; allocations as of 4 Dec (contract before the code); workload as of 5 Dec; project health as of 9 Dec (contract before the code); report exports as of 10 Dec; integrations as of 11 Dec (contract before the code)). When a backend doc changes, update the matching file here in the same PR.
+**Source of truth:** `sprintory_backend/docs/*.md`. Each summary matches its backend doc as of its own date (workspaces, teams and roles as of 24 Oct; tasks, comments, mentions, history, board, chat and notifications as of 6 Nov; attachments as of 7 Nov; sprints and the project charter as of 9 Nov; retrospectives and their notifications as of 25 Nov; task dependencies as of 24 Nov; the timeline, task dates and milestones in the schedule as of 27 Nov; milestones, time logging and velocity as of 28 Nov; burndown as of 1 Dec; time reporting as of 2 Dec; allocations as of 4 Dec (contract before the code); workload as of 5 Dec; project health as of 9 Dec (contract before the code); report exports as of 10 Dec; integrations as of 11 Dec (contract before the code); avatars, logos and project files as of 15 Dec). When a backend doc changes, update the matching file here in the same PR.
 
 | File | Covers | Backend doc |
 | --- | --- | --- |
@@ -26,6 +26,8 @@ Short summaries of the backend API contracts, for whoever works on the frontend 
 | [integrations.md](integrations.md) | GitHub (connect repositories, auto-move, links on tasks, the board's PR badge) and iCal calendar feeds (personal and per project) | `integrations-docs.md` |
 | [project-lifecycle.md](project-lifecycle.md) | completing, archiving, restoring and reopening a project, read-only states, Won't do, the frozen closure summary, the handover export | `PMP186_Project_Lifecycle_Docs.md` (PMP-63 / PMP-186) |
 | [jira-import.md](jira-import.md) | one-time Jira CSV migration, preview, mapping, permissions and rollout | `jira-import-docs.md` |
+| [project-files.md](project-files.md) | the project's Files tab: upload, search, rename, delete, attach a file to tasks or a sprint without uploading it again | `project-files-docs.md` |
+| [images.md](images.md) | user avatars, project and workspace logos: fixed addresses per id, upload with a square crop, remove | `images-docs.md` |
 | [attachments.md](attachments.md) | files on tasks and subtasks: upload, preview, download, delete (**backend not built yet**) | `attachments-docs.md` |
 | [charter.md](charter.md) | the project charter: goals, scope, stakeholders, history (Charter tab) | `project-charter-docs.md` |
 | [chat.md](chat.md) | the project chat (WebSocket / STOMP) and the workspace Chats page | `project-chat-docs.md` |

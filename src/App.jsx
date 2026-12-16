@@ -20,7 +20,7 @@ import ChatsPage from "./pages/chats/ChatsPage";
 import {
   ProjectBacklogPage,
   ProjectBoardPage,
-  ProjectComingSoonPage,
+  ProjectFilesPage,
   ProjectMilestonePage,
   ProjectAllocationsPage,
   ProjectOverviewPage,
@@ -96,7 +96,7 @@ const App = () => {
                     <Route path="sprints/:sprintId" element={<ProjectSprintSummaryPage />} />
                     <Route path="sprints/retros/:retroId" element={<ProjectRetroPage />} />
                     <Route path="reports/:view?" element={<ProjectReportsPage />} />
-                    <Route path="files" element={<ProjectComingSoonPage tab="files" />} />
+                    <Route path="files" element={<ProjectFilesPage />} />
                     <Route path="settings/:section?" element={<ProjectSettingsPage />} />
                     <Route path="milestones/:milestoneId" element={<ProjectMilestonePage />} />
                     <Route path="allocations" element={<ProjectAllocationsPage />} />

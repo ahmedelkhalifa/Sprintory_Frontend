@@ -225,7 +225,7 @@ test("healthSignalRows: a sprint that is behind gets its own row after the miles
     pill: "Behind",
     tone: "error.main",
     label: "Sprint 3 is behind schedule",
-    to: `${base}/reports/burndown?sprint=42`,
+    to: `${base}/reports/burndown?sprint=42&unit=points&days=working`,
     scrollTo: null,
   });
   // on track, ahead, no status or no sprint: no row (the sprint card isn't repeated)

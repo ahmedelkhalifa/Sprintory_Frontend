@@ -121,7 +121,7 @@ const AppShell = () => {
   const { current } = useWorkspaces();
   const name = displayName(user);
   // UserAvatar takes a member response; the same id gives the same color as in the project's member lists
-  const avatarUser = { userId: user?.id ?? user?.userId, firstName: name, email: user?.email, avatarUrl: user?.avatarUrl };
+  const avatarUser = { userId: user?.id ?? user?.userId, firstName: name, email: user?.email };
   const sidebarWidth = collapsed ? SIDEBAR_RAIL_WIDTH : SIDEBAR_WIDTH;
 
   const toggleSidebar = () => {

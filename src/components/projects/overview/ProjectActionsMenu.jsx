@@ -11,8 +11,8 @@ import TuneOutlinedIcon from "@mui/icons-material/TuneOutlined";
 import { hoverTransition, pressable } from "../../../theme/motion";
 
 // The project header's "⋯" menu: everything that isn't Create task, in three groups. Invite (greyed out without the
-// permission), Plan sprint (Scrum: a link to the Backlog, where sprints are planned) and Upload file (waits for file
-// storage); then the caller's project actions (projectActionsFor, the same rules as the projects list's ⋮ menu);
+// permission), Plan sprint (Scrum: a link to the Backlog, where sprints are planned) and Upload file (`uploadPath`:
+// the Files tab, which opens its file picker; only for members who may upload, else not there); then the caller's project actions (projectActionsFor, the same rules as the projects list's ⋮ menu);
 // then the Closure summary (a project that was completed, `closurePath`) and links to Settings → People and access and
 // all of Settings, which everyone who can open the project may read.
 // A window opened from here goes back into the ⋯ button when it closes (ZoomFromTrigger).
@@ -20,6 +20,7 @@ const ProjectActionsMenu = ({
   canInvite,
   onInvite,
   backlogPath,
+  uploadPath,
   actions,
   onAction,
   peoplePath,
@@ -78,12 +79,14 @@ const ProjectActionsMenu = ({
             <ListItemText>Plan sprint</ListItemText>
           </MenuItem>
         )}
-        <MenuItem disabled>
-          <ListItemIcon>
-            <UploadFileOutlinedIcon fontSize="small" />
-          </ListItemIcon>
-          <ListItemText primary="Upload file" secondary="Coming soon" />
-        </MenuItem>
+        {uploadPath && (
+          <MenuItem component={RouterLink} to={uploadPath} state={{ upload: true }} onClick={close}>
+            <ListItemIcon>
+              <UploadFileOutlinedIcon fontSize="small" />
+            </ListItemIcon>
+            <ListItemText>Upload file</ListItemText>
+          </MenuItem>
+        )}
 
         {actions.length > 0 && <Divider />}
         {actions.map(({ action, label, Icon, danger }) => (

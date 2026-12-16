@@ -6,6 +6,7 @@ Source: `sprintory_backend/docs/audit-log-docs.md` (contract agreed 2 Nov 2026; 
 
 - One log per workspace, **read-only and for workspace admins only**. There is no endpoint to create, edit or delete an entry, so the frontend has none and no edit / delete control exists on the page.
 - Only successful actions are logged; names (actor, target, project) are **snapshots**: show the stored names, never look them up again (a person who left, or a renamed project, keeps the old name). Never hide an entry because its actor or target is gone, and don't link to a target.
+- `PROJECT_FILE_DELETED` (15 Dec 2026, R25, target type `PROJECT_FILE` by the file's name, in Projects): "Ada deleted the project file "Brand guidelines.pdf" in "Mobile App"". Uploading, renaming, attaching and detaching project files aren't logged; attach and detach are in the task history.
 - Times are UTC instants (`...Z`): the table shows local time, the tooltip the UTC time.
 - Passwords, tokens and links are never stored. The frontend drops any change whose field looks like one anyway (`SENSITIVE_FIELD`).
 - Admin or not is `WorkspaceResponse.role`. Members get `403 ACCESS_DENIED`, people outside the workspace `404`. Archived workspaces stay readable.

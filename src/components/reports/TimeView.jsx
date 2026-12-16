@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { Link as RouterLink } from "react-router-dom";
 import {
   Alert,
-  Avatar,
   Box,
   Button,
   ButtonBase,
@@ -17,6 +16,7 @@ import {
 } from "@mui/material";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import LoadState from "../general/LoadState";
+import UserAvatar from "../general/UserAvatar";
 import Pager from "../general/Pager";
 import SearchField from "../general/SearchField";
 import TimeReportEntry from "../timelog/TimeReportEntry";
@@ -34,7 +34,6 @@ import { useKeptData } from "../../hooks/useKeptData";
 import { PERMISSIONS } from "../../constants/projects";
 import { TIME_ERROR_MESSAGES } from "../../constants/timeLog";
 import { formatDate, formatMinutes } from "../../utils/format";
-import { initials } from "../../utils/people";
 import { can, isProjectReadOnly } from "../../utils/project";
 import { sprintFilterSprints } from "../../utils/schedule";
 import { taskPath } from "../../utils/task";
@@ -107,9 +106,7 @@ const PersonRow = ({ user, totalMinutes, onPick }) => (
           borderColor: "divider",
         }}
     >
-      <Avatar sx={{ width: 30, height: 30, fontSize: 12, bgcolor: "avatar.slate", color: "common.white" }}>
-        {initials(user.name)}
-      </Avatar>
+      <UserAvatar user={{ userId: user.id, firstName: user.name }} size={30} />
       <Typography sx={{ flexGrow: 1, minWidth: 0, overflowWrap: "anywhere" }}>{user.name}</Typography>
       <Typography>{formatMinutes(totalMinutes)}</Typography>
       <ChevronRightIcon fontSize="small" sx={{ color: "text.secondary" }} />

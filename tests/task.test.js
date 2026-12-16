@@ -400,6 +400,16 @@ test("historyLine: attachments name the file, in whichever value it comes", () =
   assert.deepEqual(historyLine(entry("ATTACHMENT_ADDED")), { text: "attached a file" });
 });
 
+test("historyLine: project files name the file they were attached or removed as", () => {
+  assert.deepEqual(historyLine(entry("PROJECT_FILE_ATTACHED", null, null, "Brand guidelines.pdf")), {
+    text: "attached project file Brand guidelines.pdf",
+  });
+  assert.deepEqual(historyLine(entry("PROJECT_FILE_DETACHED", null, "Brand guidelines.pdf", null)), {
+    text: "removed project file Brand guidelines.pdf",
+  });
+  assert.deepEqual(historyLine(entry("PROJECT_FILE_DETACHED")), { text: "removed project file" });
+});
+
 test("historyLine: logged time is words with the app's dates, never the private note", () => {
   assert.deepEqual(historyLine(entry("TIME_ENTRY_ADDED", null, null, "1h 30m on 2026-11-28")), {
     text: "logged 1h 30m on Nov 28, 2026",

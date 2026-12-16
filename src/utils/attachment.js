@@ -60,6 +60,15 @@ export const sortAttachments = (attachments, { by = "date", direction = "desc" }
   return [...attachments].sort((a, b) => sign * COMPARE[by](a, b));
 };
 
+// a task's list also holds the project files attached to it (backend project-files-docs §3.9): `source` "PROJECT",
+// whose `id` is the project file's. Ids of the two kinds can repeat, so a row is told apart by both
+export const isProjectFile = (attachment) => attachment.source === "PROJECT";
+export const attachmentKey = (attachment) => `${isProjectFile(attachment) ? "PROJECT" : "TASK"}-${attachment.id}`;
+
+// the ids of the project files already on a task, so the picker can grey them out
+export const attachedProjectFileIds = (attachments) =>
+  new Set(attachments.filter(isProjectFile).map((attachment) => attachment.id));
+
 // 512 -> "512 B", 395264 -> "386 KB", 3250586 -> "3.1 MB"
 export const formatFileSize = (bytes) => {
   if (bytes < 1024) return `${bytes} B`;

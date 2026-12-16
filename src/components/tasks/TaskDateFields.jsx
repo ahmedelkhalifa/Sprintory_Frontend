@@ -87,9 +87,11 @@ const DateBox = ({ id, label, value, editable, disabled, error, onChange }) => {
 // date picked waits (with a hint) for the other, and the pair is saved once both are set or both cleared; an invalid
 // pair stays, with validateTask's error under the date to fix. Clear dates removes both. `onSave({ startDate,
 // dueDate })` is the view's saveFields; without `canEdit` (a Viewer, a read-only project) the boxes don't open.
-const TaskDateFields = ({ task, canEdit, disabled, errors, onEdit, onSave, readOnlyNote }) => {
+// `pending` is a pair the backend wants confirmed (a schedule conflict): shown until it's saved or cancelled.
+const TaskDateFields = ({ task, canEdit, disabled, errors, onEdit, onSave, pending, readOnlyNote }) => {
   const [draft, setDraft] = useState(null); // { startDate, dueDate } while one date waits for the other
-  const values = draft ?? { startDate: task.startDate ?? "", dueDate: task.dueDate ?? "" };
+  const shown = pending?.startDate && pending?.dueDate ? pending : task;
+  const values = draft ?? { startDate: shown.startDate ?? "", dueDate: shown.dueDate ?? "" };
   const hasDates = Boolean(task.startDate || task.dueDate);
   const waiting = Boolean(values.startDate) !== Boolean(values.dueDate);
 
