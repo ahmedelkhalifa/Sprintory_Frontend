@@ -32,6 +32,7 @@ import {
   ProjectTimelinePage,
   ProjectWorkloadPage,
   ProjectClosurePage,
+  ProjectAssistantPage,
 } from "./pages/projects/ProjectTabPages";
 import ProjectsRedirect from "./pages/projects/ProjectsRedirect";
 import HomeRedirect from "./pages/home/HomeRedirect";
@@ -102,6 +103,7 @@ const App = () => {
                     <Route path="allocations" element={<ProjectAllocationsPage />} />
                     <Route path="workload" element={<ProjectWorkloadPage />} />
                     <Route path="closure" element={<ProjectClosurePage />} />
+                    <Route path="assistant" element={<ProjectAssistantPage />} />
                     {/* anything else: ProjectPage redirects to Overview */}
                     <Route path="*" element={null} />
                   </Route>
