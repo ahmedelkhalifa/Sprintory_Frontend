@@ -1,7 +1,7 @@
 # Slack integration (R28)
 
-Summary of the backend's `docs/slack-docs.md` (16 Dec 2026, file synchronization is its §12; the backend is on its branch
-`features/slack-integration`, migrations V35 to V37, **not in its main yet**), for the frontend. API in [slackApi.js](../src/api/slackApi.js), pure helpers in
+Summary of the backend's `docs/slack-docs.md` (16 Dec 2026, file synchronization is its §12; the backend is in its main
+since PR #48, migrations V35 to V37), for the frontend. API in [slackApi.js](../src/api/slackApi.js), pure helpers in
 [utils/slack.js](../src/utils/slack.js), tests in [tests/slack.test.js](../tests/slack.test.js).
 
 ## What it is
@@ -83,7 +83,8 @@ of the app reads as "name already in use"; `SLACK_MESSAGES` keeps the backend's 
 - **Notice for people who upload** ([SlackFilesNotice](../src/components/integrations/SlackFilesNotice.jsx)): names the
   channels that get a copy of every new file (`fileSharingText`; only channels that really get files, with the Slack
   workspace's name when there are several). It never blocks an upload: while it loads, or when the settings can't be
-  loaded, nothing shows. It loads again when the window regains focus.
+  loaded, nothing shows. It loads again when the window regains focus. It is on the Files tab
+  ([ProjectFilesTab](../src/components/files/ProjectFilesTab.jsx)) under the Upload row, only for people who can upload.
 - **Test message**: success only after the `204`, never repeated by itself. Any failure loads the settings again, since a
   test can be how the backend finds out that the connection is broken.
 - **Connecting**: Add to Slack (or Reconnect, which also says to choose the same channel to keep its switches) warns who
@@ -105,15 +106,7 @@ of the app reads as "name already in use"; `SLACK_MESSAGES` keeps the backend's 
 
 ## Gaps
 
-- **The upload notice isn't on a page yet.** The Files tab came to `main` after this branch started. After merging
-  `main`, add to [ProjectFilesTab](../src/components/files/ProjectFilesTab.jsx), right above
-  `{(upload.submitting || error) && (`:
-
-  ```jsx
-  {canUpload && <SlackFilesNotice projectId={project.id} sx={{ mx: { xs: 2, sm: 3 }, mb: 2 }} />}
-  ```
-
-- Nothing is checked against the real backend or the real Slack yet: the pages were checked in a browser against a
-  stand-in of this contract, and the field names, codes and audit text against the backend branch's code (`cd47882`). Until the backend is in, the Slack card shows its load error.
+- Nothing is checked in a browser against the real backend or the real Slack yet: the pages were checked against a
+  stand-in of this contract, and the field names, codes and audit text against the backend's code (`cd47882`).
 - Real Slack sign-in needs an **https** `FRONTEND_URL` (the deployed app or an https tunnel), not `http://localhost`.
 - The audit log names a channel by Slack's ids, not by its name. Backend: please send the channel's name.
