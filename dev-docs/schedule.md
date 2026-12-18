@@ -41,7 +41,19 @@ Optional filters (AND): `assigneeId`, `statusId`, `statusCategory`, `milestoneId
   bar to the start of the blocked one's.
 - Conflicts are computed by the backend: a blocked task starting on or before its open blocker's due day
   (`DEPENDENCY`, ids `[blocker, blocked]`), an open task ending after its milestone's target day (`MILESTONE`). A DONE
-  blocker never conflicts. They are only shown; saving is never blocked.
+  blocker never conflicts. Saving is never refused, but it asks first (§5, below).
+- **Confirmation (schedule-docs §5).** A task `PATCH` whose new `startDate` / `dueDate` make a conflict the task
+  didn't have answers `409 SCHEDULE_CONFLICT_CONFIRMATION_REQUIRED` and saves nothing. Its `conflicts` are the
+  Timeline's fields (`type`, `taskIds`, `dependencyId`, `milestoneId`, `message`) plus `blocker { id, key, title,
+  dueDate }` / `blocked { id, key, title, startDate }` (DEPENDENCY) or `milestone { id, name, targetDate }`
+  (MILESTONE). The same body again with `confirmScheduleConflict: true` saves; a column change in it can then ask for
+  `confirmBlocked` / `confirmOpenSubtasks` too, keeping the flags already confirmed. It never asks when clearing
+  dates, resending the same dates, creating a task, editing a subtask, or for a conflict the task already had.
+  Frontend: [TaskView](../src/components/tasks/TaskView.jsx) (task page and both task windows; the only place dates
+  are saved) asks with [ScheduleConflictDialog](../src/components/tasks/ScheduleConflictDialog.jsx) through
+  `MoveConfirmDialog` ("Save dates with a conflict?", one sentence per conflict from `conflictLines`, Cancel / Save
+  anyway), and the picked dates stay in the boxes until then (`pending` on TaskDateFields); `saveConfirmation` /
+  `confirmedSave` in [utils/dependency.js](../src/utils/dependency.js).
 - `canEditDates` is false for Viewers and read-only states. The chart is view-only for everyone.
 
 ## How the frontend does it

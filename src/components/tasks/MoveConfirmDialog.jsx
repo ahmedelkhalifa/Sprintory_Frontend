@@ -2,6 +2,7 @@ import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogContent
 import BlockIcon from "@mui/icons-material/Block";
 import ToneDialogTitle from "../general/ToneDialogTitle";
 import OpenSubtasksDialog from "./OpenSubtasksDialog";
+import ScheduleConflictDialog from "./ScheduleConflictDialog";
 
 // "This task is blocked. Move it anyway?" with the open blockers (PMP-45, soft blocking): the move is allowed, the
 // team decides. The list comes from the backend's 409 BLOCKED_TASK_CONFIRMATION_REQUIRED (`openBlockers`)
@@ -50,12 +51,25 @@ const BlockedMoveDialog = ({ open, task, openBlockers, columnName, loading, erro
   </Dialog>
 );
 
-// A move the backend wants confirmed (`confirmation` from moveConfirmation in utils/dependency.js): a blocked task
-// going forward, or a parent with open subtasks going into Done. Both are warnings, never refusals; after "Move
-// anyway" the caller sends the same request with the confirmation's flag. Used by the board, the task page and the
-// drawer. `columnName` is where the task is going.
-const MoveConfirmDialog = ({ open = true, task, confirmation, columnName, loading, error, onConfirm, onClose }) =>
-  confirmation.kind === "blocked" ? (
+// A save the backend wants confirmed (`confirmation` from saveConfirmation in utils/dependency.js): a blocked task
+// going forward, a parent with open subtasks going into Done, or dates that make a schedule conflict. All are
+// warnings, never refusals; after "Move anyway" / "Save anyway" the caller sends the same request with the
+// confirmation's flag. Used by the board, the task page and the task windows. `columnName` is where the task is going.
+const MoveConfirmDialog = ({ open = true, task, confirmation, columnName, loading, error, onConfirm, onClose }) => {
+  if (confirmation.kind === "schedule") {
+    return (
+      <ScheduleConflictDialog
+        open={open}
+        task={task}
+        conflicts={confirmation.conflicts}
+        loading={loading}
+        error={error}
+        onConfirm={onConfirm}
+        onClose={onClose}
+      />
+    );
+  }
+  return confirmation.kind === "blocked" ? (
     <BlockedMoveDialog
       open={open}
       task={task}
@@ -69,5 +83,6 @@ const MoveConfirmDialog = ({ open = true, task, confirmation, columnName, loadin
   ) : (
     <OpenSubtasksDialog open={open} task={task} columnName={columnName} loading={loading} onConfirm={onConfirm} onClose={onClose} />
   );
+};
 
 export default MoveConfirmDialog;

@@ -5,6 +5,7 @@ import ViewColumnOutlinedIcon from "@mui/icons-material/ViewColumnOutlined";
 import ViewListOutlinedIcon from "@mui/icons-material/ViewListOutlined";
 import HomeSection from "./HomeSection";
 import HealthLabel from "../health/HealthLabel";
+import ProjectAvatar from "../projects/ProjectAvatar";
 import StageBar from "../tasks/StageBar";
 import { Meter } from "../tasks/SprintProgress";
 import { projectPath, projectTabPath, projectsPath } from "../../utils/project";
@@ -70,6 +71,7 @@ const ProjectRow = ({ summary, workspace, health }) => {
     <Box component="li" sx={rowSx}>
       <Box sx={{ gridArea: "about", minWidth: 0 }}>
         <Box sx={{ display: "flex", alignItems: "center", gap: 1, minWidth: 0 }}>
+          <ProjectAvatar project={project} size={22} />
           <Link
             component={RouterLink}
             to={projectPath(workspace, project)}

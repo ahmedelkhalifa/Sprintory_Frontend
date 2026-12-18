@@ -75,7 +75,7 @@ count, red for what makes a project "At risk" and amber for the rest; with a cou
 | Row | Same rule as | Pill | Link |
 | --- | --- | --- | --- |
 | Overdue milestones | the Milestones page's `OVERDUE` | "1 late" (red) | one: its page; several: scrolls to the Overview's Milestones section |
-| Sprint (only when `BEHIND`) | the Burndown page's status | "Behind" (red), the sprint's name as the row's name | its burndown (`…/reports/burndown?sprint=`) |
+| Sprint (only when `BEHIND`) | the Burndown page's status | "Behind" (red), the sprint's name as the row's name | its burndown (`…/reports/burndown?sprint=&unit=points&days=working`: the status is always counted that way, so the page opens on the same verdict whatever it last showed) |
 | Overdue tasks | the task list's `overdueOnly` (top-level, due before today, not in a DONE column) | "3 tasks" (amber) | the Backlog (Scrum) / Board (Kanban) with `?overdueOnly=true`, as the Progress report links it |
 | Schedule conflicts | the Timeline's `conflicts` | "2 conflicts" (amber) | the Timeline |
 | Overallocated people | the Team capacity card's `overallocatedCount` (next 8 weeks) | "2 people" (amber) | the Workload page |

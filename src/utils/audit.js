@@ -202,6 +202,8 @@ const SENTENCES = {
   ALLOCATION_UPDATED: ({ actor, target, project }) => `${actor} changed ${target}'s allocation in "${project}"`,
   ALLOCATION_DELETED: ({ actor, target, project, c }) =>
     `${actor} removed ${target}'s allocation${c.percent?.oldText ? ` of ${c.percent.oldText}` : ""} in "${project}"`,
+  // the target is the file, by its name at the time (R25); it also left every task it was on
+  PROJECT_FILE_DELETED: ({ actor, target, project }) => `${actor} deleted the project file "${target}" in "${project}"`,
   PROJECT_SETTINGS_CHANGED: ({ actor, project }) => `${actor} changed the settings of "${project}"`,
   PROJECT_MEMBER_ADDED: ({ actor, target, project, c }) =>
     `${actor} added ${target} to "${project}"${c.viaTeam?.newText ? ` (via team "${c.viaTeam.newText}")` : ""}`,

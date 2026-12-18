@@ -18,10 +18,12 @@ import {
 } from "@mui/material";
 import DeleteOutlineRoundedIcon from "@mui/icons-material/DeleteOutlineRounded";
 import FileDownloadOutlinedIcon from "@mui/icons-material/FileDownloadOutlined";
+import LinkOffRoundedIcon from "@mui/icons-material/LinkOffRounded";
 import MoreHorizIcon from "@mui/icons-material/MoreHoriz";
 import AttachmentIcon from "./AttachmentIcon";
 import AttachmentImage from "./AttachmentImage";
-import { formatFileSize, sortAttachments } from "../../../utils/attachment";
+import ToneChip from "../../general/ToneChip";
+import { attachmentKey, formatFileSize, isProjectFile, sortAttachments } from "../../../utils/attachment";
 import { formatDate } from "../../../utils/format";
 import { pressable } from "../../../theme/motion";
 
@@ -41,8 +43,10 @@ const FIRST_DIRECTION = { name: "asc", date: "desc", size: "desc" };
 
 const uploaderName = (attachment) => attachment.uploader?.name ?? "Deleted user";
 
-// the "⋯" menu of one file
+// the "⋯" menu of one file. A project file isn't deleted from here, only taken off this task: it stays in the
+// project's files and on its other tasks
 const AttachmentMenu = ({ attachment, downloading, canDelete, onDownload, onDelete }) => {
+  const shared = isProjectFile(attachment);
   const [anchor, setAnchor] = useState(null);
   const close = () => setAnchor(null);
   const run = (action) => () => {
@@ -72,9 +76,9 @@ const AttachmentMenu = ({ attachment, downloading, canDelete, onDownload, onDele
         {canDelete && (
           <MenuItem onClick={run(onDelete)} sx={{ color: "error.main" }}>
             <ListItemIcon sx={{ color: "inherit" }}>
-              <DeleteOutlineRoundedIcon fontSize="small" />
+              {shared ? <LinkOffRoundedIcon fontSize="small" /> : <DeleteOutlineRoundedIcon fontSize="small" />}
             </ListItemIcon>
-            <ListItemText>Delete</ListItemText>
+            <ListItemText>{shared ? "Remove from task" : "Delete"}</ListItemText>
           </MenuItem>
         )}
       </Menu>
@@ -83,9 +87,11 @@ const AttachmentMenu = ({ attachment, downloading, canDelete, onDownload, onDele
 };
 
 // a task's files, like Jira's list view: a sortable table, newest first. An image's name opens it (`onView`), any
-// other file's downloads it. `fileName` is user input, so it only ever goes in as text. Delete needs `canEdit` and
-// the attachment's own `canDelete`.
-const AttachmentTable = ({ attachments, canEdit, downloadingId, onView, onDownload, onDelete }) => {
+// other file's downloads it. `fileName` and `description` are user input, so they only ever go in as text. Delete
+// (or, for a project file, Remove from task) needs `canEdit` and the attachment's own `canDelete`. A project file
+// gets a "Project file" tag and its description; its "Added by" / "Date added" are who put it on this task, and when.
+// `downloadingKey` is the `attachmentKey` of the file being downloaded.
+const AttachmentTable = ({ attachments, canEdit, downloadingKey, onView, onDownload, onDelete }) => {
   const [sort, setSort] = useState({ by: "date", direction: "desc" });
 
   const sortBy = (by) => {
@@ -116,7 +122,7 @@ const AttachmentTable = ({ attachments, canEdit, downloadingId, onView, onDownlo
         </TableHead>
         <TableBody>
           {sortAttachments(attachments, sort).map((attachment) => (
-            <TableRow key={attachment.id} hover sx={{ "& td": { borderColor: "divider" } }}>
+            <TableRow key={attachmentKey(attachment)} hover sx={{ "& td": { borderColor: "divider" } }}>
               <TableCell sx={{ ...cellSx, pl: 0 }}>
                 <ButtonBase
                   onClick={() => (attachment.image ? onView(attachment) : onDownload(attachment))}
@@ -147,9 +153,21 @@ const AttachmentTable = ({ attachments, canEdit, downloadingId, onView, onDownlo
                     )}
                   </Box>
                   <Box sx={{ minWidth: 0 }}>
-                    <Typography variant="body2" noWrap title={attachment.fileName}>
-                      {attachment.fileName}
-                    </Typography>
+                    <Box sx={{ display: "flex", alignItems: "center", gap: 1, minWidth: 0 }}>
+                      <Typography variant="body2" noWrap title={attachment.fileName}>
+                        {attachment.fileName}
+                      </Typography>
+                      {isProjectFile(attachment) && (
+                        <Box sx={{ flexShrink: 0, display: "inline-flex" }}>
+                          <ToneChip label="Project file" tag />
+                        </Box>
+                      )}
+                    </Box>
+                    {attachment.description && (
+                      <Typography variant="caption" noWrap title={attachment.description} sx={{ display: "block", color: "text.secondary" }}>
+                        {attachment.description}
+                      </Typography>
+                    )}
                     <Typography variant="caption" color="text.secondary" noWrap sx={{ display: "block", ...narrowOnlySx }}>
                       {uploaderName(attachment)} · {formatDate(attachment.uploadedAt)}
                     </Typography>
@@ -170,7 +188,7 @@ const AttachmentTable = ({ attachments, canEdit, downloadingId, onView, onDownlo
               <TableCell sx={{ ...cellSx, pr: 0, textAlign: "right" }}>
                 <AttachmentMenu
                   attachment={attachment}
-                  downloading={downloadingId === attachment.id}
+                  downloading={downloadingKey === attachmentKey(attachment)}
                   canDelete={canEdit && attachment.canDelete}
                   onDownload={() => onDownload(attachment)}
                   onDelete={() => onDelete(attachment)}

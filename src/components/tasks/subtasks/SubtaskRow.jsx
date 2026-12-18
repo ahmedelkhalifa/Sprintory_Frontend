@@ -1,10 +1,9 @@
 import { useState } from "react";
 import { Link as RouterLink } from "react-router-dom";
-import { Box, IconButton, Link, Popover, TextField, Tooltip, Typography } from "@mui/material";
+import { Box, Button, IconButton, Link, Popover, TextField, Tooltip, Typography } from "@mui/material";
 import AccountTreeOutlinedIcon from "@mui/icons-material/AccountTreeOutlined";
-import UserAvatar from "../../general/UserAvatar";
+import AssigneeFace from "../AssigneeFace";
 import AssigneePicker from "../AssigneePicker";
-import NoAssignee from "../NoAssignee";
 import TaskDeleteAction from "../TaskDeleteAction";
 import { columnOptions } from "../columnOptions";
 import { updateSubtask } from "../../../api/tasksApi";
@@ -13,7 +12,7 @@ import { TASK_ERROR_MESSAGES, TASK_STAGES } from "../../../constants/tasks";
 import { memberLabel } from "../../../utils/people";
 import StatusIcon from "../StatusIcon";
 import WontDoMark from "../WontDoMark";
-import { findAssignee, formatMinutes, statusFill, subtaskChanges, subtaskValues, taskPath, taskStage } from "../../../utils/task";
+import { findAssignees, formatMinutes, statusFill, subtaskChanges, subtaskValues, taskPath, taskStage } from "../../../utils/task";
 
 // One subtask in its parent's list, like a Jira child issue: key and title link to the subtask's own page; status and
 // assignee change right here; then its time and "⋯" → Delete. Read-only without `canEdit`.
@@ -22,10 +21,11 @@ import { findAssignee, formatMinutes, statusFill, subtaskChanges, subtaskValues,
 // `onOpen(id)` (the board's windows): key and title open the subtask inside the window instead of its page.
 const SubtaskRow = ({ workspace, project, parentId, subtask, columns, people, canEdit, onPersonPicked, onChanged, onOpen }) => {
   const [picker, setPicker] = useState(null);
+  const [draft, setDraft] = useState([]);
   const save = useSubmit(TASK_ERROR_MESSAGES);
   const locked = !canEdit || save.submitting;
   const path = taskPath(workspace, project, subtask.id);
-  const assignee = findAssignee(subtask.assigneeId, people);
+  const assignees = findAssignees(subtask, people);
   const stage = TASK_STAGES[taskStage(subtask.statusId, columns)];
   const column = columns.find((c) => c.id === subtask.statusId);
   const time = formatMinutes(subtask.estimateMinutes);
@@ -41,10 +41,10 @@ const SubtaskRow = ({ workspace, project, parentId, subtask, columns, people, ca
     if (ok) onChanged();
   };
 
-  const pickAssignee = (member) => {
+  const pickAssignee = () => {
     setPicker(null);
-    if (member && !people.some((p) => p.userId === member.userId)) onPersonPicked(member);
-    saveField({ assigneeId: member?.userId ?? null });
+    draft.filter((member) => !people.some((p) => p.userId === member.userId)).forEach(onPersonPicked);
+    saveField({ assigneeIds: draft.map((member) => member.userId) });
   };
 
   return (
@@ -86,16 +86,16 @@ const SubtaskRow = ({ workspace, project, parentId, subtask, columns, people, ca
             </Tooltip>
           )}
 
-          <Tooltip title={assignee ? memberLabel(assignee) : "Unassigned"}>
+          <Tooltip title={assignees.map(memberLabel).join(", ") || "Unassigned"}>
             <span>
               <IconButton
                 size="small"
-                aria-label={`Assignee of ${subtask.key}`}
+                aria-label={`Assignees of ${subtask.key}`}
                 disabled={locked}
-                onClick={(e) => setPicker(e.currentTarget)}
+                onClick={(e) => { setDraft(assignees); setPicker(e.currentTarget); }}
                 sx={{ p: 0.25, "&.Mui-disabled": { opacity: 1 } }}
               >
-                {assignee ? <UserAvatar user={assignee} size={26} /> : <NoAssignee />}
+                <AssigneeFace assignees={assignees} />
               </IconButton>
             </span>
           </Tooltip>
@@ -151,11 +151,14 @@ const SubtaskRow = ({ workspace, project, parentId, subtask, columns, people, ca
       >
         <AssigneePicker
           id={`subtask-${subtask.id}-assignee`}
-          label="Assignee"
+          multiple
           projectId={project.id}
-          value={assignee}
-          onChange={pickAssignee}
+          value={draft}
+          onChange={setDraft}
         />
+        <Box sx={{ display: "flex", justifyContent: "flex-end", gap: 1, mt: 1 }}>
+          <Button onClick={() => setPicker(null)}>Cancel</Button><Button variant="contained" onClick={pickAssignee}>Apply</Button>
+        </Box>
       </Popover>
     </Box>
   );

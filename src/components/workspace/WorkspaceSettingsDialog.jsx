@@ -7,8 +7,11 @@ import { ArchiveOutlined, DeleteForeverOutlined, UnarchiveOutlined } from "@mui/
 import { archiveWorkspace, deleteWorkspace, renameWorkspace, restoreWorkspace } from "../../api/workspacesApi";
 import { errorMessage } from "../../utils/apiError";
 import { isWorkspaceArchived } from "../../utils/workspace";
+import { removeWorkspaceLogo, uploadWorkspaceLogo } from "../../api/imagesApi";
+import PictureField from "../general/PictureField";
+import WorkspaceAvatar from "./WorkspaceAvatar";
 
-// admin-only: rename, archive/restore, and delete (only once archived, as the backend requires).
+// admin-only: the logo (images-docs.md, saved on its own), rename, archive/restore, and delete (only once archived, as the backend requires).
 // Mount it only while open, so the name field starts from the current workspace name
 const WorkspaceSettingsDialog = ({ open = true, workspace, onClose, onChanged, onDeleted }) => {
   const [name, setName] = useState(workspace.name);
@@ -45,7 +48,28 @@ const WorkspaceSettingsDialog = ({ open = true, workspace, onClose, onChanged, o
       <DialogContent>
         {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
 
-        <Typography sx={{ fontWeight: 600, mt: 1 }}>Name</Typography>
+        <Typography sx={{ fontWeight: 600, mt: 1, mb: 1 }}>Logo</Typography>
+        <PictureField
+          kind="workspace"
+          id={workspace.id}
+          noun="logo"
+          preview={
+            <WorkspaceAvatar
+              workspace={workspace}
+              size={64}
+              radius={2}
+              tileSx={{ bgcolor: "navActive.background", color: "navActive.text", fontWeight: 700, fontSize: 22 }}
+            />
+          }
+          onUpload={(file) => uploadWorkspaceLogo(workspace.id, file)}
+          onRemove={() => removeWorkspaceLogo(workspace.id)}
+          disabled={archived}
+          disabledText="Restore the workspace to change its logo."
+        />
+
+        <Divider sx={{ my: 3 }} />
+
+        <Typography sx={{ fontWeight: 600 }}>Name</Typography>
         <Box sx={{ display: "flex", gap: 1.5, mt: 1 }}>
           <TextField
             fullWidth

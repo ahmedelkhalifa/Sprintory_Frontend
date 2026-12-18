@@ -23,7 +23,8 @@ const TABS = [
   { id: "sprints", label: "Sprints", Icon: TimerOutlinedIcon, scrumOnly: true },
   // Scrum: burndown, velocity and time; Kanban has the Time report only (PMP-50), see reportsFor
   { id: "reports", label: "Reports", Icon: InsertChartOutlinedIcon },
-  { id: "files", label: "Files", Icon: FolderOpenOutlinedIcon },
+  // project files (R25), members only: a workspace admin outside the project gets 403
+  { id: "files", label: "Files", Icon: FolderOpenOutlinedIcon, membersOnly: true },
   // also the members ("People and access"), at settings/people
   { id: "settings", label: "Settings", Icon: SettingsOutlinedIcon },
 ];

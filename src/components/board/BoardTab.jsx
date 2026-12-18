@@ -25,6 +25,7 @@ import { useAsync } from "../../hooks/useAsync";
 import { useFillViewport } from "../../hooks/useFillViewport";
 import { useLatched } from "../../hooks/useLatched";
 import { useWorkspaceAccess } from "../../hooks/useResourceAccess";
+import { useProjectWorkStream } from "../../hooks/useProjectWorkStream";
 import { useTaskFilterMatches } from "../../hooks/useTaskFilterMatches";
 import { useTaskPanelView } from "../../hooks/useTaskPanelView";
 import { PERMISSIONS } from "../../constants/projects";
@@ -34,7 +35,7 @@ import { can, projectTabPath } from "../../utils/project";
 import { boardMove, groupByColumn, wipWarningText } from "../../utils/board";
 import { sprintEndedText, sprintPath } from "../../utils/sprint";
 import { projectLabels, taskStage } from "../../utils/task";
-import { confirmedMove, moveConfirmation } from "../../utils/dependency";
+import { confirmedSave, saveConfirmation } from "../../utils/dependency";
 import { EMPTY_TASK_FILTERS } from "../../utils/taskFilters";
 import { reveal, revealChildren } from "../../theme/motion";
 import { listMilestones } from "../../api/milestonesApi";
@@ -116,6 +117,7 @@ const BoardTab = ({
   const [notice, setNotice] = useState(null); // { text, severity }
   // how the copy lands when it's dropped (set when a drag starts: keyboard drags don't animate)
   const [dropAnimation, setDropAnimation] = useState(null);
+  const [pendingMoves, setPendingMoves] = useState(0);
   const [dragging, setDragging] = useState(null); // { taskId, fromStatusId, byKeyboard }
   const [overStatusId, setOverStatusId] = useState(null);
   // { move, before, confirmation }: a move the backend wants confirmed (a blocked task going forward, or a parent
@@ -135,6 +137,17 @@ const BoardTab = ({
       keyboardCodes: { start: ["Space"], cancel: ["Escape"], end: ["Space", "Enter"] },
     }),
   );
+
+  useProjectWorkStream({
+    projectId: project.id,
+    enabled: canView,
+    paused: Boolean(dragging) || pendingMoves > 0 || Boolean(confirmMove) || boardState.loading || match.loading,
+    onChange: () => {
+      reloadBoard();
+      reloadMatches();
+      milestonesState.reload();
+    },
+  });
 
   const data = boardState.data;
   const scrum = project.template === "SCRUM";
@@ -206,6 +219,7 @@ const BoardTab = ({
   // wants confirmed (a blocked task going forward, a parent with open subtasks going into Done) stays where it was
   // dropped while the user confirms (confirmMove); the retry keeps the flags of earlier confirmations
   const sendMove = async (move, before) => {
+    setPendingMoves((n) => n + 1);
     try {
       warnOverWip(await moveOnBoard(project.id, move.taskId, move));
       // into another column: a task reaching or leaving Done can block or unblock other cards (PMP-45), whose
@@ -213,13 +227,15 @@ const BoardTab = ({
       const was = before.find((task) => task.id === move.taskId);
       if (was && was.statusId !== move.statusId) reload();
     } catch (err) {
-      const confirmation = moveConfirmation(err);
+      const confirmation = saveConfirmation(err);
       if (confirmation && !move[confirmation.flag]) {
         setConfirmMove({ move, before, confirmation });
         return;
       }
       setOptimistic({ source: data, tasks: before });
       setNotice({ severity: "error", text: errorMessage(err, "Couldn't move the task. Please try again.", TASK_ERROR_MESSAGES) });
+    } finally {
+      setPendingMoves((n) => n - 1);
     }
   };
 
@@ -237,7 +253,7 @@ const BoardTab = ({
   const moveAnyway = () => {
     const { move, before, confirmation } = confirmMove;
     setConfirmMove(null);
-    sendMove(confirmedMove(move, confirmation), before);
+    sendMove(confirmedSave(move, confirmation), before);
   };
 
   const cancelMove = () => {

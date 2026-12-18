@@ -76,7 +76,7 @@ export const BoardCardContent = ({ task, estimates = false, raised = false, lift
                 )}
                 {/* an open blocker (PMP-45): the tooltip lists them */}
                 <BlockedMark task={task} size={16} />
-                <AssigneeFace assignee={task.assignee} />
+                <AssigneeFace assignees={task.assignees} assignee={task.assignee} />
             </Box>
 
             <Typography

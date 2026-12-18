@@ -43,9 +43,11 @@ admin outside the project: `403`.
 ```jsonc
 // AttachmentResponse
 {
-  "id": 91,
+  "id": 91,                                           // a project file's id when source is PROJECT
   "taskId": 230,
+  "source": "TASK",                                   // or "PROJECT": a project file put on this task (15 Dec 2026)
   "fileName": "login-flow.webp",                      // user input: only ever render it as text
+  "description": null,                                // a project file's description; always null for TASK
   "contentType": "image/webp",
   "sizeBytes": 184332,                                // the stored size, after compression
   "image": true,                                      // has a preview
@@ -53,9 +55,14 @@ admin outside the project: `403`.
   "uploadedAt": "2026-11-07T14:02:51.320Z",
   "downloadUrl": "/api/v1/attachments/91",            // already includes /api/v1
   "previewUrl": "/api/v1/attachments/91/preview",     // null unless "image"
-  "canDelete": true
+  "canDelete": true                                   // PROJECT: may take it off this task (EDIT_TASKS)
 }
 ```
+
+Since 15 Dec 2026 the list also has the **project files** put on the task ([project-files.md](project-files.md)),
+newest first by when each was added. For those `uploader` / `uploadedAt` are who added it to this task, and when;
+`downloadUrl` / `previewUrl` point at `/project-files/...`; and "delete" is a **detach**,
+`DELETE /project-files/{id}/tasks/{taskId}`, which leaves the file in the project.
 
 ## Errors
 
@@ -89,3 +96,11 @@ The upload's messages name the file, so they are shown as they come.
 - **History:** `ATTACHMENT_ADDED` / `ATTACHMENT_REMOVED` become "attached x.webp" / "removed the attachment x.webp", never
   a link. **Assumed:** the doc doesn't say which of `oldValue` / `newValue` holds the name, so `historyLine` reads either.
   Attachments don't change `task.updatedAt`, so the page passes `historyVersion` to reload an open History tab.
+- **Project files on a task:** rows are keyed by `attachmentKey` (source + id, since ids of the two kinds repeat). A
+  project file gets a quiet "Project file" tag and its description under the name, downloads through
+  `downloadProjectFile`, and its ⋯ has **Remove from task** (a short confirm: it stays in the project files) instead of
+  Delete. Members who can edit get **Add from project files** (the folder button beside +,
+  [AddProjectFileDialog](../src/components/tasks/attachments/AddProjectFileDialog.jsx)): the project's files, searched
+  on the server, 8 a page; files already on the task are greyed out as "On this task"; a click attaches that one file
+  (`{ taskIds: [taskId] }`) and the list and history reload. History: `PROJECT_FILE_ATTACHED` / `PROJECT_FILE_DETACHED`
+  become "attached project file x" / "removed project file x", never a link.

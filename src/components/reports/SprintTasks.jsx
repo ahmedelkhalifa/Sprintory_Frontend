@@ -4,6 +4,8 @@ import { Box, Link, Tab, Tabs, Typography } from "@mui/material";
 import DotLabel from "../general/DotLabel";
 import ToneChip from "../general/ToneChip";
 import AssigneeFace from "../tasks/AssigneeFace";
+import { reportAssignees } from "../../utils/task";
+import { memberLabel } from "../../utils/people";
 import { hoverTransition } from "../../theme/motion";
 import { formatEstimate, taskPath } from "../../utils/task";
 import { SPRINT_TASK_OUTCOMES, sprintTaskTabs, sprintTaskTotals } from "../../utils/sprintReport";
@@ -35,7 +37,7 @@ const HeadCell = ({ name, children, sx }) => (
 const TaskRow = ({ row, to }) => {
   const outcome = SPRINT_TASK_OUTCOMES[row.outcome];
   // the report has one name per person, UserAvatar takes a member
-  const assignee = row.assignee && { userId: row.assignee.id, firstName: row.assignee.name, lastName: "" };
+  const assignees = reportAssignees(row);
 
   return (
     <Box
@@ -90,9 +92,9 @@ const TaskRow = ({ row, to }) => {
         {outcome && <DotLabel label={outcome.label} tone={outcome.tone} />}
       </Box>
       <Box role="cell" sx={{ ...area("person"), display: "flex", alignItems: "center", gap: 1 }}>
-        <AssigneeFace assignee={assignee} />
+        <AssigneeFace assignees={assignees} />
         <Typography variant="body2" noWrap sx={{ color: "text.secondary" }}>
-          {row.assignee?.name ?? "Unassigned"}
+          {assignees.map(memberLabel).join(", ") || "Unassigned"}
         </Typography>
       </Box>
       <Typography

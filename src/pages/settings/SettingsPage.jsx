@@ -1,10 +1,11 @@
 import { Stack, Typography } from "@mui/material";
 import PageLayout from "../../components/layouts/PageLayout";
+import ProfileSettings from "../../components/settings/ProfileSettings";
 import AppearanceSettings from "../../components/settings/AppearanceSettings";
 import NotificationPreferences from "../../components/settings/NotificationPreferences";
 import CalendarFeedsSettings from "../../components/settings/CalendarFeedsSettings";
 
-// /settings: the user's own preferences (color mode, notifications and calendar feeds).
+// /settings: the user's own profile picture and preferences (color mode, notifications and calendar feeds).
 // Every notification email links here (the backend's app.notifications.preferences-path).
 const SettingsPage = () => (
   <PageLayout>
@@ -15,6 +16,7 @@ const SettingsPage = () => (
       Your personal preferences.
     </Typography>
     <Stack spacing={2.5}>
+      <ProfileSettings />
       <AppearanceSettings />
       <NotificationPreferences />
       <CalendarFeedsSettings />

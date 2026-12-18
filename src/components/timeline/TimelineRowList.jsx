@@ -1,7 +1,8 @@
 import { memo } from "react";
 import { Box, Link, Typography } from "@mui/material";
 import WarningAmberRoundedIcon from "@mui/icons-material/WarningAmberRounded";
-import UserAvatar from "../general/UserAvatar";
+import AssigneeFace from "../tasks/AssigneeFace";
+import { reportAssignees } from "../../utils/task";
 import StageIcon from "./StageIcon";
 import { NEW_TAB, ROW_HEIGHT } from "./timelineLayout";
 
@@ -26,8 +27,8 @@ const WARNING_SX = { display: "inline-flex", flexShrink: 0, color: "error.main" 
 // a warning for a conflict and the assignee. Phones (`narrow`) keep the circle, the title and the warning
 const TimelineRowList = memo(({ rows, people, columns, hrefFor, narrow }) =>
   rows.map(({ task, conflicts }) => {
-    const assignee =
-      task.assigneeId == null ? null : (people.get(task.assigneeId) ?? { userId: task.assigneeId, firstName: task.assignee });
+    const assignees = Array.isArray(task.assignees) ? reportAssignees(task).map((p) => people.get(p.userId) ?? p)
+      : task.assigneeId == null ? [] : [people.get(task.assigneeId) ?? { userId: task.assigneeId, firstName: task.assignee }];
     return (
       <Box key={task.id} sx={ROW_SX}>
         <StageIcon task={task} columns={columns} />
@@ -53,7 +54,7 @@ const TimelineRowList = memo(({ rows, people, columns, hrefFor, narrow }) =>
           </Box>
         )}
         {/* the place stays when nobody has the task, so the warnings line up */}
-        {!narrow && (assignee ? <UserAvatar user={assignee} size={24} /> : <Box sx={{ width: 24, flexShrink: 0 }} />)}
+        {!narrow && (assignees.length ? <AssigneeFace assignees={assignees} max={2} /> : <Box sx={{ width: 24, flexShrink: 0 }} />)}
       </Box>
     );
   }),

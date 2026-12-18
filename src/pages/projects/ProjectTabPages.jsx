@@ -5,13 +5,13 @@ import LoadState from "../../components/general/LoadState";
 import ProjectSettingsTab from "../../components/projects/settings/ProjectSettingsTab";
 import ProjectDescriptionCard from "../../components/projects/overview/ProjectDescriptionCard";
 import ProjectMembersCard from "../../components/projects/overview/ProjectMembersCard";
-import ComingSoonPanel from "../../components/projects/overview/ComingSoonPanel";
 import BacklogTab from "../../components/backlog/BacklogTab";
 import BoardTab from "../../components/board/BoardTab";
 import SprintsTab from "../../components/sprints/SprintsTab";
 import SprintSummaryPage from "../../components/sprints/SprintSummaryPage";
 import RetroPage from "../../components/retro/RetroPage";
 import ReportsTab from "../../components/reports/ReportsTab";
+import ProjectFilesTab from "../../components/files/ProjectFilesTab";
 import TimelineTab from "../../components/timeline/TimelineTab";
 import CharterGoals from "../../components/charter/CharterGoals";
 import CharterScope from "../../components/charter/CharterScope";
@@ -19,7 +19,6 @@ import CharterRecords from "../../components/charter/CharterRecords";
 import OverviewPanel from "../../components/projects/overview/OverviewPanel";
 import { CARD_PX } from "../../components/projects/overview/cardLayout";
 import { useCharter } from "../../components/charter/useCharter";
-import { tabLabel } from "../../components/projects/overview/tabList";
 import { canOpenProjectChat } from "../../utils/chat";
 import { projectSettingsPath } from "../../utils/project";
 import { useProjectAccess, useWorkspaceAccess } from "../../hooks/useResourceAccess";
@@ -32,7 +31,10 @@ import TeamCapacityCard from "../../components/allocations/TeamCapacityCard";
 import WorkloadPage from "../../components/workload/WorkloadPage";
 import ClosureSummaryPage from "../../components/closure/ClosureSummaryPage";
 import ProjectHealthCard from "../../components/health/ProjectHealthCard";
+import AssistantCard from "../../components/assistant/AssistantCard";
+import AssistantPage from "../../components/assistant/AssistantPage";
 import { canSeeAllocations } from "../../utils/allocation";
+import { canSeeAssistant } from "../../utils/insight";
 import { useEffect } from "react";
 import { EMPTY_TASK_FILTERS } from "../../utils/taskFilters";
 
@@ -50,7 +52,7 @@ const phoneOrder = (n) => ({ order: { xs: n, lg: 0 } });
 
 // .../projects/:projectId. Left: the description, goals and scope as separate cards (three documents of different
 // lengths), then the stakeholders and the charter history as tabs. Right: one panel of glanceable facts (Status:
-// health + task progress, Team capacity, Milestones), then the members. The charter, the health and the milestones
+// health + task progress, Assistant, Team capacity, Milestones), then the members. The charter, the health and the milestones
 // are members only. Template, key, created date and workspace are in the page header.
 export const ProjectOverviewPage = () => {
   const { workspace } = useWorkspaceAccess();
@@ -143,6 +145,8 @@ export const ProjectOverviewPage = () => {
                   member={member}
                   taskVersion={page.taskVersion}
                 />
+                {/* the top insights (PMP-194); never for a workspace admin outside the project */}
+                {canSeeAssistant(project) && <AssistantCard key={`assistant-${project.id}`} workspace={workspace} project={project} />}
                 {/* planned shares (PMP-52); a workspace admin outside the project manages them too, a Viewer sees none */}
                 {canSeeAllocations(project) && <TeamCapacityCard key={`capacity-${project.id}`} workspace={workspace} project={project} />}
                 {member && (
@@ -335,8 +339,13 @@ export const ProjectReportsPage = () => {
   return <ReportsTab workspace={workspace} project={project} view={view} />;
 };
 
-// .../files until it is built
-export const ProjectComingSoonPage = ({ tab }) => <ComingSoonPanel title={tabLabel(tab)} />;
+// .../files (members only: ProjectPage sends anyone else to Overview)
+export const ProjectFilesPage = () => {
+  const { workspace } = useWorkspaceAccess();
+  const { project } = useProjectAccess();
+  const page = useProjectPage();
+  return <ProjectFilesTab workspace={workspace} project={project} writable={page.writable} />;
+};
 export const ProjectMilestonePage = () => {
   const { workspace } = useWorkspaceAccess();
   const { project } = useProjectAccess();
@@ -376,4 +385,18 @@ export const ProjectClosurePage = () => {
   const { project } = useProjectAccess();
   const page = useProjectPage();
   return <ClosureSummaryPage key={project.id} workspace={workspace} project={project} onBack={() => page.goToTab("overview")} />;
+};
+
+// .../assistant (PMP-194): the project's insights, opened from the Overview's Assistant card
+export const ProjectAssistantPage = () => {
+  const { project } = useProjectAccess();
+  const page = useProjectPage();
+  return (
+    <AssistantPage
+      key={project.id}
+      project={project}
+      writable={page.writable}
+      onBack={() => page.goToTab("overview")}
+    />
+  );
 };

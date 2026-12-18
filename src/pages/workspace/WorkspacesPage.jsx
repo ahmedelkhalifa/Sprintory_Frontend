@@ -4,7 +4,7 @@ import { Alert, Box, Button, Card, CardActionArea, Chip, CircularProgress, IconB
 import { Add, SettingsOutlined } from "@mui/icons-material";
 import { createWorkspace } from "../../api/workspacesApi";
 import { useWorkspaces } from "../../context/WorkspaceContext";
-import { initials } from "../../utils/people";
+import WorkspaceAvatar from "../../components/workspace/WorkspaceAvatar";
 import { ROLE_LABEL, isWorkspaceAdmin, isWorkspaceArchived, workspacePath } from "../../utils/workspace";
 import NameDialog from "../../components/workspace/NameDialog";
 import WorkspaceSettingsDialog from "../../components/workspace/WorkspaceSettingsDialog";
@@ -20,22 +20,12 @@ const WorkspaceCard = ({ workspace, onOpen, onSettings }) => {
     <Card variant="outlined" sx={{ position: "relative", ...pressableCard(".MuiCardActionArea-root") }}>
       <CardActionArea onClick={onOpen} sx={{ p: 2.5 }}>
         <Box sx={{ display: "flex", alignItems: "center", gap: 2, pr: isAdmin ? 5 : 0 }}>
-          <Box
-            sx={{
-              width: 44,
-              height: 44,
-              borderRadius: 2,
-              flexShrink: 0,
-              bgcolor: "navActive.background",
-              color: "navActive.text",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              fontWeight: 700,
-            }}
-          >
-            {initials(workspace.name)}
-          </Box>
+          <WorkspaceAvatar
+            workspace={workspace}
+            size={44}
+            radius={2}
+            tileSx={{ bgcolor: "navActive.background", color: "navActive.text", fontWeight: 700 }}
+          />
           <Box sx={{ minWidth: 0 }}>
             <Typography sx={{ fontWeight: 600 }} noWrap>{workspace.name}</Typography>
             <Box sx={{ display: "flex", gap: 1, mt: 0.5 }}>

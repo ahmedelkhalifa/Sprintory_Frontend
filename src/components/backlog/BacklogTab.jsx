@@ -29,6 +29,7 @@ import { deleteSprint, moveToSprint } from "../../api/sprintsApi";
 import { useAsync } from "../../hooks/useAsync";
 import { useSubmit } from "../../hooks/useSubmit";
 import { useLatched } from "../../hooks/useLatched";
+import { useProjectWorkStream } from "../../hooks/useProjectWorkStream";
 import { useTaskFilterMatches } from "../../hooks/useTaskFilterMatches";
 import { PERMISSIONS } from "../../constants/projects";
 import { TASK_ERROR_MESSAGES } from "../../constants/tasks";
@@ -106,6 +107,7 @@ const BacklogTab = ({ project, writable, taskVersion = 0, filters, onFiltersChan
   const [notice, setNotice] = useState(null);
   // how the copy lands when it's dropped (set when a drag starts: keyboard drags don't animate)
   const [dropAnimation, setDropAnimation] = useState(null);
+  const [pendingMoves, setPendingMoves] = useState(0);
   const [dragging, setDragging] = useState(null); // { taskId, fromSprintId, byKeyboard }
   const [overSprintId, setOverSprintId] = useState(undefined); // list under the pointer (null = backlog)
   const removeSprint = useSubmit(TASK_ERROR_MESSAGES);
@@ -114,6 +116,17 @@ const BacklogTab = ({ project, writable, taskVersion = 0, filters, onFiltersChan
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
+
+  useProjectWorkStream({
+    projectId: project.id,
+    enabled: canView,
+    paused: Boolean(dragging) || pendingMoves > 0 || backlogState.loading || match.loading,
+    onChange: () => {
+      reloadBacklog();
+      reloadMatches();
+      milestonesState.reload();
+    },
+  });
 
   const data = backlogState.data;
   // { tasks, sprints }: what moves change; `view` is the lists on screen
@@ -138,6 +151,7 @@ const BacklogTab = ({ project, writable, taskVersion = 0, filters, onFiltersChan
       }
       const before = state;
       setOptimistic({ source: data, state: moveInBacklog(state, move) });
+      setPendingMoves((n) => n + 1);
       try {
         // ranking the backlog is a task endpoint; anything with a sprint goes to the sprint move endpoint
         if (from.sprintId === null && move.sprintId === null) await rankInBacklog(project.id, move.taskId, move.afterTaskId);
@@ -148,6 +162,8 @@ const BacklogTab = ({ project, writable, taskVersion = 0, filters, onFiltersChan
           severity: "error",
           text: errorMessage(err, "Couldn't move the task. Please try again.", TASK_ERROR_MESSAGES),
         });
+      } finally {
+        setPendingMoves((n) => n - 1);
       }
     },
     [view, state, data, mayMove, project.id],

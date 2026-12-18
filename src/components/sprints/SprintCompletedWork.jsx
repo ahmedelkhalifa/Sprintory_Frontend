@@ -4,13 +4,13 @@ import { Box, Link, Table, TableBody, TableCell, TableHead, TableRow, Typography
 import SectionCard from "../general/SectionCard";
 import LoadState from "../general/LoadState";
 import ShowAllRow from "../general/ShowAllRow";
-import UserAvatar from "../general/UserAvatar";
+import AssigneeFace from "../tasks/AssigneeFace";
 import { listTasks } from "../../api/tasksApi";
 import { listProjectMembers } from "../../api/projectsApi";
 import { useAsync } from "../../hooks/useAsync";
 import { TASK_TYPES } from "../../constants/tasks";
 import { memberLabel } from "../../utils/people";
-import { findAssignee, formatEstimate, taskPath } from "../../utils/task";
+import { findAssignees, formatEstimate, taskPath } from "../../utils/task";
 
 const PAGE_SIZE = 100;
 const MEMBERS_SIZE = 100;
@@ -74,7 +74,7 @@ const SprintCompletedWork = ({ workspace, project, sprint }) => {
               </TableCell>
               <TableCell sx={keyCellSx}>Key</TableCell>
               <TableCell>Title</TableCell>
-              <TableCell sx={assigneeCellSx}>Assignee</TableCell>
+              <TableCell sx={assigneeCellSx}>Assignees</TableCell>
               <TableCell sx={pointsCellSx}>Points</TableCell>
             </TableRow>
           </TableHead>
@@ -82,7 +82,7 @@ const SprintCompletedWork = ({ workspace, project, sprint }) => {
             {shown.map((task) => {
               const to = taskPath(workspace, project, task.id);
               const type = TASK_TYPES[task.type] ?? TASK_TYPES.TASK;
-              const assignee = findAssignee(task.assigneeId, members);
+              const assignees = findAssignees(task, members);
               return (
                 <TableRow
                   key={task.id}
@@ -113,11 +113,11 @@ const SprintCompletedWork = ({ workspace, project, sprint }) => {
                     </Typography>
                   </TableCell>
                   <TableCell sx={assigneeCellSx}>
-                    {assignee ? (
+                    {assignees.length ? (
                       <Box sx={{ display: "flex", alignItems: "center", gap: 1, minWidth: 0 }}>
-                        <UserAvatar user={assignee} size={24} />
+                        <AssigneeFace assignees={assignees} />
                         <Typography variant="body2" noWrap>
-                          {memberLabel(assignee)}
+                          {assignees.map(memberLabel).join(", ")}
                         </Typography>
                       </Box>
                     ) : (

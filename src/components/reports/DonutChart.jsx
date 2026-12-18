@@ -2,7 +2,7 @@ import { Box } from "@mui/material";
 import { hoverTransition } from "../../theme/motion";
 
 const GAP_PX = 2; // the surface gap between two parts
-const OPEN_OPACITY = 0.28; // the part of a color that is still open
+export const OPEN_OPACITY = 0.28; // the part of a color that is still open
 
 // A donut of `segments` ({ key, label, value, done, tone }; tone is a theme color such as "success.main") with
 // `children` in its hole, `size` px wide with a `thickness` px ring, drawn clockwise from 12 o'clock. A part's length is

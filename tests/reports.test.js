@@ -3,14 +3,17 @@ import assert from "node:assert/strict";
 import {
     assigneeChartRows,
     assigneeSegments,
+    breakdownBars,
     breakdownSegments,
     breakdownText,
     completionBasisText,
     completionText,
     donePercent,
+    loadProgressChart,
     progressRiskLinks,
     progressRiskRows,
     progressStatusRows,
+    saveProgressChart,
     shortDay,
     trendRangeLabel,
     unestimatedTasksText,
@@ -371,5 +374,43 @@ describe("workloadHistory helpers", () => {
         assert.equal(table.granularity, "week");
         assert.equal(table.people[0].buckets, person.weeks);
         assert.deepEqual(table.people.map((p) => p.former), [false, true]);
+    });
+});
+describe("Progress report bar charts", () => {
+    it("breakdownBars puts every row on the card's scale and fills it as far as it's done", () => {
+        const bars = breakdownBars([
+            { key: "a", totalTasks: 20, doneTasks: 5 },
+            { key: "b", totalTasks: 10, doneTasks: 10 },
+            { key: "c", totalTasks: 0, doneTasks: 0 },
+        ]);
+        assert.deepEqual(
+            bars.map(({ key, widthPercent, donePercent: done }) => ({ key, widthPercent, done })),
+            [
+                { key: "a", widthPercent: 100, done: 25 },
+                { key: "b", widthPercent: 50, done: 100 },
+                { key: "c", widthPercent: 0, done: 0 },
+            ],
+        );
+        assert.deepEqual(breakdownBars([]), []);
+    });
+
+    it("the chart choice defaults to donuts, persists, and survives broken storage", () => {
+        const original = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+        const saved = new Map();
+        const setStorage = (value) => Object.defineProperty(globalThis, "localStorage", { value, configurable: true });
+        try {
+            setStorage({ getItem: (k) => saved.get(k) ?? null, setItem: (k, v) => saved.set(k, v) });
+            assert.equal(loadProgressChart(), "donut");
+            saveProgressChart("bars");
+            assert.equal(loadProgressChart(), "bars");
+            saved.set("sprintory.progressChart", "pie");
+            assert.equal(loadProgressChart(), "donut");
+            setStorage(undefined);
+            assert.doesNotThrow(() => saveProgressChart("bars"));
+            assert.equal(loadProgressChart(), "donut");
+        } finally {
+            if (original) Object.defineProperty(globalThis, "localStorage", original);
+            else delete globalThis.localStorage;
+        }
     });
 });

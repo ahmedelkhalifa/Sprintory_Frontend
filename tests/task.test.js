@@ -6,6 +6,8 @@ import {
   deleteTaskMessage,
   describeTasks,
   findAssignee,
+  findAssignees,
+  taskAssigneeIds,
   findTask,
   formatEstimate,
   formatMinutes,
@@ -398,6 +400,16 @@ test("historyLine: attachments name the file, in whichever value it comes", () =
   assert.deepEqual(historyLine(entry("ATTACHMENT_ADDED")), { text: "attached a file" });
 });
 
+test("historyLine: project files name the file they were attached or removed as", () => {
+  assert.deepEqual(historyLine(entry("PROJECT_FILE_ATTACHED", null, null, "Brand guidelines.pdf")), {
+    text: "attached project file Brand guidelines.pdf",
+  });
+  assert.deepEqual(historyLine(entry("PROJECT_FILE_DETACHED", null, "Brand guidelines.pdf", null)), {
+    text: "removed project file Brand guidelines.pdf",
+  });
+  assert.deepEqual(historyLine(entry("PROJECT_FILE_DETACHED")), { text: "removed project file" });
+});
+
 test("historyLine: logged time is words with the app's dates, never the private note", () => {
   assert.deepEqual(historyLine(entry("TIME_ENTRY_ADDED", null, null, "1h 30m on 2026-11-28")), {
     text: "logged 1h 30m on Nov 28, 2026",
@@ -526,4 +538,16 @@ test("historyLine words dependency entries with the other task's key", () => {
   assert.deepEqual(historyLine(added), { text: "added blocker PMP-10", taskKey: "PMP-10", taskId: 10 });
   const removed = { type: "DEPENDENCY_REMOVED", field: null, oldValue: "Blocks PMP-11", newValue: null, refId: 11 };
   assert.equal(historyLine(removed).text, "removed blocked task PMP-11");
+});
+
+
+test("multi-assignee edits replace the set, ignore order and clear explicitly", () => {
+  const current = task(1, { assigneeId: 2, assigneeIds: [2, 7] });
+  assert.deepEqual(taskAssigneeIds(current), [2, 7]);
+  assert.deepEqual(taskChanges(current, { ...taskValues(current), assigneeIds: [7, 2, 7] }), {});
+  assert.deepEqual(taskChanges(current, { ...taskValues(current), assigneeIds: [] }), { assigneeIds: [] });
+  assert.deepEqual(subtaskChanges(current, { ...subtaskValues(current), assigneeIds: [7, 9] }), { assigneeIds: [7, 9] });
+  assert.deepEqual(taskAssigneeIds({ assigneeId: 5 }), [5]);
+  assert.deepEqual(taskAssigneeIds({ assigneeId: 5, assigneeIds: [] }), []);
+  assert.deepEqual(findAssignees(current, [{ userId: 2, firstName: "Ada" }]), [{userId: 2, firstName: "Ada"}, {userId: 7}]);
 });

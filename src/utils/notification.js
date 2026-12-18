@@ -29,6 +29,11 @@ const PROJECT_TAB_BY_TYPE = {
   SLACK_FILE_SYNC_NEEDS_ATTENTION: "settings/integrations",
 };
 
+// a merged pull request couldn't move a task to Done (blocked, or subtasks not done; integrations-docs §4.5). It has
+// no actor, so it shows GitHub's mark; it is about a task, so it opens the task like the others
+const GITHUB_TYPES = ["GITHUB_MOVE_SKIPPED"];
+export const isGitHubNotification = (type) => GITHUB_TYPES.includes(type);
+
 // a project was completed, archived, restored or reopened, or its handover package is ready / failed (PMP-186)
 const LIFECYCLE_TYPES = ["PROJECT_LIFECYCLE_CHANGED", "PROJECT_HANDOVER_READY", "PROJECT_HANDOVER_FAILED"];
 export const isProjectLifecycleNotification = (type) => LIFECYCLE_TYPES.includes(type);

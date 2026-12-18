@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import {
   ATTACHMENT_ACCEPT,
   MAX_ATTACHMENT_BYTES,
+  attachedProjectFileIds,
+  attachmentKey,
   attachmentKind,
   fileExtension,
   filterAttachments,
@@ -83,4 +85,14 @@ test("validateAttachments refuses all the files for one bad file", () => {
   assert.equal(validateAttachments([file("noextension")]).files, "noextension: this file type is not allowed.");
   assert.equal(validateAttachments([file("x.pdf", 0)]).files, "x.pdf is empty.");
   assert.equal(validateAttachments([file("big.zip", MAX_ATTACHMENT_BYTES + 1)]).files, "big.zip: file too large (max 20 MB).");
+});
+
+test("a task's own files and its project files are told apart by source and id", () => {
+  const own = { id: 41, source: "TASK" };
+  const shared = { id: 41, source: "PROJECT" };
+  const old = { id: 41 }; // a response from before the backend sent `source`
+  assert.equal(attachmentKey(own), "TASK-41");
+  assert.equal(attachmentKey(shared), "PROJECT-41");
+  assert.equal(attachmentKey(old), "TASK-41");
+  assert.deepEqual([...attachedProjectFileIds([own, shared, { id: 7, source: "PROJECT" }])], [41, 7]);
 });

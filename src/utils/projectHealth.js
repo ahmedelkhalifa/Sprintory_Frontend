@@ -111,7 +111,9 @@ export const healthSignalRows = (health, workspace, project) => {
       pill: "Behind",
       tone: "error.main",
       label: sprintBehindText(health),
-      to: `${projectTabPath(workspace, project, "reports")}/burndown?sprint=${sprint.id}`,
+      // the backend counts it in points and working days whatever the Burndown page last used, so the link asks
+      // for those, or the page could say "On track" right after "Behind"
+      to: `${projectTabPath(workspace, project, "reports")}/burndown?sprint=${sprint.id}&unit=points&days=working`,
     });
   }
   rows.push(

@@ -56,7 +56,9 @@ A forward move (`TODO → IN_PROGRESS`, `TODO → DONE`, `IN_PROGRESS → DONE`)
 `statusId` (task page, drawer), answers `409 BLOCKED_TASK_CONFIRMATION_REQUIRED` with `openBlockers`. After "Move
 anyway" the **same request** goes again with `confirmBlocked: true`. If it then answers
 `OPEN_SUBTASKS_CONFIRMATION_REQUIRED`, keep `confirmBlocked` and add `confirmOpenSubtasks: true` after that
-confirmation (`moveConfirmation` / `confirmedMove`). Reorders, moves within a category and backward moves never ask.
+confirmation (`saveConfirmation` / `confirmedSave`). Reorders, moves within a category and backward moves never ask.
+New dates that start a blocked task on or before its open blocker's due day (or end a blocker after it) ask the same
+way with `409 SCHEDULE_CONFLICT_CONFIRMATION_REQUIRED` / `confirmScheduleConflict` ([schedule.md](schedule.md)).
 
 ## History and notifications
 

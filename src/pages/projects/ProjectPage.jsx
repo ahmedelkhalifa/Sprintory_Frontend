@@ -12,8 +12,8 @@ import { projectActionsFor } from "../../components/projects/projectActions";
 import { tabsFor } from "../../components/projects/overview/tabList";
 
 // pages opened from the Overview that aren't tabs of their own (a milestone, the allocations, the workload, the closure
-// summary): Overview stays selected
-const OVERVIEW_PAGES = ["milestones", "allocations", "workload", "closure"];
+// summary, the Assistant): Overview stays selected
+const OVERVIEW_PAGES = ["milestones", "allocations", "workload", "closure", "assistant"];
 import { canOpenProjectChat } from "../../utils/chat";
 import { listProjectMembers } from "../../api/projectsApi";
 import { useAsync } from "../../hooks/useAsync";
@@ -156,6 +156,7 @@ const ProjectPage = () => {
               canInvite={canManage}
               onInvite={openInvite}
               backlogPath={scrum ? tabPath("backlog") : null}
+              uploadPath={canCreateTask && canOpenProjectChat(project) ? tabPath("files") : null}
               actions={workspaceArchived ? [] : projectActionsFor(project)}
               onAction={(type) => openDialog({ type })}
               peoplePath={settingsPath("people")}

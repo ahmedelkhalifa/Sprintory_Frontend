@@ -1,8 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  conflictLines,
   blockedTooltip,
-  confirmedMove,
+  confirmedSave,
   cycleMessage,
   cyclePathOf,
   DEPENDENCY_DIRECTIONS,
@@ -11,7 +12,7 @@ import {
   dependencyRequest,
   dependencyTaskLabel,
   isOpenDependency,
-  moveConfirmation,
+  saveConfirmation,
   openBlockersOf,
 } from "../src/utils/dependency.js";
 
@@ -67,17 +68,52 @@ test("cyclePathOf takes the response's path, or reads it from the message", () =
   assert.equal(cycleMessage([]), "This would create a cycle.");
 });
 
-test("moveConfirmation recognizes both warnings and keeps earlier flags on the retry", () => {
+test("saveConfirmation recognizes both warnings and keeps earlier flags on the retry", () => {
   const blockers = [summary(10, "PMP-10", "IN_PROGRESS")];
-  const blocked = moveConfirmation(conflict({ code: "BLOCKED_TASK_CONFIRMATION_REQUIRED", openBlockers: blockers }));
+  const blocked = saveConfirmation(conflict({ code: "BLOCKED_TASK_CONFIRMATION_REQUIRED", openBlockers: blockers }));
   assert.deepEqual(blocked, { kind: "blocked", flag: "confirmBlocked", openBlockers: blockers });
-  const subtasks = moveConfirmation(conflict({ code: "OPEN_SUBTASKS_CONFIRMATION_REQUIRED" }));
+  const subtasks = saveConfirmation(conflict({ code: "OPEN_SUBTASKS_CONFIRMATION_REQUIRED" }));
   assert.equal(subtasks.flag, "confirmOpenSubtasks");
-  assert.equal(moveConfirmation(conflict({ code: "CONFLICT" })), null);
-  assert.equal(moveConfirmation(new Error("network")), null);
+  assert.equal(saveConfirmation(conflict({ code: "CONFLICT" })), null);
+  assert.equal(saveConfirmation(new Error("network")), null);
 
-  const first = confirmedMove({ statusId: 14, afterTaskId: null }, blocked);
-  assert.deepEqual(confirmedMove(first, subtasks), { statusId: 14, afterTaskId: null, confirmBlocked: true, confirmOpenSubtasks: true });
+  const first = confirmedSave({ statusId: 14, afterTaskId: null }, blocked);
+  assert.deepEqual(confirmedSave(first, subtasks), { statusId: 14, afterTaskId: null, confirmBlocked: true, confirmOpenSubtasks: true });
+});
+
+test("saveConfirmation recognizes a schedule conflict, and its flag chains with the others", () => {
+  const conflicts = [{ type: "MILESTONE", taskIds: [11], dependencyId: null, milestoneId: 4, message: "PMP-11 ends after milestone Beta" }];
+  const schedule = saveConfirmation(conflict({ code: "SCHEDULE_CONFLICT_CONFIRMATION_REQUIRED", conflicts }));
+  assert.deepEqual(schedule, { kind: "schedule", flag: "confirmScheduleConflict", openBlockers: [], conflicts });
+  assert.deepEqual(saveConfirmation(conflict({ code: "SCHEDULE_CONFLICT_CONFIRMATION_REQUIRED" })).conflicts, []);
+  const dates = { startDate: "2026-12-10", dueDate: "2026-12-14" };
+  const blocked = saveConfirmation(conflict({ code: "BLOCKED_TASK_CONFIRMATION_REQUIRED", openBlockers: [] }));
+  assert.deepEqual(confirmedSave(confirmedSave(dates, schedule), blocked), {
+    ...dates,
+    confirmScheduleConflict: true,
+    confirmBlocked: true,
+  });
+});
+
+test("conflictLines: the task as the blocked one, as the blocker, after its milestone, else the backend's message", () => {
+  const blocker = { id: 10, key: "PMP-10", title: "Backend", dueDate: "2026-12-12" };
+  const blocked = { id: 11, key: "PMP-11", title: "Frontend", startDate: "2026-12-10" };
+  const dependency = { type: "DEPENDENCY", taskIds: [10, 11], dependencyId: 21, milestoneId: null, message: "PMP-11 starts before PMP-10 ends", blocker, blocked };
+  const milestone = { type: "MILESTONE", taskIds: [11], dependencyId: null, milestoneId: 4, message: "PMP-11 ends after milestone Beta release", milestone: { id: 4, name: "Beta release", targetDate: "2026-12-20" } };
+
+  assert.deepEqual(conflictLines([dependency, milestone], { id: 11, key: "PMP-11" }), [
+    'PMP-11 would start on Dec 10, 2026, but its blocker PMP-10 "Backend" is due Dec 12, 2026.',
+    'PMP-11 would end after the milestone "Beta release" on Dec 20, 2026.',
+  ]);
+  assert.deepEqual(conflictLines([dependency], { id: 10, key: "PMP-10" }), [
+    'PMP-10 would be due Dec 12, 2026, but PMP-11 "Frontend", which it blocks, starts on Dec 10, 2026.',
+  ]);
+  // without the details: the backend's own sentence
+  assert.deepEqual(conflictLines([{ ...dependency, blocker: undefined }, { ...milestone, milestone: null }], { id: 11, key: "PMP-11" }), [
+    "PMP-11 starts before PMP-10 ends",
+    "PMP-11 ends after milestone Beta release",
+  ]);
+  assert.deepEqual(conflictLines(undefined, { id: 11 }), []);
 });
 
 test("dependencyHistoryLine words both sides of a link", () => {

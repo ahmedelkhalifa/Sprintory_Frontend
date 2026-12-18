@@ -21,7 +21,7 @@ export const listAllTasks = async (projectId, params, signal) => {
   }
 };
 
-// body: { title, type?, priority?, assigneeId?, estimate?, labels?, description?, startDate?, dueDate? }; it starts
+// body: { title, type?, priority?, assigneeIds?, estimate?, labels?, description?, startDate?, dueDate? }; it starts
 // in the first column and last in the backlog. The dates ("YYYY-MM-DD", for the Timeline) come both or neither
 export const createTask = (projectId, body) => api.post(tasksPath(projectId), body).then((res) => res.data);
 
@@ -33,7 +33,7 @@ export const getTask = (projectId, taskId, signal) =>
 // (backend schedule-docs §1). Not for subtasks (updateSubtask): `estimate` is story points.
 // Moving a parent into a Done column while it has open subtasks answers 409 OPEN_SUBTASKS_CONFIRMATION_REQUIRED,
 // moving a blocked task forward 409 BLOCKED_TASK_CONFIRMATION_REQUIRED; the same changes plus
-// `confirmOpenSubtasks` / `confirmBlocked: true` go through (moveConfirmation in utils/dependency.js)
+// `confirmOpenSubtasks` / `confirmBlocked: true` go through (saveConfirmation in utils/dependency.js)
 export const updateTask = (projectId, taskId, changes) =>
   api.patch(`${tasksPath(projectId)}/${taskId}`, changes).then((res) => res.data);
 
@@ -62,11 +62,11 @@ export const restoreTask = (projectId, taskId) =>
 export const listSubtasks = (projectId, parentId, signal) =>
   api.get(`${tasksPath(projectId)}/${parentId}/subtasks`, { signal }).then((res) => res.data);
 
-// body: { title, assigneeId?, statusId?, estimateMinutes? }; no status = the board's first column
+// body: { title, assigneeIds?, statusId?, estimateMinutes? }; no status = the board's first column
 export const createSubtask = (projectId, parentId, body) =>
   api.post(`${tasksPath(projectId)}/${parentId}/subtasks`, body).then((res) => res.data);
 
-// only the fields that change: { title, statusId, assigneeId, estimateMinutes } or clearAssignee /
+// only the fields that change: { title, statusId, assigneeIds, estimateMinutes } or clearAssignee /
 // clearEstimateMinutes (see subtaskChanges in utils/task.js)
 export const updateSubtask = (projectId, parentId, subtaskId, changes) =>
   api.patch(`${tasksPath(projectId)}/${parentId}/subtasks/${subtaskId}`, changes).then((res) => res.data);

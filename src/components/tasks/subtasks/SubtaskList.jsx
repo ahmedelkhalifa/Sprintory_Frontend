@@ -6,13 +6,14 @@ import AddSubtask from "./AddSubtask";
 import { listSubtasks } from "../../../api/tasksApi";
 import { useAsync } from "../../../hooks/useAsync";
 import { useTasksChanged } from "../../../hooks/useTasksChanged";
+import { useReloadOnFocus } from "../../reports/useReloadOnFocus";
 import { TASK_ERROR_MESSAGES } from "../../../constants/tasks";
 import { subtaskProgress } from "../../../utils/task";
 
 // A task page's "Subtasks" section (PMP-132): how many are done ("3 / 5 done", counted by the backend from the
 // Done-category columns, so it comes from the `parent`'s response), the subtasks oldest first, and Add subtask.
 // One level only, so a subtask's own page doesn't show this. After any change the list reloads and `onChanged`
-// refreshes the parent, whose counts moved. `onOpenTask(id)` (the board's windows) opens a subtask inside the window.
+// refreshes the parent, whose counts moved; it also reloads when the window regains focus. `onOpenTask(id)` (the board's windows) opens a subtask inside the window.
 const SubtaskList = ({ workspace, project, parent, columns, members, canEdit, onChanged, onOpenTask }) => {
   const state = useAsync((signal) => listSubtasks(project.id, parent.id, signal), [project.id, parent.id], {
     fallback: "Couldn't load the subtasks. Please try again.",
@@ -28,6 +29,9 @@ const SubtaskList = ({ workspace, project, parent, columns, members, canEdit, on
   };
   // a deleted subtask came back (Undo)
   useTasksChanged(project.id, changed);
+  // a merged pull request moves linked subtasks to Done in the background (integrations-docs §4.5); the parent's
+  // counts reload on focus in TaskView
+  useReloadOnFocus(state.reload);
 
   return (
     <Box sx={{ mt: 4 }}>
