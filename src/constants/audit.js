@@ -17,6 +17,7 @@ export const AUDIT_ACTIONS = {
   MEMBER_REMOVED: { area: "WORKSPACE", label: "Member removed" },
   MEMBER_LEFT: { area: "WORKSPACE", label: "Member left" },
   WORKSPACE_ROLE_CHANGED: { area: "WORKSPACE", label: "Workspace role changed" },
+  AI_SETTINGS_UPDATED: { area: "WORKSPACE", label: "Assistant settings changed" },
   TEAM_CREATED: { area: "TEAM", label: "Team created" },
   TEAM_RENAMED: { area: "TEAM", label: "Team renamed" },
   TEAM_DELETED: { area: "TEAM", label: "Team deleted" },
@@ -80,8 +81,13 @@ export const AUDIT_FIELD_LABELS = {
   reason: "Reason",
   archiveReason: "Reason",
   task: "Task",
+  // assistant settings (PMP-196): null limit = the server maximum
+  enabled: "Assistant",
+  monthlyTokenLimit: "Monthly token limit",
 };
 
 // the backend never stores secrets, so none can come back; a change of a field that looks like one is dropped
 // anyway, so a mistake on the server can't reach the screen (story: no passwords, tokens or links in entries)
 export const SENSITIVE_FIELD = /pass(word)?|token|secret|credential|hash|link/i;
+// fields the pattern would drop by their name but that hold no secret: the assistant's monthly token *limit* is a number
+export const SAFE_FIELDS = new Set(["monthlyTokenLimit"]);

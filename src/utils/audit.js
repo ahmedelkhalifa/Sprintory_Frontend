@@ -2,9 +2,11 @@ import {
   AUDIT_ACTIONS,
   AUDIT_ACTION_GROUPS,
   AUDIT_FIELD_LABELS,
+  SAFE_FIELDS,
   SENSITIVE_FIELD,
 } from "../constants/audit.js";
 import { TEMPLATES } from "../constants/projects.js";
+import { formatTokens } from "./assistant.js";
 import { projectRoleLabel } from "./project.js";
 import { ROLE_LABEL } from "./workspace.js";
 
@@ -128,6 +130,9 @@ const VALUE_FORMATS = {
   roles: (value) => value.split(", ").map((role) => projectRoleLabel(role)).join(", "),
   template: (value) => TEMPLATES[value]?.label ?? value,
   percent: (value) => (/^\d+$/.test(value) ? `${value}%` : value),
+  // assistant settings (PMP-196)
+  enabled: (value) => (value === "true" ? "On" : value === "false" ? "Off" : value),
+  monthlyTokenLimit: (value) => (/^\d+$/.test(value) ? formatTokens(value) : value),
 };
 
 const formatValue = (field, value) => {
@@ -140,7 +145,7 @@ const formatValue = (field, value) => {
 // through) or "changed" (old → new). Changes of anything that looks like a password, token or link are dropped
 export const visibleChanges = (entry) =>
   (Array.isArray(entry?.changes) ? entry.changes : [])
-    .filter((change) => change && !SENSITIVE_FIELD.test(String(change.field ?? "")))
+    .filter((change) => change && (SAFE_FIELDS.has(change.field) || !SENSITIVE_FIELD.test(String(change.field ?? ""))))
     .map((change, index) => {
       const hasOld = change.oldValue !== null && change.oldValue !== undefined && change.oldValue !== "";
       const hasNew = change.newValue !== null && change.newValue !== undefined && change.newValue !== "";
@@ -173,6 +178,20 @@ const SENTENCES = {
   MEMBER_REMOVED: ({ actor, target }) => `${actor} removed ${target} from the workspace`,
   MEMBER_LEFT: ({ target }) => `${target} left the workspace`,
   WORKSPACE_ROLE_CHANGED: ({ actor, target, c }) => `${actor} changed ${target}'s workspace role${fromTo(c.role)}`,
+  // `enabled` and the limit are each in the entry only when they changed; no new limit means back to the maximum
+  AI_SETTINGS_UPDATED: ({ actor, c }) => {
+    const parts = [];
+    if (c.enabled) parts.push(`turned the assistant ${c.enabled.newText === "On" ? "on" : "off"}`);
+    if (c.monthlyTokenLimit) {
+      const { oldText, newText } = c.monthlyTokenLimit;
+      parts.push(
+        newText
+          ? `${oldText ? "changed" : "set"} the monthly token limit${fromTo(c.monthlyTokenLimit)}${oldText ? "" : ` to ${newText}`}`
+          : "reset the monthly token limit to the maximum",
+      );
+    }
+    return `${actor} ${parts.length > 0 ? parts.join(" and ") : "changed the assistant settings"}`;
+  },
   TEAM_CREATED: ({ actor, target }) => `${actor} created the team "${target}"`,
   TEAM_RENAMED: ({ actor, target, c }) =>
     c.name?.oldText && c.name?.newText
