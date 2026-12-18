@@ -101,11 +101,12 @@ export const slackSwitchRequest = (channel, change = {}) => {
 };
 
 // the audit log's one value for all switches, "SlackSwitches[sprintEvents=true, taskDone=false, ...]", as the ones that
-// are on: "Sprint events, File synchronization", "None"; any other text stays as it is. The word in front is a Java class
-// name, which the backend already renamed once (from "Switches"), so any name ending in it counts
+// are on: "File synchronization, Sprint events", "None"; any other text stays as it is. File sync comes first: the table
+// cuts long values, and who started sharing files must never be cut off. The word in front is a Java class name, which
+// the backend already renamed once (from "Switches"), so any name ending in it counts
 export const slackSwitchesText = (value) => {
   if (!/^\w*Switches\[.*\]$/.test(value)) return value;
-  const on = [...SLACK_SWITCHES, SLACK_FILE_SWITCH].filter(({ field }) => value.includes(`${field}=true`)).map(({ label }) => label);
+  const on = [SLACK_FILE_SWITCH, ...SLACK_SWITCHES].filter(({ field }) => value.includes(`${field}=true`)).map(({ label }) => label);
   return on.join(", ") || "None";
 };
 

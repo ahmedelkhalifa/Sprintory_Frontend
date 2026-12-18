@@ -380,5 +380,9 @@ test("turning file sync on shows in the audit log", () => {
       changes: [{ field: "switches", oldValue: value(false), newValue: value(true) }],
     }),
   );
-  assert.deepEqual([change.kind, change.oldText, change.newText], ["changed", "Task done", "Task done, File synchronization"]);
+  assert.deepEqual([change.kind, change.oldText, change.newText], ["changed", "Task done", "File synchronization, Task done"]);
+  // the table cuts long values: with every switch on it is still there
+  const all = value(true).replaceAll("false", "true");
+  const [full] = visibleChanges(entry(32, "2026-12-16T10:00:00Z", { changes: [{ field: "switches", oldValue: null, newValue: all }] }));
+  assert.match(truncateText(full.newText).text, /File synchronization/);
 });

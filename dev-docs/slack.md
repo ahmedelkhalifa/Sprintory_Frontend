@@ -100,8 +100,8 @@ of the app reads as "name already in use"; `SLACK_MESSAGES` keeps the backend's 
   Project Managers, once per episode) open `settings/integrations`; clicked while already there, the card loads again.
 - **Audit log**: labels for `SLACK_CHANNEL_CONNECTED`, `SLACK_CHANNEL_DISCONNECTED` and `SLACK_SWITCHES_CHANGED`.
   The changes are `slackChannel` (Slack's ids, "T123/C123") and `switches`, the Java text of all switches
-  (`SlackSwitches[sprintEvents=true, ...]`), shown as the ones that are on, file sync included: "Sent to Slack: Task done
-  → Task done, File synchronization" (`slackSwitchesText`; it depends on that text, so check it when the backend changes it).
+  (`SlackSwitches[sprintEvents=true, ...]`), shown as the ones that are on, file sync first (the table cuts long values):
+  "Sent to Slack: Task done → File synchronization, Task done" (`slackSwitchesText`; it depends on that text, so check it when the backend changes it).
 
 ## Gaps
 
