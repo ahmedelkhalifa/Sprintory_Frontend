@@ -6,6 +6,7 @@ import {
 } from "../constants/audit.js";
 import { TEMPLATES } from "../constants/projects.js";
 import { projectRoleLabel } from "./project.js";
+import { slackSwitchesText } from "./slack.js";
 import { ROLE_LABEL } from "./workspace.js";
 
 // "PROJECT_ROLES_CHANGED" -> "Project roles changed"; "failedAttempts" -> "Failed attempts"
@@ -124,6 +125,7 @@ export const filtersToSearchParams = (filters) => {
 // contain "MEMBER" stays as written). A set of project roles is one "A, B" string; MEMBER is "Member" here,
 // the entry doesn't say whether the project is Scrum
 const VALUE_FORMATS = {
+  switches: slackSwitchesText,
   role: (value) => ROLE_LABEL[value] ?? value,
   roles: (value) => value.split(", ").map((role) => projectRoleLabel(role)).join(", "),
   template: (value) => TEMPLATES[value]?.label ?? value,
@@ -137,18 +139,20 @@ const formatValue = (field, value) => {
 
 // what changed, ready to show: [{ key, label, kind, oldText, newText }].
 // kind: "added" (oldValue null: only the new value is shown), "removed" (newValue null: the old value, struck
-// through) or "changed" (old → new). Changes of anything that looks like a password, token or link are dropped
+// through), "changed" (old → new) or "same" (sent twice the same, it only says what the entry is about, like the Slack
+// channel whose switches changed: shown once). Changes of anything that looks like a password, token or link are dropped
 export const visibleChanges = (entry) =>
   (Array.isArray(entry?.changes) ? entry.changes : [])
     .filter((change) => change && !SENSITIVE_FIELD.test(String(change.field ?? "")))
     .map((change, index) => {
       const hasOld = change.oldValue !== null && change.oldValue !== undefined && change.oldValue !== "";
       const hasNew = change.newValue !== null && change.newValue !== undefined && change.newValue !== "";
+      const bothKind = change.oldValue === change.newValue ? "same" : "changed";
       return {
         key: `${index}-${change.field}`,
         field: change.field,
         label: AUDIT_FIELD_LABELS[change.field] ?? humanize(change.field),
-        kind: hasOld && hasNew ? "changed" : hasNew ? "added" : "removed",
+        kind: hasOld && hasNew ? bothKind : hasNew ? "added" : "removed",
         oldText: hasOld ? formatValue(change.field, change.oldValue) : "",
         newText: hasNew ? formatValue(change.field, change.newValue) : "",
       };

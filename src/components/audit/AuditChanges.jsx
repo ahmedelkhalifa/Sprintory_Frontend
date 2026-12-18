@@ -16,7 +16,7 @@ const Value = ({ text, strike = false }) => {
 };
 
 // What an entry changed, one line per change: "Roles: Member → Project Manager, Member".
-// Added (nothing before) shows the new value, removed (nothing after) the old one struck through.
+// Added (nothing before) shows the new value, removed (nothing after) the old one struck through, same just the value.
 const AuditChanges = ({ entry }) => {
   const changes = visibleChanges(entry);
   if (changes.length === 0) {
@@ -39,6 +39,7 @@ const AuditChanges = ({ entry }) => {
               <Value text={change.oldText} /> → <Value text={change.newText} />
             </>
           )}
+          {change.kind === "same" && <Value text={change.newText} />}
           {change.kind === "added" && (
             <>
               <Value text={change.newText} />

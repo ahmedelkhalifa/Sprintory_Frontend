@@ -8,6 +8,7 @@ import AttachFileDialog from "./AttachFileDialog";
 import FileTasksDialog from "./FileTasksDialog";
 import DeleteFileDialog from "./DeleteFileDialog";
 import AttachmentViewer from "../tasks/attachments/AttachmentViewer";
+import SlackFilesNotice from "../integrations/SlackFilesNotice";
 import LoadState from "../general/LoadState";
 import Pager from "../general/Pager";
 import SearchField from "../general/SearchField";
@@ -203,6 +204,9 @@ const ProjectFilesTab = ({ workspace, project, writable }) => {
             }}
           />
         )}
+
+        {/* who uploads should know first when new files are also copied to Slack (slack-docs.md §12.1) */}
+        {canUpload && <SlackFilesNotice projectId={project.id} sx={{ mx: { xs: 2, sm: 3 }, mb: 2 }} />}
 
         {(upload.submitting || error) && (
           <Box sx={{ px: { xs: 2, sm: 3 }, pb: 2 }}>

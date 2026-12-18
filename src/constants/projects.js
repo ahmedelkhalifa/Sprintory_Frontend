@@ -113,6 +113,6 @@ export const PERMISSIONS = {
   ALLOCATION_VIEW_OWN: "ALLOCATION_VIEW_OWN", // see your own allocations; only holders can be allocated (not Viewers)
   MILESTONE_MANAGE: "MILESTONE_MANAGE", // create, edit, delete, restore milestones (PMP-46: PM, PO)
   MILESTONE_LINK: "MILESTONE_LINK", // link and unlink tasks to milestones (PMP-46: all roles except Viewer)
-  INTEGRATION_MANAGE: "INTEGRATION_MANAGE", // connect / disconnect GitHub repositories, auto-move (PMP-58: PM, every workspace admin)
+  INTEGRATION_MANAGE: "INTEGRATION_MANAGE", // connect / disconnect GitHub repositories and Slack channels, their switches (R28: PM, every workspace admin)
   CALENDAR_FEED: "CALENDAR_FEED", // create, regenerate, delete your own iCal feed of the project (PMP-59: all roles except Viewer)
 };

@@ -40,6 +40,9 @@ export const AUDIT_ACTIONS = {
   GITHUB_REPOSITORY_DISCONNECTED: { area: "PROJECT", label: "GitHub repository disconnected" },
   GITHUB_AUTO_MOVE_CHANGED: { area: "PROJECT", label: "GitHub auto-move changed" },
   GITHUB_BRANCH_COMMITS_CHANGED: { area: "PROJECT", label: "GitHub branch commits changed" },
+  SLACK_CHANNEL_CONNECTED: { area: "PROJECT", label: "Slack channel connected" },
+  SLACK_CHANNEL_DISCONNECTED: { area: "PROJECT", label: "Slack channel disconnected" },
+  SLACK_SWITCHES_CHANGED: { area: "PROJECT", label: "Slack updates changed" },
   PROJECT_FILE_DELETED: { area: "PROJECT", label: "Project file deleted" },
   TASK_DELETED: { area: "TASK", label: "Task deleted" },
   TASK_RESTORED: { area: "TASK", label: "Task restored" },
@@ -67,6 +70,8 @@ export const AUDIT_FIELD_LABELS = {
   repository: "Repository",
   autoMove: "Auto-move on merge",
   branchCommits: "Link branch commits",
+  // a Slack channel's switches (R28), one value with all of them; file sync isn't an update, so not "Updates posted"
+  switches: "Sent to Slack",
   team: "Team",
   viaTeam: "Via team",
   failedAttempts: "Failed attempts",
