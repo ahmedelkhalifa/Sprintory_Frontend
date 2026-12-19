@@ -1,6 +1,7 @@
+import { Link as RouterLink } from "react-router-dom";
 import { Box, Link, Typography } from "@mui/material";
 import QuietChip from "../general/QuietChip";
-import { insightScore, insightSeverity, insightTypeLabel } from "../../utils/insight";
+import { insightScore, insightSeverity, insightSubjectLabel, insightTypeLabel, insightSpokenName } from "../../utils/insight";
 
 // An insight's severity in words, with its color only on the dot
 export const SeverityChip = ({ severity }) => {
@@ -9,8 +10,13 @@ export const SeverityChip = ({ severity }) => {
 };
 
 // One insight in a list, on the Overview's card and the Assistant page: its severity, type and score, its title, the
-// "Why?" that opens the explanation, and the caller's own `action` (Dismiss / Undo) next to it. All of it is plain text
-const InsightRow = ({ insight, px, divider, onWhy, action }) => (
+// "Why?" that opens the explanation, the suggested actions that have a page (`links`: [{ label, to }], each opens the
+// page where the change is made by hand) and the caller's own `action` (Dismiss / Undo) next to them. Under a risk's
+// general title goes who or what it is about (`subject.label`), so rows of one kind differ. All plain text
+const InsightRow = ({ insight, px, divider, onWhy, action, links = [] }) => {
+  const subject = insightSubjectLabel(insight);
+  const spoken = insightSpokenName(insight);
+  return (
   <Box
     component="li"
     sx={{ listStyle: "none", px, py: 1.5, ...(divider && { borderBottom: 1, borderColor: "divider" }) }}
@@ -24,21 +30,40 @@ const InsightRow = ({ insight, px, divider, onWhy, action }) => (
     <Typography variant="body2" sx={{ mt: 0.75, fontWeight: 500, overflowWrap: "anywhere" }}>
       {insight.title}
     </Typography>
-    <Box sx={{ display: "flex", alignItems: "center", gap: 2, mt: 0.5, minHeight: 28 }}>
+    {subject && (
+      <Typography variant="body2" sx={{ color: "text.secondary", overflowWrap: "anywhere" }}>
+        {subject}
+      </Typography>
+    )}
+    <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: 2, rowGap: 0.25, mt: 0.5, minHeight: 28 }}>
       <Link
         component="button"
         type="button"
         variant="body2"
         underline="hover"
         aria-haspopup="dialog"
-        aria-label={`Why? ${insight.title}`}
+        aria-label={`Why? ${spoken}`}
         onClick={() => onWhy(insight)}
       >
         Why?
       </Link>
+      {links.map((link, index) => (
+        <Link
+          key={`${index}:${link.to}`}
+          component={RouterLink}
+          to={link.to}
+          variant="body2"
+          underline="hover"
+          aria-label={`${link.label}: ${spoken}`}
+          sx={{ overflowWrap: "anywhere" }}
+        >
+          {link.label}
+        </Link>
+      ))}
       {action}
     </Box>
   </Box>
-);
+  );
+};
 
 export default InsightRow;

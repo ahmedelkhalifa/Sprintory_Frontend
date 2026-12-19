@@ -2,6 +2,7 @@ import { Link as RouterLink } from "react-router-dom";
 import { Box, Button, Paper, Stack, Typography } from "@mui/material";
 import LoadState from "../general/LoadState";
 import NoWorkAccess from "../tasks/NoWorkAccess";
+import SprintRiskBanner from "../assistant/SprintRiskBanner";
 import CurrentSprintPanel from "./CurrentSprintPanel";
 import SprintList from "./SprintList";
 import { loadWork } from "../tasks/loadWork";
@@ -67,6 +68,7 @@ const SprintsTab = ({ workspace, project, writable }) => {
 
   return (
     <Stack spacing={3} sx={revealChildren(0)}>
+      {active && <SprintRiskBanner workspace={workspace} project={project} sprint={active} />}
       {active ? (
         <CurrentSprintPanel
           workspace={workspace}

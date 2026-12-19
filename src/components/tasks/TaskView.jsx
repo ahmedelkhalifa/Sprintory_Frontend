@@ -16,6 +16,7 @@ import TaskDeleteAction from "./TaskDeleteAction";
 import TaskDescription from "./TaskDescription";
 import TaskStatusSelect from "./TaskStatusSelect";
 import WontDoMark from "./WontDoMark";
+import RiskMarker from "../assistant/RiskMarker";
 import TaskTitleField from "./TaskTitleField";
 import TaskValueSelect from "./TaskValueSelect";
 import TaskWatchToggle from "./TaskWatchToggle";
@@ -85,7 +86,9 @@ const TaskView = ({
     toChanges: taskChanges,
     send: (changes) => updateTask(project.id, task.id, changes),
     onSaved: (result) => {
-      setTask(result);
+      // a change's answer has no risk (the backend leaves it null); the one before stays until the task is read again
+      setTask((prev) => ({ ...result, riskLevel: prev.riskLevel }));
+      refreshCounts();
       // in a window the board shows the WIP warning itself
       if (layout === "page") setWipNotice(wipWarningText(result.wipWarning, columns));
       onChanged?.(result);
@@ -132,7 +135,13 @@ const TaskView = ({
     getTask(project.id, task.id)
       .then((fresh) => {
         if (request !== refreshCount.current) return;
-        setTask((prev) => ({ ...prev, subtaskDone: fresh.subtaskDone, subtaskTotal: fresh.subtaskTotal }));
+        // the delay risk (PMP-198) moves with dates, blockers, subtasks and the assignee, and only a read has it
+        setTask((prev) => ({
+          ...prev,
+          subtaskDone: fresh.subtaskDone,
+          subtaskTotal: fresh.subtaskTotal,
+          riskLevel: fresh.riskLevel ?? null,
+        }));
       })
       .catch(() => {}); // the counts stay as they were; the list itself already shows the change
   }, [project.id, task.id]);
@@ -232,6 +241,7 @@ const TaskView = ({
       onChanged={(list) => {
         // the derived state comes with the lists; the rest of the task didn't change
         setTask((prev) => ({ ...prev, blocked: list.blocked, openBlockers: list.openBlockers }));
+        refreshCounts();
         setHistoryChanges((count) => count + 1);
         onChanged?.();
       }}
@@ -258,6 +268,8 @@ const TaskView = ({
         onChange={(statusId) => saveFields({ statusId })}
       />
       <WontDoMark task={task} />
+      {/* a WARNING or CRITICAL delay risk (PMP-198) with its Why? */}
+      <RiskMarker task={task} size={20} />
       <Box sx={{ flexGrow: 1 }} />
       {/* a personal setting, so also for viewers and archived projects */}
       <TaskWatchToggle projectId={project.id} taskId={task.id} />
@@ -340,7 +352,7 @@ const TaskView = ({
           withFlag
           writable={canEdit} // not read-only: workspace and project both open for changes
           onUpdated={(updated) => {
-            setTask(updated);
+            setTask((prev) => ({ ...updated, riskLevel: prev.riskLevel }));
             setHistoryChanges((c) => c + 1);
             onChanged?.(updated);
           }}

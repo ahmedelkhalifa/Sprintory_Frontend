@@ -5,6 +5,7 @@ import { Box, Tooltip, Typography } from "@mui/material";
 import ReplayRoundedIcon from "@mui/icons-material/ReplayRounded";
 import AccountTreeOutlinedIcon from "@mui/icons-material/AccountTreeOutlined";
 import AssigneeFace from "../tasks/AssigneeFace";
+import RiskMarker from "../assistant/RiskMarker";
 import BlockedMark from "../tasks/dependencies/BlockedMark";
 import WontDoMark from "../tasks/WontDoMark";
 import MilestoneChip from "../milestones/MilestoneChip";
@@ -76,6 +77,8 @@ export const BoardCardContent = ({ task, estimates = false, raised = false, lift
                 )}
                 {/* an open blocker (PMP-45): the tooltip lists them */}
                 <BlockedMark task={task} size={16} />
+                {/* a WARNING or CRITICAL delay risk (PMP-198): Why? opens from the marker */}
+                <RiskMarker task={task} size={16} />
                 <AssigneeFace assignees={task.assignees} assignee={task.assignee} />
             </Box>
 

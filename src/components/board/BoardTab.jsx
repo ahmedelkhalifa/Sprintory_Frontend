@@ -10,6 +10,7 @@ import MoveConfirmDialog from "../tasks/MoveConfirmDialog";
 import NoWorkAccess from "../tasks/NoWorkAccess";
 import TaskFilterBar from "../tasks/filters/TaskFilterBar";
 import { collisionDetection, isBelow, dropAnimationFor, DND_MEASURING } from "../tasks/dnd";
+import TaskRiskProvider from "../assistant/TaskRiskProvider";
 import { loadWork } from "../tasks/loadWork";
 import BoardColumn from "./BoardColumn";
 import BoardSkeleton from "./BoardSkeleton";
@@ -331,6 +332,7 @@ const BoardTab = ({
 
   // the header and filters come in first, then the columns from left to right (once, when the board arrives)
   return (
+    <TaskRiskProvider project={project}>
     <Box>
       <Box sx={reveal(0)}>
         <TaskFilterBar
@@ -469,6 +471,7 @@ const BoardTab = ({
         </Alert>
       </Snackbar>
     </Box>
+    </TaskRiskProvider>
   );
 };
 

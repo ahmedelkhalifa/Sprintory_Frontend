@@ -1,10 +1,10 @@
-# Assistant: insights and "Why?" (PMP-194)
+# Assistant: insights, "Why?" and risks (PMP-194, PMP-198)
 
 Summary of the backend's `docs/ai-docs.md` (story PMP-192, backend PMP-193), for the frontend. API in
 [insightsApi.js](../src/api/insightsApi.js), pure helpers in [utils/insight.js](../src/utils/insight.js), screens in
 [src/components/assistant/](../src/components/assistant/). The backend is in its main, **but no production rule is
-registered yet**, so the real answer is always an empty list and the screens say so. The rules come with later stories
-(priorities, delay risks, bottlenecks) and need no new request here.
+registered in PMP-192**; since then the priority rules (PMP-197, backend `ai-docs.md` §12) and the delay-risk and bottleneck
+rules (PMP-198, §13) are. The screens need no new request for any of them.
 
 ## What it is
 
@@ -73,3 +73,48 @@ projects." instead of "No issues found.", without a request.
 section or rule). A row leaves its list only after the `204`; then both lists load again. A failed request keeps the row
 and says why; a `404` loads the lists again, because the facts changed. Nothing is stored in the browser. Not
 real-time: the lists load with the page and when the window regains focus.
+
+## Delay risks and bottlenecks (PMP-198, backend `ai-docs.md` §13)
+
+Two rules, `delay-risk-v1` (`DELAY_RISK`: an open task with a due date, the active Scrum sprint when it is Behind, a
+milestone due within 14 days) and `bottleneck-v1` (`BOTTLENECK`: overloaded person, too much in progress, stuck column,
+Kanban WIP exceeded, blocking hub, unassigned sprint work). Scores, factors, severity (WARNING from 40, CRITICAL from 70)
+and visibility (workload-based factors and person findings only for PM, PO, SM) are all the backend's; **the frontend
+never works any of it out** and never hides or adds a factor itself.
+
+- **Assistant page, Risks** ([AssistantPage](../src/components/assistant/AssistantPage.jsx)): one section with two tabs,
+  **Delays** (`DELAY_RISK`) and **Bottlenecks** (`BOTTLENECK`, `RISK_TABS`), each with its own count and empty text. Both
+  come from the one list request, so switching tabs asks for nothing. Every row has Why?, its suggested actions and Dismiss.
+- **Actions are advice until proposals exist**: each action the backend allowed (it already filtered by permission) that
+  has a page is a link that opens it, `insightActionPath` in [utils/insight.js](../src/utils/insight.js):
+
+  | Action | Opens |
+  | --- | --- |
+  | `REASSIGN_TASK`, `RESCHEDULE_TASK`, `RAISE_TASK_PRIORITY`, `SET_PRIORITY`, `SPLIT_TASK`, `REVIEW_ASSIGNMENT` | the task's page |
+  | `REPRIORITIZE_TASK` ("Move to top of backlog"), `MOVE_OUT_OF_SPRINT`, `REVIEW_SPRINT_SCOPE` | the Backlog |
+  | `RESCHEDULE_MILESTONE` | the milestone's page |
+  | `ADJUST_ALLOCATION` | the Allocations page for that person (`?user=`) |
+
+  An unknown type, or an id that isn't a positive whole number, gives no link; the label is the backend's ("Reassign to Amir (40%)").
+  A row shows the first three links (`ROW_LINKS_MAX`: a stuck column or a person with too many tasks can come with one
+  per task); the Why? panel links every action, each by its own parameters. Nothing is applied from here.
+- **Who it is about**: the backend's risk titles are general ("Task at risk of delay") and the name is `subject.label`
+  ("MOB-42 Login page", a person, a milestone). `insightSubjectLabel` puts it under the title in rows (also on the
+  Overview card), in the Why? window and the sprint banner, and `insightSpokenName` adds it to the aria-labels of Why?,
+  Dismiss / Undo and the action links. Priorities never show it (their title names the task already), and neither does
+  any title that holds the label.
+- **Risk marker** ([RiskMarker](../src/components/assistant/RiskMarker.jsx)): task list and task responses carry a nullable
+  `riskLevel` (`WARNING` / `CRITICAL`, null when none or dismissed), so a board card and the task page's status row show an
+  icon with its words in the label without a request per card. A click loads the `DELAY_RISK` insights **once, on that
+  click**, matches the `TASK` subject (`taskRiskInsight`) and opens the Why?
+  ([TaskRiskProvider](../src/components/assistant/TaskRiskProvider.jsx), around the Board, the task windows and the task
+  page; a risk gone by then says so). **Mutation responses have `riskLevel: null`**, so [TaskView](../src/components/tasks/TaskView.jsx)
+  keeps the earlier level and reads the task again after a save, a dependency or milestone change, a subtask change and on
+  window focus; the Board reloads its tasks after every change anyway.
+- **Sprint banner** ([SprintRiskBanner](../src/components/assistant/SprintRiskBanner.jsx)): above the active sprint on the
+  Sprints tab, the `SPRINT` subject's delay risk (`sprintRiskInsight`) with its title and Why?; nothing for a sprint on
+  track, a closed project or a failed load.
+- **Milestones, columns and people**: milestone, column and person findings appear only in the Risks tabs.
+- The Overview card still shows the first three of the common sorted list, so risks compete with priorities.
+- Not in the frontend: the agent's `risks_and_bottlenecks` read tool, notifications, and the 1,000-task load target
+  (measured on the backend).
