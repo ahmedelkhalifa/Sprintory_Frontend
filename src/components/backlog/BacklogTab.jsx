@@ -18,7 +18,10 @@ import SprintHeader, { ListHeader } from "./SprintHeader";
 import SprintDialog from "./SprintDialog";
 import StartSprintDialog from "./StartSprintDialog";
 import QuickAddRow from "./QuickAddRow";
+import { SuggestedOrderButton, SuggestedOrderNote } from "./SuggestedOrder";
+import { useSuggestedPriorities } from "./useSuggestedPriorities";
 import { containerSx } from "./rowLayout";
+import WhyPanel from "../assistant/WhyPanel";
 import TaskPanel from "../tasks/TaskPanel";
 import NoWorkAccess from "../tasks/NoWorkAccess";
 import TaskFilterBar from "../tasks/filters/TaskFilterBar";
@@ -34,6 +37,7 @@ import { useTaskFilterMatches } from "../../hooks/useTaskFilterMatches";
 import { PERMISSIONS } from "../../constants/projects";
 import { TASK_ERROR_MESSAGES } from "../../constants/tasks";
 import { errorMessage } from "../../utils/apiError";
+import { inSuggestedOrder, priorityInsight, suggestionFor } from "../../utils/priority";
 import { can } from "../../utils/project";
 import {
   backlogView,
@@ -71,6 +75,8 @@ const NOT_ALLOWED = {
 // `taskVersion` goes up when a task is created outside the tab (the project header's Create task window).
 // `filters` come from the filter bar (shared with the Board): the backend says which tasks match, the lists show
 // only those (their counts and estimates still cover every task).
+// The Assistant (PMP-197) adds a hint to the tasks whose priority should go up, and "Sort by suggested order": a view of
+// the backlog only, so nothing is dragged or ranked while it's on.
 const BacklogTab = ({ project, writable, taskVersion = 0, filters, onFiltersChange }) => {
   const canView = can(project, PERMISSIONS.VIEW_WORK);
   // a reload, not a dependency: the lists stay on screen while the new task loads in
@@ -86,6 +92,11 @@ const BacklogTab = ({ project, writable, taskVersion = 0, filters, onFiltersChan
     enabled: canView,
   });
   const { reload: reloadMatches } = match;
+  const [bySuggestion, setBySuggestion] = useState(false);
+  const priorities = useSuggestedPriorities(project, bySuggestion);
+  const { reload: reloadPriorities } = priorities;
+  const [why, setWhy] = useState(null); // the suggestion whose "Why?" is open
+  const openWhy = useCallback((suggestion) => setWhy(priorityInsight(suggestion)), []);
   // only changes while the tab is open: the first load already has every task created before it
   const seenTaskVersion = useRef(taskVersion);
   useEffect(() => {
@@ -93,7 +104,8 @@ const BacklogTab = ({ project, writable, taskVersion = 0, filters, onFiltersChan
     seenTaskVersion.current = taskVersion;
     reloadBacklog();
     reloadMatches(); // the new task may match the filters
-  }, [taskVersion, reloadBacklog, reloadMatches]);
+    reloadPriorities();
+  }, [taskVersion, reloadBacklog, reloadMatches, reloadPriorities]);
   // moves show at once and are sent in the background; the loaded data wins again after the next load
   const [optimistic, setOptimistic] = useState({ source: null, state: null });
   const [openTaskId, setOpenTaskId] = useState(null);
@@ -124,6 +136,7 @@ const BacklogTab = ({ project, writable, taskVersion = 0, filters, onFiltersChan
     onChange: () => {
       reloadBacklog();
       reloadMatches();
+      reloadPriorities();
       milestonesState.reload();
     },
   });
@@ -173,7 +186,8 @@ const BacklogTab = ({ project, writable, taskVersion = 0, filters, onFiltersChan
   const movesFor = useCallback(
     (task, sprintId) => {
       const moves = [];
-      if (sprintId === null && mayMove(null, null)) {
+      // the top and bottom of the saved order aren't the ones on screen while it's sorted by suggestion
+      if (sprintId === null && !bySuggestion && mayMove(null, null)) {
         const index = view.backlog.findIndex((t) => t.id === task.id);
         const last = view.backlog.at(-1);
         if (index > 0) moves.push({ label: "Move to top of backlog", sprintId: null, afterTaskId: null });
@@ -190,7 +204,7 @@ const BacklogTab = ({ project, writable, taskVersion = 0, filters, onFiltersChan
       }
       return moves.map((move) => ({ ...move, taskId: task.id }));
     },
-    [view, mayMove, canPlan],
+    [view, mayMove, canPlan, bySuggestion],
   );
 
   if (!canView) return <NoWorkAccess />;
@@ -217,13 +231,17 @@ const BacklogTab = ({ project, writable, taskVersion = 0, filters, onFiltersChan
   const reload = () => {
     backlogState.reload();
     match.reload();
+    reloadPriorities();
   };
+  // the saved order until the suggested one has loaded, or when it couldn't
+  const backlog = priorities.order.data ? inSuggestedOrder(view.backlog, priorities.order.data) : view.backlog;
 
   const listOf = (sprintId) =>
     sprintId === null ? view.backlog : view.sprints.find((sprint) => sprint.id === sprintId).tasks;
 
-  // rows in a sprint move only with MANAGE_SPRINTS; backlog rows with either permission
-  const canDragFrom = (sprintId) => !filtering && (sprintId === null ? canRank || canPlan : canPlan);
+  // rows in a sprint move only with MANAGE_SPRINTS; backlog rows with either permission. Not in the suggested order
+  // either: a drop would save a place that isn't the one on screen
+  const canDragFrom = (sprintId) => !filtering && !bySuggestion && (sprintId === null ? canRank || canPlan : canPlan);
 
   const lookup = (taskId) => findTask(view, taskId);
 
@@ -279,6 +297,8 @@ const BacklogTab = ({ project, writable, taskVersion = 0, filters, onFiltersChan
       <TaskRow
         key={task.id}
         task={task}
+        suggestion={suggestionFor(priorities.suggestions, task)}
+        onWhy={openWhy}
         sprintId={sprintId}
         canDrag={canDragFrom(sprintId)}
         getMoves={movesFor}
@@ -384,23 +404,45 @@ const BacklogTab = ({ project, writable, taskVersion = 0, filters, onFiltersChan
 
           <TaskList
             sprintId={null}
-            tasks={keep(view.backlog)}
+            tasks={keep(backlog)}
             highlight={highlighted(null)}
             emptyText={emptyText(
               view.backlog,
               canEditTasks ? "The backlog is empty. Add the first task in the row above." : "The backlog is empty.",
             )}
-            header={(fold) => <ListHeader fold={fold} title="Backlog" meta={backlogMeta(view.backlog)} />}
+            header={(fold) => (
+              <ListHeader
+                fold={fold}
+                title="Backlog"
+                meta={backlogMeta(view.backlog)}
+                actions={
+                  priorities.available &&
+                  view.backlog.length > 0 && <SuggestedOrderButton on={bySuggestion} onChange={setBySuggestion} />
+                }
+              />
+            )}
             // above the rows, so adding never needs scrolling past a long backlog
-            toolbar={canEditTasks && <QuickAddRow projectId={project.id} onCreated={reload} />}
+            toolbar={
+              <>
+                {bySuggestion && <SuggestedOrderNote order={priorities.order} />}
+                {canEditTasks && <QuickAddRow projectId={project.id} onCreated={reload} />}
+              </>
+            }
           >
-            {rows(view.backlog, null)}
+            {rows(backlog, null)}
           </TaskList>
         </Stack>
 
         {/* the row that follows the pointer while dragging, with the columns of the table it came from */}
         <DragOverlay dropAnimation={dropAnimation} style={containerSx}>
-          {draggedTask && <TaskRowContent task={draggedTask} raised lift={!dragging.byKeyboard} />}
+          {draggedTask && (
+            <TaskRowContent
+              task={draggedTask}
+              suggestion={suggestionFor(priorities.suggestions, draggedTask)}
+              raised
+              lift={!dragging.byKeyboard}
+            />
+          )}
         </DragOverlay>
       </DndContext>
 
@@ -414,6 +456,8 @@ const BacklogTab = ({ project, writable, taskVersion = 0, filters, onFiltersChan
         onClose={() => setOpenTaskId(null)}
         onChanged={reload}
       />
+
+      <WhyPanel insight={why} onClose={() => setWhy(null)} />
 
       {/* rendered from `shownDialog` (kept a moment after closing, so the window can play its close) */}
       {(shownDialog?.type === "create-sprint" || shownDialog?.type === "edit-sprint") && (
