@@ -24,6 +24,7 @@ import OpenInNewIcon from "@mui/icons-material/OpenInNew";
 import ViewSidebarOutlinedIcon from "@mui/icons-material/ViewSidebarOutlined";
 import WebAssetOutlinedIcon from "@mui/icons-material/WebAssetOutlined";
 import AccountTreeOutlinedIcon from "@mui/icons-material/AccountTreeOutlined";
+import TaskRiskProvider from "../assistant/TaskRiskProvider";
 import TaskView from "./TaskView";
 import SubtaskView from "./subtasks/SubtaskView";
 import { getTask } from "../../api/tasksApi";
@@ -202,7 +203,7 @@ const TaskPanel = ({ taskId, view = "sidebar", onViewChange, onClose, onChanged,
   const center = view === "center";
 
   return (
-    <>
+    <TaskRiskProvider project={project}>
       <Drawer
         anchor="right"
         open={open && !center}
@@ -238,7 +239,7 @@ const TaskPanel = ({ taskId, view = "sidebar", onViewChange, onClose, onChanged,
           </>
         )}
       </Dialog>
-    </>
+    </TaskRiskProvider>
   );
 };
 

@@ -3,7 +3,9 @@
 // never work out a score, an order or a reason themselves.
 import { PERMISSIONS } from "../constants/projects.js";
 import { canOpenProjectChat } from "./chat.js";
-import { can, isProjectActive, projectPath } from "./project.js";
+import { allocationsPath } from "./allocation.js";
+import { can, isProjectActive, milestonePath, projectPath, projectTabPath } from "./project.js";
+import { taskPath } from "./task.js";
 
 export const INSIGHT_TYPES = {
   PRIORITY: "Priority",
@@ -48,9 +50,15 @@ export const moreInsightsText = (data) => {
 };
 
 // the Assistant page's two lists, in the server's order. Each story adds its rules, the sections stay
+// the Risks section's two tabs (PMP-198), each with the findings of one type
+export const RISK_TABS = [
+  { id: "delays", title: "Delays", types: ["DELAY_RISK"], empty: "No delay risks right now." },
+  { id: "bottlenecks", title: "Bottlenecks", types: ["BOTTLENECK"], empty: "No bottlenecks right now." },
+];
+
 export const ASSISTANT_SECTIONS = [
   { id: "priorities", title: "Priorities", types: ["PRIORITY"], empty: "No priority suggestions right now." },
-  { id: "risks", title: "Risks", types: ["DELAY_RISK", "BOTTLENECK"], empty: "No delay risks or bottlenecks right now." },
+  { id: "risks", title: "Risks", types: ["DELAY_RISK", "BOTTLENECK"], empty: "No delay risks or bottlenecks right now.", tabs: RISK_TABS },
 ];
 export const sectionInsights = (data, section) =>
   (data?.insights ?? []).filter((insight) => section.types.includes(insight.type));
@@ -93,3 +101,62 @@ export const DISMISS_MESSAGES = {
   RESOURCE_NOT_FOUND: "This insight has changed, so the list was updated.",
   CONFLICT: null,
 };
+
+// ---- delay risks on tasks and sprints (PMP-198) ----
+
+// a task's `riskLevel` (WARNING, CRITICAL or null) comes with the task, worked out by the backend like the insight
+export const RISK_LEVELS = {
+  WARNING: { text: "Delay risk", tone: "warning.main" },
+  CRITICAL: { text: "Critical delay risk", tone: "error.main" },
+};
+
+// the marker's level, or null for anything else (no risk, a newer backend's word)
+export const riskLevelOf = (task) => (RISK_LEVELS[task?.riskLevel] ? task.riskLevel : null);
+export const riskText = (level) => RISK_LEVELS[level]?.text ?? "";
+
+// the delay-risk insight of one subject, as the backend sorted them: the first one wins
+const subjectInsight = (data, subjectType, subjectId) =>
+  (data?.insights ?? []).find(
+    (insight) => insight.type === "DELAY_RISK" && insight.subject?.type === subjectType && insight.subject?.id === subjectId,
+  ) ?? null;
+
+// what a marker's Why? opens: found in one DELAY_RISK list, never worked out here
+export const taskRiskInsight = (data, taskId) => subjectInsight(data, "TASK", taskId);
+// the active sprint's banner
+export const sprintRiskInsight = (data, sprintId) => subjectInsight(data, "SPRINT", sprintId);
+
+// ---- corrective actions ----
+
+// The suggested actions are advice until proposals exist: each opens the page where the change is made by hand. The ids
+// in `parameters` are the project's own, so a bad one (not a positive whole number) gives no link. null: no page
+const positive = (value) => (Number.isInteger(value) && value > 0 ? value : null);
+
+export const insightActionPath = (action, workspace, project) => {
+  const { taskId, sprintId, milestoneId, userId } = action?.parameters ?? {};
+  switch (action?.type) {
+    case "REASSIGN_TASK":
+    case "RESCHEDULE_TASK":
+    case "RAISE_TASK_PRIORITY":
+    case "REPRIORITIZE_TASK":
+    case "SPLIT_TASK":
+    case "REVIEW_ASSIGNMENT":
+      return positive(taskId) ? taskPath(workspace, project, taskId) : null;
+    // sprints are planned in the Backlog (Scrum only, like these actions)
+    case "MOVE_OUT_OF_SPRINT":
+      return projectTabPath(workspace, project, "backlog");
+    case "REVIEW_SPRINT_SCOPE":
+      return positive(sprintId) ? projectTabPath(workspace, project, "backlog") : null;
+    case "RESCHEDULE_MILESTONE":
+      return positive(milestoneId) ? milestonePath(workspace, project, milestoneId) : null;
+    case "ADJUST_ALLOCATION":
+      return positive(userId) ? allocationsPath(workspace, project, userId) : null;
+    default:
+      return null;
+  }
+};
+
+// the actions of an insight that have a page: [{ label, to }]
+export const insightActionLinks = (insight, workspace, project) =>
+  (insight?.suggestedActions ?? [])
+    .map((action) => ({ label: action.label, to: insightActionPath(action, workspace, project) }))
+    .filter((link) => link.to && link.label);

@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { Alert, Box, Button, FormControlLabel, Snackbar, Stack, Switch, TextField, Typography } from "@mui/material";
+import { Alert, Box, Button, FormControlLabel, Snackbar, Stack, Switch, Tab, Tabs, TextField, Typography } from "@mui/material";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import PageHeader from "../general/PageHeader";
 import SectionCard from "../general/SectionCard";
@@ -10,37 +10,94 @@ import InsightRow from "./InsightRow";
 import WhyPanel from "./WhyPanel";
 import { useInsightLists } from "./useInsightLists";
 import { useLatched } from "../../hooks/useLatched";
-import { ASSISTANT_SECTIONS, canSeeAssistant, closedProjectText, sectionInsights } from "../../utils/insight";
+import {
+  ASSISTANT_SECTIONS,
+  canSeeAssistant,
+  closedProjectText,
+  insightActionLinks,
+  sectionInsights,
+} from "../../utils/insight";
 
 const ROW_PX = { xs: 2, sm: 2.5 };
 
-// one list of insights under its title, with its own loading, error and empty state
-const InsightSection = ({ title, state, insights, empty, onWhy, renderAction }) => (
+// the rows of one list, with their own loading, error and empty state
+const InsightList = ({ label, state, insights, empty, onWhy, renderAction, renderLinks }) => (
+  <LoadState
+    loading={!state.data && !state.error}
+    error={state.error}
+    onRetry={state.reload}
+    isEmpty={insights.length === 0}
+    emptyMessage={empty}
+    rows={2}
+    avatar={false}
+  >
+    <Box component="ul" aria-label={label} sx={{ m: 0, p: 0 }}>
+      {insights.map((insight, index) => (
+        <InsightRow
+          key={insight.key}
+          insight={insight}
+          px={ROW_PX}
+          divider={index < insights.length - 1}
+          onWhy={onWhy}
+          links={renderLinks(insight)}
+          action={renderAction(insight)}
+        />
+      ))}
+    </Box>
+  </LoadState>
+);
+
+// one list of insights under its title
+const InsightSection = ({ title, state, insights, ...list }) => (
   <SectionCard title={title} count={state.data ? insights.length : undefined}>
-    <LoadState
-      loading={!state.data && !state.error}
-      error={state.error}
-      onRetry={state.reload}
-      isEmpty={insights.length === 0}
-      emptyMessage={empty}
-      rows={2}
-      avatar={false}
-    >
-      <Box component="ul" aria-label={title} sx={{ m: 0, p: 0 }}>
-        {insights.map((insight, index) => (
-          <InsightRow
-            key={insight.key}
-            insight={insight}
-            px={ROW_PX}
-            divider={index < insights.length - 1}
-            onWhy={onWhy}
-            action={renderAction(insight)}
-          />
-        ))}
-      </Box>
-    </LoadState>
+    <InsightList label={title} state={state} insights={insights} {...list} />
   </SectionCard>
 );
+
+// Risks (PMP-198): one section, two tabs (Delays, Bottlenecks), each in the server's order. The backend sends both types
+// in the one list, so switching tabs asks for nothing. A tab's count only appears once the list has loaded.
+const TabbedSection = ({ title, tabs, state, ...list }) => {
+  const [tabId, setTabId] = useState(tabs[0].id);
+  const tab = tabs.find((t) => t.id === tabId) ?? tabs[0];
+  const tabInsights = (t) => sectionInsights(state.data, t);
+  const panelId = `${title}-panel`;
+
+  return (
+    <SectionCard
+      title={title}
+      toolbar={
+        <Tabs
+          value={tab.id}
+          onChange={(_, value) => setTabId(value)}
+          aria-label={title}
+          variant="scrollable"
+          scrollButtons={false}
+          sx={{ minHeight: 36, "& .MuiTab-root": { minHeight: 36, py: 0 } }}
+        >
+          {tabs.map((t) => (
+            <Tab
+              key={t.id}
+              value={t.id}
+              id={`${title}-tab-${t.id}`}
+              aria-controls={panelId}
+              label={state.data ? `${t.title} ${tabInsights(t).length}` : t.title}
+            />
+          ))}
+        </Tabs>
+      }
+    >
+      <Box role="tabpanel" id={panelId} aria-labelledby={`${title}-tab-${tab.id}`}>
+        <InsightList
+          label={`${title}: ${tab.title}`}
+          state={state}
+          insights={tabInsights(tab)}
+          empty={tab.empty}
+          {...list}
+        />
+      </Box>
+    </SectionCard>
+  );
+};
 
 // the chat comes with its own story: until then it only says so, and answers nothing
 const ChatPlaceholder = () => (
@@ -66,7 +123,7 @@ const ChatPlaceholder = () => (
 // server's order, and the place of the later chat. Every row explains itself ("Why?") and can be dismissed, for the caller
 // only, by everyone who sees the work, Viewers too; "Show dismissed" lists those with Undo. Read-only projects can't
 // change that. Not a tab: the Overview stays selected (ProjectPage's OVERVIEW_PAGES) and its card is the way in.
-const AssistantPage = ({ project, writable, onBack }) => {
+const AssistantPage = ({ workspace, project, writable, onBack }) => {
   const canView = canSeeAssistant(project);
   const closed = closedProjectText(project);
   const [showDismissed, setShowDismissed] = useState(false);
@@ -83,6 +140,9 @@ const AssistantPage = ({ project, writable, onBack }) => {
   const shownNotice = useLatched(notice);
 
   if (!canView) return <NoWorkAccess />;
+
+  // the actions the backend allowed for this caller that have a page: advice, the change is made by hand there
+  const renderLinks = (insight) => insightActionLinks(insight, workspace, project);
 
   const moveButton = (spoken, label, run) => (insight) => (
     <Button
@@ -124,17 +184,30 @@ const AssistantPage = ({ project, writable, onBack }) => {
           <Alert severity="info">{closed}</Alert>
         ) : (
           <Stack ref={lists} tabIndex={-1} spacing={3} role="group" aria-label="Insights" sx={{ outline: "none" }}>
-            {ASSISTANT_SECTIONS.map((section) => (
-              <InsightSection
-                key={section.id}
-                title={section.title}
-                state={active}
-                insights={sectionInsights(active.data, section)}
-                empty={section.empty}
-                onWhy={setWhy}
-                renderAction={moveButton("Dismiss", "Dismiss", dismiss)}
-              />
-            ))}
+            {ASSISTANT_SECTIONS.map((section) =>
+              section.tabs ? (
+                <TabbedSection
+                  key={section.id}
+                  title={section.title}
+                  tabs={section.tabs}
+                  state={active}
+                  onWhy={setWhy}
+                  renderLinks={renderLinks}
+                  renderAction={moveButton("Dismiss", "Dismiss", dismiss)}
+                />
+              ) : (
+                <InsightSection
+                  key={section.id}
+                  title={section.title}
+                  state={active}
+                  insights={sectionInsights(active.data, section)}
+                  empty={section.empty}
+                  onWhy={setWhy}
+                  renderLinks={renderLinks}
+                  renderAction={moveButton("Dismiss", "Dismiss", dismiss)}
+                />
+              ),
+            )}
             {showDismissed && (
               <InsightSection
                 title="Dismissed by you"
@@ -142,6 +215,7 @@ const AssistantPage = ({ project, writable, onBack }) => {
                 insights={dismissed.data?.insights ?? []}
                 empty="You haven't dismissed anything that still applies."
                 onWhy={setWhy}
+                renderLinks={renderLinks}
                 renderAction={moveButton("Undo dismissing", "Undo", restore)}
               />
             )}
@@ -150,7 +224,7 @@ const AssistantPage = ({ project, writable, onBack }) => {
         <ChatPlaceholder />
       </Stack>
 
-      <WhyPanel insight={why} onClose={() => setWhy(null)} />
+      <WhyPanel insight={why} onClose={() => setWhy(null)} workspace={workspace} project={project} />
 
       <Snackbar
         open={Boolean(notice)}

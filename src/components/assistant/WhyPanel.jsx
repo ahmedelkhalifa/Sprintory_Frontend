@@ -22,6 +22,7 @@ import {
   factorContribution,
   factorValue,
   factorWeight,
+  insightActionLinks,
   insightScore,
   insightTypeLabel,
   sourceLink,
@@ -109,12 +110,15 @@ const SourceList = ({ sources, onOpen }) => (
 // later the risk markers and proposals. It shows the numbers the rule used exactly as the backend sent them and never
 // adds them up itself. The suggested actions are only advice here: nothing in this window changes the project.
 // `insight` null closes it (Escape and the backdrop too); the focus goes back to the "Why?" that opened it.
-const WhyPanel = ({ insight, onClose }) => {
+// With the `workspace` and `project` the suggested actions that have a page become links to it (PMP-198: the change is
+// made by hand there, until proposals exist).
+const WhyPanel = ({ insight, onClose, workspace, project }) => {
   const titleId = useId();
   const shown = useLatched(insight);
   if (!shown) return null;
   const { factors = [], sources = [], ruleVersion } = shown.explanation ?? {};
   const actions = shown.suggestedActions ?? [];
+  const links = workspace && project ? insightActionLinks(shown, workspace, project) : [];
 
   return (
     <Dialog open={Boolean(insight)} onClose={onClose} maxWidth="sm" fullWidth aria-labelledby={titleId}>
@@ -148,14 +152,23 @@ const WhyPanel = ({ insight, onClose }) => {
         {actions.length > 0 && (
           <Part title="What you could do">
             <Box component="ul" sx={{ m: 0, pl: 2.5 }}>
-              {actions.map((action, index) => (
-                <Typography key={index} component="li" variant="body2" sx={{ overflowWrap: "anywhere" }}>
-                  {action.label}
-                </Typography>
-              ))}
+              {actions.map((action, index) => {
+                const to = links.find((link) => link.label === action.label)?.to;
+                return (
+                  <Typography key={index} component="li" variant="body2" sx={{ overflowWrap: "anywhere" }}>
+                    {to ? (
+                      <Link component={RouterLink} to={to} underline="hover" onClick={onClose}>
+                        {action.label}
+                      </Link>
+                    ) : (
+                      action.label
+                    )}
+                  </Typography>
+                );
+              })}
             </Box>
             <Typography variant="caption" component="p" sx={{ mt: 0.75, color: "text.secondary" }}>
-              Suggestions only: nothing changes until someone does it.
+              Suggestions only: nothing changes until someone makes the change.
             </Typography>
           </Part>
         )}

@@ -4,6 +4,7 @@ import LoadState from "../../components/general/LoadState";
 import PageLayout from "../../components/layouts/PageLayout";
 import NoWorkAccess from "../../components/tasks/NoWorkAccess";
 import ProjectStateBanner from "../../components/projects/ProjectStateBanner";
+import TaskRiskProvider from "../../components/assistant/TaskRiskProvider";
 import TaskView from "../../components/tasks/TaskView";
 import SubtaskView from "../../components/tasks/subtasks/SubtaskView";
 import { loadWork } from "../../components/tasks/loadWork";
@@ -59,6 +60,7 @@ const TaskPage = () => {
 
   return (
     <PageLayout>
+      <TaskRiskProvider project={project}>
       <ProjectStateBanner workspace={workspace} project={project} />
       {state.data?.parent ? (
         <SubtaskView
@@ -88,6 +90,7 @@ const TaskPage = () => {
           <LoadState loading={!state.error} error={state.error} onRetry={state.reload} rows={6} />
         </Paper>
       )}
+      </TaskRiskProvider>
     </PageLayout>
   );
 };

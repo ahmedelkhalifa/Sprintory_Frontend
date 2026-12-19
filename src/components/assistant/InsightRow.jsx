@@ -1,3 +1,4 @@
+import { Link as RouterLink } from "react-router-dom";
 import { Box, Link, Typography } from "@mui/material";
 import QuietChip from "../general/QuietChip";
 import { insightScore, insightSeverity, insightTypeLabel } from "../../utils/insight";
@@ -9,8 +10,9 @@ export const SeverityChip = ({ severity }) => {
 };
 
 // One insight in a list, on the Overview's card and the Assistant page: its severity, type and score, its title, the
-// "Why?" that opens the explanation, and the caller's own `action` (Dismiss / Undo) next to it. All of it is plain text
-const InsightRow = ({ insight, px, divider, onWhy, action }) => (
+// "Why?" that opens the explanation, the suggested actions that have a page (`links`: [{ label, to }], each opens the
+// page where the change is made by hand) and the caller's own `action` (Dismiss / Undo) next to them. All plain text
+const InsightRow = ({ insight, px, divider, onWhy, action, links = [] }) => (
   <Box
     component="li"
     sx={{ listStyle: "none", px, py: 1.5, ...(divider && { borderBottom: 1, borderColor: "divider" }) }}
@@ -24,7 +26,7 @@ const InsightRow = ({ insight, px, divider, onWhy, action }) => (
     <Typography variant="body2" sx={{ mt: 0.75, fontWeight: 500, overflowWrap: "anywhere" }}>
       {insight.title}
     </Typography>
-    <Box sx={{ display: "flex", alignItems: "center", gap: 2, mt: 0.5, minHeight: 28 }}>
+    <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: 2, rowGap: 0.25, mt: 0.5, minHeight: 28 }}>
       <Link
         component="button"
         type="button"
@@ -36,6 +38,19 @@ const InsightRow = ({ insight, px, divider, onWhy, action }) => (
       >
         Why?
       </Link>
+      {links.map((link, index) => (
+        <Link
+          key={`${index}:${link.to}`}
+          component={RouterLink}
+          to={link.to}
+          variant="body2"
+          underline="hover"
+          aria-label={`${link.label}: ${insight.title}`}
+          sx={{ overflowWrap: "anywhere" }}
+        >
+          {link.label}
+        </Link>
+      ))}
       {action}
     </Box>
   </Box>

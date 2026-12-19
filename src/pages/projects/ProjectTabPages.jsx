@@ -389,11 +389,13 @@ export const ProjectClosurePage = () => {
 
 // .../assistant (PMP-194): the project's insights, opened from the Overview's Assistant card
 export const ProjectAssistantPage = () => {
+  const { workspace } = useWorkspaceAccess();
   const { project } = useProjectAccess();
   const page = useProjectPage();
   return (
     <AssistantPage
       key={project.id}
+      workspace={workspace}
       project={project}
       writable={page.writable}
       onBack={() => page.goToTab("overview")}
