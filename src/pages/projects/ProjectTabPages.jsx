@@ -31,7 +31,10 @@ import TeamCapacityCard from "../../components/allocations/TeamCapacityCard";
 import WorkloadPage from "../../components/workload/WorkloadPage";
 import ClosureSummaryPage from "../../components/closure/ClosureSummaryPage";
 import ProjectHealthCard from "../../components/health/ProjectHealthCard";
+import AssistantCard from "../../components/assistant/AssistantCard";
+import AssistantPage from "../../components/assistant/AssistantPage";
 import { canSeeAllocations } from "../../utils/allocation";
+import { canSeeAssistant } from "../../utils/insight";
 import { useEffect } from "react";
 import { EMPTY_TASK_FILTERS } from "../../utils/taskFilters";
 
@@ -49,7 +52,7 @@ const phoneOrder = (n) => ({ order: { xs: n, lg: 0 } });
 
 // .../projects/:projectId. Left: the description, goals and scope as separate cards (three documents of different
 // lengths), then the stakeholders and the charter history as tabs. Right: one panel of glanceable facts (Status:
-// health + task progress, Team capacity, Milestones), then the members. The charter, the health and the milestones
+// health + task progress, Assistant, Team capacity, Milestones), then the members. The charter, the health and the milestones
 // are members only. Template, key, created date and workspace are in the page header.
 export const ProjectOverviewPage = () => {
   const { workspace } = useWorkspaceAccess();
@@ -142,6 +145,8 @@ export const ProjectOverviewPage = () => {
                   member={member}
                   taskVersion={page.taskVersion}
                 />
+                {/* the top insights (PMP-194); never for a workspace admin outside the project */}
+                {canSeeAssistant(project) && <AssistantCard key={`assistant-${project.id}`} workspace={workspace} project={project} />}
                 {/* planned shares (PMP-52); a workspace admin outside the project manages them too, a Viewer sees none */}
                 {canSeeAllocations(project) && <TeamCapacityCard key={`capacity-${project.id}`} workspace={workspace} project={project} />}
                 {member && (
@@ -380,4 +385,18 @@ export const ProjectClosurePage = () => {
   const { project } = useProjectAccess();
   const page = useProjectPage();
   return <ClosureSummaryPage key={project.id} workspace={workspace} project={project} onBack={() => page.goToTab("overview")} />;
+};
+
+// .../assistant (PMP-194): the project's insights, opened from the Overview's Assistant card
+export const ProjectAssistantPage = () => {
+  const { project } = useProjectAccess();
+  const page = useProjectPage();
+  return (
+    <AssistantPage
+      key={project.id}
+      project={project}
+      writable={page.writable}
+      onBack={() => page.goToTab("overview")}
+    />
+  );
 };

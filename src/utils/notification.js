@@ -24,6 +24,9 @@ const PROJECT_TAB_BY_TYPE = {
   // a ready or failed handover package is on the closure page; a lifecycle change opens the project itself
   PROJECT_HANDOVER_READY: "closure",
   PROJECT_HANDOVER_FAILED: "closure",
+  // a Slack channel stopped accepting messages, or only files (R28): what to do is in Settings > Integrations
+  SLACK_NEEDS_RECONNECTING: "settings/integrations",
+  SLACK_FILE_SYNC_NEEDS_ATTENTION: "settings/integrations",
 };
 
 // a merged pull request couldn't move a task to Done (blocked, or subtasks not done; integrations-docs §4.5). It has

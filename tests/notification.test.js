@@ -132,3 +132,10 @@ test("notificationTargetPath: an allocation of the project opens the Allocations
   const task = { kind: "TASK", workspaceId: 4, projectId: 15, taskId: 230 };
   assert.equal(notificationTargetPath(task, workspaces, "ALLOCATION_ADDED"), "/workspaces/acme/projects/15/tasks/230");
 });
+
+test("notificationTargetPath: a Slack channel with a problem opens the project's Integrations settings", () => {
+  const target = { kind: "PROJECT", workspaceId: 4, projectId: 15, taskId: null };
+  for (const type of ["SLACK_NEEDS_RECONNECTING", "SLACK_FILE_SYNC_NEEDS_ATTENTION"]) {
+    assert.equal(notificationTargetPath(target, workspaces, type), "/workspaces/acme/projects/15/settings/integrations", type);
+  }
+});

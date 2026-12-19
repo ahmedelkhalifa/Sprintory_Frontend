@@ -14,7 +14,7 @@ const SECTIONS = [
   { id: "general", label: "General", Icon: TuneOutlinedIcon },
   { id: "people", label: "People and access", Icon: GroupOutlinedIcon },
   { id: "board", label: "Board columns", Icon: ViewColumnOutlinedIcon },
-  // GitHub and calendar feeds (PMP-58 / PMP-59): everyone who can open the project sees it; the cards decide the buttons
+  // GitHub, Slack and calendar feeds (R28): everyone who can open the project sees it; the cards decide the buttons
   { id: "integrations", label: "Integrations", Icon: ExtensionOutlinedIcon },
   { id: "jira-import", label: "Import from Jira", Icon: UploadFileOutlinedIcon },
   { id: "archive", label: "Complete or archive", Icon: Inventory2OutlinedIcon },
