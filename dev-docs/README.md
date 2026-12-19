@@ -33,6 +33,7 @@ Short summaries of the backend API contracts, for whoever works on the frontend 
 | [attachments.md](attachments.md) | files on tasks and subtasks: upload, preview, download, delete (**backend not built yet**) | `attachments-docs.md` |
 | [charter.md](charter.md) | the project charter: goals, scope, stakeholders, history (Charter tab) | `project-charter-docs.md` |
 | [chat.md](chat.md) | the project chat (WebSocket / STOMP) and the workspace Chats page | `project-chat-docs.md` |
+| [ai.md](ai.md) | the AI assistant foundation: Workspace settings → Assistant (switch, monthly token limit, usage) and the four shared AI error codes | `ai-docs.md` §6, §7, §11 (PMP-196) |
 | [audit-log.md](audit-log.md) | the workspace audit log (admins only, read-only) | `audit-log-docs.md` |
 | [search.md](search.md) | universal search (top bar and `/search` page) | `search-docs.md` |
 | [notifications.md](notifications.md) | the bell, its live stream, preferences, watching a task | `notifications-docs.md` |

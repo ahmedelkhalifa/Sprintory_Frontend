@@ -10,8 +10,9 @@ import { isWorkspaceArchived } from "../../utils/workspace";
 import { removeWorkspaceLogo, uploadWorkspaceLogo } from "../../api/imagesApi";
 import PictureField from "../general/PictureField";
 import WorkspaceAvatar from "./WorkspaceAvatar";
+import AssistantSection from "../assistant/AssistantSection";
 
-// admin-only: the logo (images-docs.md, saved on its own), rename, archive/restore, and delete (only once archived, as the backend requires).
+// admin-only: the logo (images-docs.md, saved on its own), rename, the Assistant (ai-docs.md §11.10), archive/restore, and delete (only once archived, as the backend requires).
 // Mount it only while open, so the name field starts from the current workspace name
 const WorkspaceSettingsDialog = ({ open = true, workspace, onClose, onChanged, onDeleted }) => {
   const [name, setName] = useState(workspace.name);
@@ -43,7 +44,7 @@ const WorkspaceSettingsDialog = ({ open = true, workspace, onClose, onChanged, o
   const remove = () => run(() => deleteWorkspace(workspace.id), () => onDeleted());
 
   return (
-    <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm">
+    <Dialog open={open} onClose={onClose} fullWidth maxWidth="md">
       <DialogTitle>Workspace settings</DialogTitle>
       <DialogContent>
         {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
@@ -83,6 +84,11 @@ const WorkspaceSettingsDialog = ({ open = true, workspace, onClose, onChanged, o
         {archived && (
           <Typography variant="caption" color="text.secondary">Restore the workspace to rename it.</Typography>
         )}
+
+        <Divider sx={{ my: 3 }} />
+
+        <Typography variant="h6" component="h3" sx={{ mb: 1 }}>Assistant</Typography>
+        <AssistantSection workspaceId={workspace.id} archived={archived} />
 
         <Divider sx={{ my: 3 }} />
 
