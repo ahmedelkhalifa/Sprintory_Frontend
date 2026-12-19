@@ -123,7 +123,8 @@ const WhyPanel = ({ insight, onClose }) => {
       </DialogTitle>
       <DialogContent>
         <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: 1, rowGap: 0.5 }}>
-          <SeverityChip severity={shown.severity} />
+          {/* a scored task (PMP-197) comes without one */}
+          {shown.severity && <SeverityChip severity={shown.severity} />}
           <Typography variant="body2" sx={{ color: "text.secondary", fontVariantNumeric: "tabular-nums" }}>
             {insightTypeLabel(shown.type)} · {insightScore(shown.score)}
           </Typography>

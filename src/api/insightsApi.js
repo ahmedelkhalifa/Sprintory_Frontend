@@ -9,6 +9,12 @@ import api from "./client";
 export const listInsights = (projectId, { type, dismissed = false } = {}, signal) =>
   api.get(`/projects/${projectId}/ai/insights`, { params: { type, dismissed }, signal }).then((res) => res.data);
 
+// One page (PageResponse) of the open tasks in the suggested order (PMP-197, ai-docs.md §12.6). `filter` is one of
+// PRIORITY_FILTERS: "mismatches" answers only the tasks to raise that the caller hasn't dismissed, "all" every scored
+// task. A suggestion's `insightKey` is dismissed and restored like any insight's key
+export const listPriorities = (projectId, { filter, page = 0, size = 20 } = {}, signal) =>
+  api.get(`/projects/${projectId}/ai/priorities`, { params: { filter, page, size }, signal }).then((res) => res.data);
+
 // a key has colons in it, so it is encoded as one path segment; it is sent back exactly as the list gave it
 const dismissalPath = (projectId, key) => `/projects/${projectId}/ai/insights/${encodeURIComponent(key)}/dismissal`;
 

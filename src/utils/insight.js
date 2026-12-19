@@ -49,7 +49,7 @@ export const moreInsightsText = (data) => {
 
 // the Assistant page's two lists, in the server's order. Each story adds its rules, the sections stay
 export const ASSISTANT_SECTIONS = [
-  { id: "priorities", title: "Priorities", types: ["PRIORITY"], empty: "No priority suggestions right now." },
+  { id: "priorities", title: "Priorities", types: ["PRIORITY"], empty: "No issues found." },
   { id: "risks", title: "Risks", types: ["DELAY_RISK", "BOTTLENECK"], empty: "No delay risks or bottlenecks right now." },
 ];
 export const sectionInsights = (data, section) =>
