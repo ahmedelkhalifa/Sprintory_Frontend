@@ -3,8 +3,8 @@
 Summary of the backend's `docs/ai-docs.md` (story PMP-192, backend PMP-193), for the frontend. API in
 [insightsApi.js](../src/api/insightsApi.js), pure helpers in [utils/insight.js](../src/utils/insight.js), screens in
 [src/components/assistant/](../src/components/assistant/). The backend is in its main, **but no production rule is
-registered in PMP-192**; since PMP-198 the delay-risk and bottleneck rules are (backend `ai-docs.md` §12), the priority
-rules still come later. The screens need no new request for any of them.
+registered in PMP-192**; since then the priority rules (PMP-197, backend `ai-docs.md` §12) and the delay-risk and bottleneck
+rules (PMP-198, §13) are. The screens need no new request for any of them.
 
 ## What it is
 
@@ -74,7 +74,7 @@ section or rule). A row leaves its list only after the `204`; then both lists lo
 and says why; a `404` loads the lists again, because the facts changed. Nothing is stored in the browser. Not
 real-time: the lists load with the page and when the window regains focus.
 
-## Delay risks and bottlenecks (PMP-198, backend `ai-docs.md` §12)
+## Delay risks and bottlenecks (PMP-198, backend `ai-docs.md` §13)
 
 Two rules, `delay-risk-v1` (`DELAY_RISK`: an open task with a due date, the active Scrum sprint when it is Behind, a
 milestone due within 14 days) and `bottleneck-v1` (`BOTTLENECK`: overloaded person, too much in progress, stuck column,
@@ -90,13 +90,19 @@ never works any of it out** and never hides or adds a factor itself.
 
   | Action | Opens |
   | --- | --- |
-  | `REASSIGN_TASK`, `RESCHEDULE_TASK`, `RAISE_TASK_PRIORITY`, `REPRIORITIZE_TASK`, `SPLIT_TASK`, `REVIEW_ASSIGNMENT` | the task's page |
-  | `MOVE_OUT_OF_SPRINT`, `REVIEW_SPRINT_SCOPE` | the Backlog |
+  | `REASSIGN_TASK`, `RESCHEDULE_TASK`, `RAISE_TASK_PRIORITY`, `SET_PRIORITY`, `SPLIT_TASK`, `REVIEW_ASSIGNMENT` | the task's page |
+  | `REPRIORITIZE_TASK` ("Move to top of backlog"), `MOVE_OUT_OF_SPRINT`, `REVIEW_SPRINT_SCOPE` | the Backlog |
   | `RESCHEDULE_MILESTONE` | the milestone's page |
   | `ADJUST_ALLOCATION` | the Allocations page for that person (`?user=`) |
 
   An unknown type, or an id that isn't a positive whole number, gives no link; the label is the backend's ("Reassign to Amir (40%)").
-  The Why? panel links the same actions. Nothing is applied from here.
+  A row shows the first three links (`ROW_LINKS_MAX`: a stuck column or a person with too many tasks can come with one
+  per task); the Why? panel links every action, each by its own parameters. Nothing is applied from here.
+- **Who it is about**: the backend's risk titles are general ("Task at risk of delay") and the name is `subject.label`
+  ("MOB-42 Login page", a person, a milestone). `insightSubjectLabel` puts it under the title in rows (also on the
+  Overview card), in the Why? window and the sprint banner, and `insightSpokenName` adds it to the aria-labels of Why?,
+  Dismiss / Undo and the action links. Priorities never show it (their title names the task already), and neither does
+  any title that holds the label.
 - **Risk marker** ([RiskMarker](../src/components/assistant/RiskMarker.jsx)): task list and task responses carry a nullable
   `riskLevel` (`WARNING` / `CRITICAL`, null when none or dismissed), so a board card and the task page's status row show an
   icon with its words in the label without a request per card. A click loads the `DELAY_RISK` insights **once, on that

@@ -16,6 +16,7 @@ import { memberLabel } from "../../utils/people";
 import { rowId } from "../tasks/dnd";
 import { hoverTransition, lifted, pressable } from "../../theme/motion";
 import MilestoneChip from "../milestones/MilestoneChip";
+import PriorityHint from "./PriorityHint";
 import { GUTTER, KEY_WIDTH, ROW_GAP, ROW_HEIGHT, fromFullSx, fromMediumSx, fromRoomySx, fromWideSx, gridSx, revealSx, titleSx } from "./rowLayout";
 
 // a label as a small outlined pill with its colored dot; the others behind "+N"
@@ -68,8 +69,9 @@ const AssigneeCell = ({ assignee, assignees }) => {
 
 // the visible row: used in the lists and as the picture that follows the pointer while dragging.
 // `task` comes from describeTasks (utils/task.js), so it has its `assignee`, `stage` and `fill`
+// `suggestion`: the Assistant's higher priority for it, if any (PMP-197); `onWhy(suggestion)` explains it
 // `raised`: the dragged copy (`lift` false for a keyboard drag, which doesn't animate)
-export const TaskRowContent = ({ task, handle, onOpen, actions, raised = false, lift = true }) => {
+export const TaskRowContent = ({ task, suggestion, onWhy, handle, onOpen, actions, raised = false, lift = true }) => {
   const type = TASK_TYPES[task.type] ?? TASK_TYPES.TASK;
   const priority = TASK_PRIORITIES[task.priority] ?? TASK_PRIORITIES.MEDIUM;
   const stage = TASK_STAGES[task.stage] ?? TASK_STAGES.TODO;
@@ -113,42 +115,47 @@ export const TaskRowContent = ({ task, handle, onOpen, actions, raised = false, 
             </Typography>
           </Box>
           {/* the title and the marks about it right after it: closed as Won't do when the project was completed, an
-              open blocker (PMP-45, its tooltip lists them) and carried over from an earlier sprint */}
-          <ButtonBase
-            sx={{
-              minWidth: 0,
-              justifyContent: "flex-start",
-              gap: 1,
-              textAlign: "left",
-              py: 0.75,
-              borderRadius: 1,
-              ...pressable(0.98),
-            }}
-          >
-            <Typography
-              // done work steps back, so what's left stands out
-              sx={{ ...titleSx, fontWeight: 500, minWidth: 0, color: task.stage === "DONE" ? "text.secondary" : "text.primary" }}
+              open blocker (PMP-45, its tooltip lists them) and carried over from an earlier sprint. The suggested
+              priority goes under it, so the title keeps its width */}
+          <Box sx={{ display: "flex", flexDirection: "column", alignItems: "flex-start", minWidth: 0 }}>
+            <ButtonBase
+              sx={{
+                minWidth: 0,
+                maxWidth: "100%",
+                justifyContent: "flex-start",
+                gap: 1,
+                textAlign: "left",
+                py: 0.75,
+                borderRadius: 1,
+                ...pressable(0.98),
+              }}
             >
-              {task.title}
-            </Typography>
-            <WontDoMark task={task} />
-            <BlockedMark task={task} size={16} />
-            {carried && (
-              <Tooltip title={carried}>
-                <Box
-                  component="span"
-                  role="img"
-                  aria-label={carried}
-                  sx={{ display: "inline-flex", alignItems: "center", gap: 0.25, flexShrink: 0, color: "warning.main" }}
-                >
-                  <ReplayRoundedIcon sx={{ fontSize: 16 }} />
-                  <Typography component="span" variant="caption" sx={{ color: "inherit", fontWeight: 600 }}>
-                    {task.carriedOverCount > 1 ? `×${task.carriedOverCount}` : ""}
-                  </Typography>
-                </Box>
-              </Tooltip>
-            )}
-          </ButtonBase>
+              <Typography
+                // done work steps back, so what's left stands out
+                sx={{ ...titleSx, fontWeight: 500, minWidth: 0, color: task.stage === "DONE" ? "text.secondary" : "text.primary" }}
+              >
+                {task.title}
+              </Typography>
+              <WontDoMark task={task} />
+              <BlockedMark task={task} size={16} />
+              {carried && (
+                <Tooltip title={carried}>
+                  <Box
+                    component="span"
+                    role="img"
+                    aria-label={carried}
+                    sx={{ display: "inline-flex", alignItems: "center", gap: 0.25, flexShrink: 0, color: "warning.main" }}
+                  >
+                    <ReplayRoundedIcon sx={{ fontSize: 16 }} />
+                    <Typography component="span" variant="caption" sx={{ color: "inherit", fontWeight: 600 }}>
+                      {task.carriedOverCount > 1 ? `×${task.carriedOverCount}` : ""}
+                    </Typography>
+                  </Box>
+                </Tooltip>
+              )}
+            </ButtonBase>
+            {suggestion && <PriorityHint suggestion={suggestion} onWhy={onWhy} />}
+          </Box>
         </Box>
       </Box>
 
@@ -247,7 +254,7 @@ const RowActions = ({ task, sprintId, getMoves, onMove, onOpen, onLogTime }) => 
 // keyboard users, and `onMove(move)` / `onOpen(taskId)` act on them; `onLogTime(task)` (only for someone who may log
 // time) opens the Log time window. Memoized: the tab re-renders when a drag starts or crosses into another list, and a
 // row only needs to when its own props change.
-const TaskRow = ({ task, sprintId, canDrag, getMoves, onMove, onOpen, onLogTime }) => {
+const TaskRow = ({ task, suggestion, onWhy, sprintId, canDrag, getMoves, onMove, onOpen, onLogTime }) => {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
     id: rowId(task.id),
     disabled: !canDrag,
@@ -260,6 +267,8 @@ const TaskRow = ({ task, sprintId, canDrag, getMoves, onMove, onOpen, onLogTime 
     () => (
       <TaskRowContent
         task={task}
+        suggestion={suggestion}
+        onWhy={onWhy}
         handle={
           canDrag ? (
             <IconButton
@@ -280,7 +289,7 @@ const TaskRow = ({ task, sprintId, canDrag, getMoves, onMove, onOpen, onLogTime 
         }
       />
     ),
-    [task, sprintId, canDrag, getMoves, onMove, onOpen, onLogTime, attributes, listeners, setActivatorNodeRef],
+    [task, suggestion, onWhy, sprintId, canDrag, getMoves, onMove, onOpen, onLogTime, attributes, listeners, setActivatorNodeRef],
   );
 
   return (

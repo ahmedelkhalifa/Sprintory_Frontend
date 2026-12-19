@@ -12,6 +12,10 @@ import {
   insightActionLinks,
   insightActionPath,
   insightSeverity,
+  insightSpokenName,
+  insightSubjectLabel,
+  ROW_LINKS_MAX,
+  rowActionLinks,
   insightTypeLabel,
   moreInsightsText,
   RISK_TABS,
@@ -138,9 +142,11 @@ test("a marker and a banner find their own delay risk, never another type or sub
 test("every action opens the page where the change is made by hand", () => {
   const path = (type, parameters) => insightActionPath({ type, parameters }, workspace, project);
   const task = "/workspaces/acme/projects/12/tasks/42";
-  for (const type of ["REASSIGN_TASK", "RESCHEDULE_TASK", "RAISE_TASK_PRIORITY", "SPLIT_TASK", "REVIEW_ASSIGNMENT", "REPRIORITIZE_TASK"]) {
+  for (const type of ["REASSIGN_TASK", "RESCHEDULE_TASK", "RAISE_TASK_PRIORITY", "SET_PRIORITY", "SPLIT_TASK", "REVIEW_ASSIGNMENT"]) {
     assert.equal(path(type, { taskId: 42 }), task);
   }
+  // ranking the backlog happens in the Backlog, not on the task
+  assert.equal(path("REPRIORITIZE_TASK", { taskId: 42 }), "/workspaces/acme/projects/12/backlog");
   assert.equal(path("MOVE_OUT_OF_SPRINT", { taskId: 42 }), "/workspaces/acme/projects/12/backlog");
   assert.equal(path("REVIEW_SPRINT_SCOPE", { sprintId: 3 }), "/workspaces/acme/projects/12/backlog");
   assert.equal(path("RESCHEDULE_MILESTONE", { milestoneId: 5 }), "/workspaces/acme/projects/12/milestones/5");
@@ -171,4 +177,42 @@ test("the links of an insight keep the backend's labels and order and skip what 
   ]);
   assert.deepEqual(insightActionLinks({}, workspace, project), []);
   assert.deepEqual(insightActionLinks(null, workspace, project), []);
+});
+
+test("a row shows the first three action links, in order, and the Why? window keeps all of them", () => {
+  const insight = {
+    suggestedActions: Array.from({ length: 20 }, (_, i) => ({
+      label: "Review assignment",
+      type: "REVIEW_ASSIGNMENT",
+      parameters: { taskId: i + 1 },
+    })),
+  };
+  assert.equal(ROW_LINKS_MAX, 3);
+  assert.deepEqual(
+    rowActionLinks(insight, workspace, project).map((link) => link.to),
+    [1, 2, 3].map((id) => `/workspaces/acme/projects/12/tasks/${id}`),
+  );
+  assert.equal(insightActionLinks(insight, workspace, project).length, 20);
+  assert.deepEqual(rowActionLinks({ suggestedActions: [] }, workspace, project), []);
+});
+
+test("a risk's general title gets its subject's name, a priority never does", () => {
+  const risk = { type: "DELAY_RISK", title: "Task at risk of delay", subject: { type: "TASK", id: 42, label: "MOB-42 Login page" } };
+  assert.equal(insightSubjectLabel(risk), "MOB-42 Login page");
+  assert.equal(insightSpokenName(risk), "Task at risk of delay: MOB-42 Login page");
+  // priority titles carry the task key already
+  const priority = { type: "PRIORITY", title: "Start MOB-42 first", subject: { type: "TASK", id: 42, label: "MOB-42 Login page" } };
+  assert.equal(insightSubjectLabel(priority), null);
+  assert.equal(insightSpokenName(priority), "Start MOB-42 first");
+});
+
+test("a subject name is not repeated when the title holds it, and an empty one adds nothing", () => {
+  const named = { type: "BOTTLENECK", title: "Overloaded: Amir Khan", subject: { type: "PERSON", id: 8, label: "amir khan" } };
+  assert.equal(insightSubjectLabel(named), null);
+  for (const label of ["", "   ", null, undefined, 7]) {
+    assert.equal(insightSubjectLabel({ type: "BOTTLENECK", title: "Stuck", subject: { label } }), null);
+  }
+  assert.equal(insightSubjectLabel({ type: "BOTTLENECK", title: "Stuck" }), null);
+  assert.equal(insightSubjectLabel(null), null);
+  assert.equal(insightSpokenName({ type: "BOTTLENECK", title: "Stuck" }), "Stuck");
 });

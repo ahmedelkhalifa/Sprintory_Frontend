@@ -7,16 +7,20 @@ import LoadState from "../general/LoadState";
 import ToneChip from "../general/ToneChip";
 import NoWorkAccess from "../tasks/NoWorkAccess";
 import InsightRow from "./InsightRow";
+import PrioritySection from "./PrioritySection";
 import WhyPanel from "./WhyPanel";
 import { useInsightLists } from "./useInsightLists";
+import { usePriorities } from "./usePriorities";
 import { useLatched } from "../../hooks/useLatched";
 import {
   ASSISTANT_SECTIONS,
   canSeeAssistant,
   closedProjectText,
-  insightActionLinks,
+  insightSpokenName,
+  rowActionLinks,
   sectionInsights,
 } from "../../utils/insight";
+import { priorityInsight } from "../../utils/priority";
 
 const ROW_PX = { xs: 2, sm: 2.5 };
 
@@ -123,6 +127,7 @@ const ChatPlaceholder = () => (
 // server's order, and the place of the later chat. Every row explains itself ("Why?") and can be dismissed, for the caller
 // only, by everyone who sees the work, Viewers too; "Show dismissed" lists those with Undo. Read-only projects can't
 // change that. Not a tab: the Overview stays selected (ProjectPage's OVERVIEW_PAGES) and its card is the way in.
+// Priorities (PMP-197) has its own endpoint, which also knows the suggested order and the tasks that need no change.
 const AssistantPage = ({ workspace, project, writable, onBack }) => {
   const canView = canSeeAssistant(project);
   const closed = closedProjectText(project);
@@ -130,11 +135,16 @@ const AssistantPage = ({ workspace, project, writable, onBack }) => {
   const [why, setWhy] = useState(null);
   // the row (and its focused button) goes away after a change, so the focus goes to the lists instead of nowhere
   const lists = useRef(null);
+  const priorities = usePriorities({ projectId: project.id, enabled: canView && !closed });
   const { active, dismissed, isSaving, dismiss, restore, notice, clearNotice } = useInsightLists({
     projectId: project.id,
     enabled: canView && !closed,
     showDismissed,
-    onMoved: () => lists.current?.focus({ preventScroll: true }),
+    onMoved: (key, isDismissed) => {
+      lists.current?.focus({ preventScroll: true });
+      priorities.moved(key, isDismissed);
+    },
+    onStale: priorities.reload,
   });
   // the text stays while the snackbar leaves
   const shownNotice = useLatched(notice);
@@ -142,7 +152,7 @@ const AssistantPage = ({ workspace, project, writable, onBack }) => {
   if (!canView) return <NoWorkAccess />;
 
   // the actions the backend allowed for this caller that have a page: advice, the change is made by hand there
-  const renderLinks = (insight) => insightActionLinks(insight, workspace, project);
+  const renderLinks = (insight) => rowActionLinks(insight, workspace, project);
 
   const moveButton = (spoken, label, run) => (insight) => (
     <Button
@@ -150,13 +160,15 @@ const AssistantPage = ({ workspace, project, writable, onBack }) => {
       color="inherit"
       loading={isSaving(insight.key)}
       disabled={!writable}
-      aria-label={`${spoken} ${insight.title}`}
+      aria-label={`${spoken} ${insightSpokenName(insight)}`}
       onClick={() => run(insight)}
       sx={{ color: "text.secondary" }}
     >
       {label}
     </Button>
   );
+  const dismissButton = moveButton("Dismiss", "Dismiss", dismiss);
+  const undoButton = moveButton("Undo dismissing", "Undo", restore);
 
   return (
     <Box>
@@ -184,18 +196,37 @@ const AssistantPage = ({ workspace, project, writable, onBack }) => {
           <Alert severity="info">{closed}</Alert>
         ) : (
           <Stack ref={lists} tabIndex={-1} spacing={3} role="group" aria-label="Insights" sx={{ outline: "none" }}>
-            {ASSISTANT_SECTIONS.map((section) =>
-              section.tabs ? (
-                <TabbedSection
-                  key={section.id}
-                  title={section.title}
-                  tabs={section.tabs}
-                  state={active}
-                  onWhy={setWhy}
-                  renderLinks={renderLinks}
-                  renderAction={moveButton("Dismiss", "Dismiss", dismiss)}
-                />
-              ) : (
+            {ASSISTANT_SECTIONS.map((section) => {
+              if (section.id === "priorities") {
+                return (
+                  <PrioritySection
+                    key={section.id}
+                    title={section.title}
+                    empty={section.empty}
+                    priorities={priorities}
+                    workspace={workspace}
+                    project={project}
+                    px={ROW_PX}
+                    onWhy={(row) => setWhy(priorityInsight(row))}
+                    renderAction={(row) => (row.dismissed ? undoButton : dismissButton)(priorityInsight(row))}
+                  />
+                );
+              }
+              // Risks: Delays and Bottlenecks tabs (PMP-198)
+              if (section.tabs) {
+                return (
+                  <TabbedSection
+                    key={section.id}
+                    title={section.title}
+                    tabs={section.tabs}
+                    state={active}
+                    onWhy={setWhy}
+                    renderLinks={renderLinks}
+                    renderAction={dismissButton}
+                  />
+                );
+              }
+              return (
                 <InsightSection
                   key={section.id}
                   title={section.title}
@@ -204,10 +235,10 @@ const AssistantPage = ({ workspace, project, writable, onBack }) => {
                   empty={section.empty}
                   onWhy={setWhy}
                   renderLinks={renderLinks}
-                  renderAction={moveButton("Dismiss", "Dismiss", dismiss)}
+                  renderAction={dismissButton}
                 />
-              ),
-            )}
+              );
+            })}
             {showDismissed && (
               <InsightSection
                 title="Dismissed by you"
@@ -216,7 +247,7 @@ const AssistantPage = ({ workspace, project, writable, onBack }) => {
                 empty="You haven't dismissed anything that still applies."
                 onWhy={setWhy}
                 renderLinks={renderLinks}
-                renderAction={moveButton("Undo dismissing", "Undo", restore)}
+                renderAction={undoButton}
               />
             )}
           </Stack>

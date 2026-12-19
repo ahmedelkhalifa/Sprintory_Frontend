@@ -15,8 +15,9 @@ const withoutMoved = (data, moved) =>
 // The Assistant page's two lists, what the caller still sees and what they dismissed (loaded only while
 // `showDismissed`), and moving an insight between them. A row leaves its list only after the backend said yes, then both
 // load again. Nothing is kept in the browser: the dismissals are the caller's own, on the backend.
-// `onMoved` runs after a change that worked. A refusal in a read-only project also loads the project again (api/client.js).
-export const useInsightLists = ({ projectId, enabled, showDismissed, onMoved }) => {
+// `onMoved(key, dismissed)` runs after a change that worked, `onStale` when the insight wasn't current any more. A refusal
+// in a read-only project also loads the project again (api/client.js).
+export const useInsightLists = ({ projectId, enabled, showDismissed, onMoved, onStale }) => {
   const active = useAsync((signal) => listInsights(projectId, {}, signal), [projectId], {
     enabled,
     fallback: LOAD_FALLBACK,
@@ -45,7 +46,7 @@ export const useInsightLists = ({ projectId, enabled, showDismissed, onMoved }) 
       await (dismiss ? dismissInsight : restoreInsight)(projectId, key);
       setMoved((prev) => [...prev, { key, data }]);
       setNotice({ severity: "success", text: dismiss ? "Dismissed, only for you." : "The insight is back in your list." });
-      onMoved?.();
+      onMoved?.(key, dismiss);
       reloadActive();
       reloadDismissed();
     } catch (err) {
@@ -56,6 +57,7 @@ export const useInsightLists = ({ projectId, enabled, showDismissed, onMoved }) 
         text: errorMessage(err, "Couldn't save it. Please try again.", DISMISS_MESSAGES),
       });
       if (stale) {
+        onStale?.();
         reloadActive();
         reloadDismissed();
       }

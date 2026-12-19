@@ -22,8 +22,9 @@ import {
   factorContribution,
   factorValue,
   factorWeight,
-  insightActionLinks,
+  insightActionPath,
   insightScore,
+  insightSubjectLabel,
   insightTypeLabel,
   sourceLink,
   sourceTypeLabel,
@@ -118,16 +119,23 @@ const WhyPanel = ({ insight, onClose, workspace, project }) => {
   if (!shown) return null;
   const { factors = [], sources = [], ruleVersion } = shown.explanation ?? {};
   const actions = shown.suggestedActions ?? [];
-  const links = workspace && project ? insightActionLinks(shown, workspace, project) : [];
+  const subject = insightSubjectLabel(shown);
 
   return (
     <Dialog open={Boolean(insight)} onClose={onClose} maxWidth="sm" fullWidth aria-labelledby={titleId}>
       <DialogTitle id={titleId} sx={{ pb: 1, overflowWrap: "anywhere" }}>
         {shown.title}
+        {/* who or what it is about, inside the title so the dialog's name says it too */}
+        {subject && (
+          <Typography component="span" variant="body2" sx={{ display: "block", color: "text.secondary", fontWeight: 400 }}>
+            {subject}
+          </Typography>
+        )}
       </DialogTitle>
       <DialogContent>
         <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: 1, rowGap: 0.5 }}>
-          <SeverityChip severity={shown.severity} />
+          {/* a scored task (PMP-197) comes without one */}
+          {shown.severity && <SeverityChip severity={shown.severity} />}
           <Typography variant="body2" sx={{ color: "text.secondary", fontVariantNumeric: "tabular-nums" }}>
             {insightTypeLabel(shown.type)} · {insightScore(shown.score)}
           </Typography>
@@ -153,7 +161,8 @@ const WhyPanel = ({ insight, onClose, workspace, project }) => {
           <Part title="What you could do">
             <Box component="ul" sx={{ m: 0, pl: 2.5 }}>
               {actions.map((action, index) => {
-                const to = links.find((link) => link.label === action.label)?.to;
+                // each action has its own page (a column's actions share a label but not a task)
+                const to = workspace && project ? insightActionPath(action, workspace, project) : null;
                 return (
                   <Typography key={index} component="li" variant="body2" sx={{ overflowWrap: "anywhere" }}>
                     {to ? (

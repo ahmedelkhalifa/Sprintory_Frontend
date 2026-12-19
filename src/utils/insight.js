@@ -57,7 +57,7 @@ export const RISK_TABS = [
 ];
 
 export const ASSISTANT_SECTIONS = [
-  { id: "priorities", title: "Priorities", types: ["PRIORITY"], empty: "No priority suggestions right now." },
+  { id: "priorities", title: "Priorities", types: ["PRIORITY"], empty: "No issues found." },
   { id: "risks", title: "Risks", types: ["DELAY_RISK", "BOTTLENECK"], empty: "No delay risks or bottlenecks right now.", tabs: RISK_TABS },
 ];
 export const sectionInsights = (data, section) =>
@@ -137,11 +137,12 @@ export const insightActionPath = (action, workspace, project) => {
     case "REASSIGN_TASK":
     case "RESCHEDULE_TASK":
     case "RAISE_TASK_PRIORITY":
-    case "REPRIORITIZE_TASK":
+    case "SET_PRIORITY":
     case "SPLIT_TASK":
     case "REVIEW_ASSIGNMENT":
       return positive(taskId) ? taskPath(workspace, project, taskId) : null;
-    // sprints are planned in the Backlog (Scrum only, like these actions)
+    // the backlog is ranked, and sprints are planned, in the Backlog (Scrum only, like the sprint actions)
+    case "REPRIORITIZE_TASK":
     case "MOVE_OUT_OF_SPRINT":
       return projectTabPath(workspace, project, "backlog");
     case "REVIEW_SPRINT_SCOPE":
@@ -160,3 +161,26 @@ export const insightActionLinks = (insight, workspace, project) =>
   (insight?.suggestedActions ?? [])
     .map((action) => ({ label: action.label, to: insightActionPath(action, workspace, project) }))
     .filter((link) => link.to && link.label);
+
+// A stuck column or an overloaded person can come with an action per task. A list row shows the first few so it
+// stays a row; the Why? window keeps them all
+export const ROW_LINKS_MAX = 3;
+export const rowActionLinks = (insight, workspace, project) =>
+  insightActionLinks(insight, workspace, project).slice(0, ROW_LINKS_MAX);
+
+// ---- who or what an insight is about ----
+
+// The backend's titles of risks are general ("Task at risk of delay") and the name is in `subject.label` ("MOB-42 Login
+// page", a person, a milestone), so a list of risks needs it to tell its rows apart. Priorities already name the task in
+// their title, so they never show it again, and neither does any title that already holds it. null: nothing to add
+export const insightSubjectLabel = (insight) => {
+  const label = typeof insight?.subject?.label === "string" ? insight.subject.label.trim() : "";
+  if (!label || insight.type === "PRIORITY") return null;
+  return String(insight.title ?? "").toLowerCase().includes(label.toLowerCase()) ? null : label;
+};
+
+// the insight as a screen reader's name for its buttons: the title, then who it is about when that adds something
+export const insightSpokenName = (insight) => {
+  const label = insightSubjectLabel(insight);
+  return label ? `${insight.title}: ${label}` : insight.title;
+};

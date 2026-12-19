@@ -1,10 +1,17 @@
 import { useState } from "react";
-import { Alert, Button } from "@mui/material";
+import { Alert, Button, Typography } from "@mui/material";
 import WhyPanel from "./WhyPanel";
 import { listInsights } from "../../api/insightsApi";
 import { useAsync } from "../../hooks/useAsync";
 import { useReloadOnFocus } from "../reports/useReloadOnFocus";
-import { canSeeAssistant, closedProjectText, insightSeverity, sprintRiskInsight } from "../../utils/insight";
+import {
+  canSeeAssistant,
+  closedProjectText,
+  insightSeverity,
+  insightSpokenName,
+  insightSubjectLabel,
+  sprintRiskInsight,
+} from "../../utils/insight";
 
 const ALERT_SEVERITY = { CRITICAL: "error", WARNING: "warning" };
 
@@ -25,7 +32,7 @@ const SprintRiskBanner = ({ workspace, project, sprint }) => {
       <Alert
         severity={ALERT_SEVERITY[insight.severity] ?? "info"}
         // the word backs the color
-        aria-label={`${insightSeverity(insight.severity).text}: ${insight.title}`}
+        aria-label={`${insightSeverity(insight.severity).text}: ${insightSpokenName(insight)}`}
         action={
           <Button color="inherit" size="small" aria-haspopup="dialog" onClick={() => setWhy(insight)}>
             Why?
@@ -34,6 +41,12 @@ const SprintRiskBanner = ({ workspace, project, sprint }) => {
         sx={{ overflowWrap: "anywhere" }}
       >
         {insight.title}
+        {/* which sprint, when the title is general */}
+        {insightSubjectLabel(insight) && (
+          <Typography component="span" variant="body2" sx={{ display: "block", opacity: 0.8 }}>
+            {insightSubjectLabel(insight)}
+          </Typography>
+        )}
       </Alert>
       <WhyPanel insight={why} onClose={() => setWhy(null)} workspace={workspace} project={project} />
     </>
