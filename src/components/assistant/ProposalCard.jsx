@@ -1,9 +1,12 @@
-import { Link as RouterLink } from "react-router-dom";
+import { Link as RouterLink, useNavigate } from "react-router-dom";
+import { useState } from "react";
 import { Alert, Box, Button, Checkbox, FormControlLabel, Link, Paper, TextField, Typography } from "@mui/material";
 import ArrowForwardRoundedIcon from "@mui/icons-material/ArrowForwardRounded";
 import WarningAmberRoundedIcon from "@mui/icons-material/WarningAmberRounded";
 import ClampedContent from "../general/ClampedContent";
 import ToneChip from "../general/ToneChip";
+import CreateTaskDialog from "../tasks/CreateTaskDialog";
+import { useLatched } from "../../hooks/useLatched";
 import RichText from "../editor/RichText";
 import { useProposal } from "./useProposal";
 import {
@@ -188,20 +191,32 @@ const FINAL_TEXT = {
 };
 
 /**
- * The proposal card (PMP-200, ai-docs.md §14.9): one component under chat answers and after Apply on an insight.
+ * The proposal card (PMP-200, ai-docs.md §15.9): one component under chat answers and after Apply on an insight.
  * Pending: the preview (every change as "current → new"), item checkboxes in a batch, a checkbox per confirmation, the
  * typed text of a destructive one, and Apply / Cancel / Open in form. Afterwards: the proposal the backend returned,
  * Applied with links, Failed with its reason, Cancelled or Expired, and no buttons. The card changes nothing by itself:
  * Apply is the only thing that does, and a final proposal is never applied again (the buttons are gone, and the backend
  * answers it unchanged anyway).
- * `onSettled(proposal)` runs once a final status arrives; `onOpenInForm(target)` gets `openInFormTarget`'s answer, the
- * proposal stays pending.
+ * Open in form (one item) is part of the card, so every place that shows it has it: a new task opens the create window
+ * filled in, anything else the task's page. The proposal stays pending. `onLeave` runs before the card navigates away
+ * (a window around it closes); `onSettled(proposal)` runs once a final status arrives.
  */
-const ProposalCard = ({ proposal: initial, projectId, workspace, project, onSettled, onOpenInForm }) => {
+const ProposalCard = ({ proposal: initial, projectId, workspace, project, onSettled, onLeave }) => {
   const card = useProposal({ initial, projectId, onSettled });
+  const navigate = useNavigate();
+  const [form, setForm] = useState(null);
+  const shownForm = useLatched(form);
   const { proposal, status, busy, error } = card;
   const pending = status === PROPOSAL_STATUS.PENDING;
-  const target = pending && onOpenInForm ? openInFormTarget(proposal, workspace, project) : null;
+  const target = pending ? openInFormTarget(proposal, workspace, project) : null;
+  const openInForm = () => {
+    if (target.kind === "create-task") {
+      setForm(target);
+      return;
+    }
+    onLeave?.();
+    navigate(target.to);
+  };
   const typedMismatch = proposal.destructive && card.typedText.trim() !== "" && !card.canApply && card.ticked.length > 0;
 
   return (
@@ -307,11 +322,25 @@ const ProposalCard = ({ proposal: initial, projectId, workspace, project, onSett
             Cancel
           </Button>
           {target && (
-            <Button disabled={Boolean(busy)} onClick={() => onOpenInForm(target)} sx={{ ml: { sm: "auto" } }}>
-              Open in form
+            <Button disabled={Boolean(busy)} onClick={openInForm} sx={{ ml: { sm: "auto" } }}>
+              {target.label}
             </Button>
           )}
         </Box>
+      )}
+      {target?.note && (
+        <Typography variant="caption" component="p" sx={{ mt: 0.75, color: "text.secondary" }}>
+          {target.note}
+        </Typography>
+      )}
+      {shownForm && (
+        <CreateTaskDialog
+          open={Boolean(form)}
+          project={project}
+          initialValues={shownForm.values}
+          onClose={() => setForm(null)}
+          onCreated={() => setForm(null)}
+        />
       )}
     </Paper>
   );

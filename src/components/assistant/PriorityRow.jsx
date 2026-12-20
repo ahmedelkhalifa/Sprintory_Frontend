@@ -42,7 +42,7 @@ const PriorityChange = ({ row }) => {
 // One scored task in the Assistant page's Priorities section (PMP-197): its priority and the suggested one, its score,
 // the task, what to finish first when it's blocked, then "Why?", the suggested actions as links to where they are done
 // by hand, and the caller's own `action` (Dismiss / Undo)
-const PriorityRow = ({ row, workspace, project, px, divider, onWhy, action, applies = [], skipApplyable = false }) => (
+const PriorityRow = ({ row, workspace, project, px, divider, onWhy, action, applies = [] }) => (
   <Box component="li" sx={{ listStyle: "none", px, py: 1.5, ...(divider && { borderBottom: 1, borderColor: "divider" }) }}>
     <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: 1.5, rowGap: 0.5 }}>
       <PriorityChange row={row} />
@@ -72,7 +72,7 @@ const PriorityRow = ({ row, workspace, project, px, divider, onWhy, action, appl
 
     <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: 2, rowGap: 0.5, mt: 0.5, minHeight: 28 }}>
       <WhyButton about={`${row.key} ${row.title}`} onClick={() => onWhy(row)} />
-      {priorityActionLinks(row, workspace, project, { skipApplyable }).map((link) => (
+      {priorityActionLinks(row, workspace, project).map((link) => (
         <Link
           key={link.label}
           component={RouterLink}

@@ -18,8 +18,9 @@ import {
 } from "@mui/material";
 import ApplyButton from "./ApplyButton";
 import { SeverityChip } from "./InsightRow";
+import SourceList from "./SourceList";
 import { useLatched } from "../../hooks/useLatched";
-import { canApplyAction } from "../../utils/proposal";
+import { applyActionText, canApplyAction } from "../../utils/proposal";
 import {
   factorContribution,
   factorValue,
@@ -28,8 +29,6 @@ import {
   insightScore,
   insightSubjectLabel,
   insightTypeLabel,
-  sourceLink,
-  sourceTypeLabel,
 } from "../../utils/insight";
 
 const headCell = { fontWeight: 600, color: "text.secondary", whiteSpace: "nowrap" };
@@ -80,41 +79,12 @@ const FactorsTable = ({ factors }) => (
   </TableContainer>
 );
 
-// where the facts come from: a link to the task, sprint, person's page, ... or its name alone without a safe link
-const SourceList = ({ sources, onOpen }) => (
-  <Box component="ul" sx={{ m: 0, p: 0 }}>
-    {sources.map((source) => {
-      const to = sourceLink(source);
-      return (
-        <Box
-          component="li"
-          key={`${source.type}:${source.id}:${source.link}`}
-          sx={{ listStyle: "none", display: "flex", alignItems: "baseline", gap: 1, py: 0.5 }}
-        >
-          <Typography variant="caption" sx={{ color: "text.secondary", width: 88, flexShrink: 0 }}>
-            {sourceTypeLabel(source.type)}
-          </Typography>
-          <Typography variant="body2" sx={{ minWidth: 0, overflowWrap: "anywhere" }}>
-            {to ? (
-              <Link component={RouterLink} to={to} underline="hover" onClick={onOpen}>
-                {source.label}
-              </Link>
-            ) : (
-              source.label
-            )}
-          </Typography>
-        </Box>
-      );
-    })}
-  </Box>
-);
-
 // "Why?" (PMP-194): the one explanation window of every insight, for the Overview's card and the Assistant page, and
 // later the risk markers and proposals. It shows the numbers the rule used exactly as the backend sent them and never
 // adds them up itself. The suggested actions are only advice here: nothing in this window changes the project.
 // `insight` null closes it (Escape and the backdrop too); the focus goes back to the "Why?" that opened it.
 // With the `workspace` and `project` the suggested actions that have a page become links to it (PMP-198: the change is
-// made by hand there). With `onApply` the actions that can become a proposal (PMP-200) have Apply instead.
+// made by hand there). With `onApply` the actions that can become a proposal (PMP-200) also have an Apply button.
 const WhyPanel = ({ insight, onClose, workspace, project, onApply }) => {
   const titleId = useId();
   const shown = useLatched(insight);
@@ -122,6 +92,7 @@ const WhyPanel = ({ insight, onClose, workspace, project, onApply }) => {
   const { factors = [], sources = [], ruleVersion } = shown.explanation ?? {};
   const actions = shown.suggestedActions ?? [];
   const subject = insightSubjectLabel(shown);
+  const appliable = onApply ? actions.filter(canApplyAction).length : 0;
 
   return (
     <Dialog open={Boolean(insight)} onClose={onClose} maxWidth="sm" fullWidth aria-labelledby={titleId}>
@@ -165,13 +136,30 @@ const WhyPanel = ({ insight, onClose, workspace, project, onApply }) => {
               {actions.map((action, index) => {
                 // each action has its own page (a column's actions share a label but not a task)
                 const to = workspace && project ? insightActionPath(action, workspace, project) : null;
-                // Apply opens the proposal card (PMP-200); without `onApply` the action stays advice and a link
-                if (onApply && canApplyAction(action)) {
-                  return (
-                    <Typography key={index} component="li" variant="body2" sx={{ py: 0.25 }}>
+                // Apply opens the proposal card (PMP-200); the link to the task stays beside it
+                const applyable = onApply && canApplyAction(action);
+                return (
+                  <Typography
+                    key={index}
+                    component="li"
+                    variant="body2"
+                    sx={{ overflowWrap: "anywhere", display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: 1.5, rowGap: 0.5, py: applyable ? 0.25 : 0 }}
+                  >
+                    {to ? (
+                      <Link component={RouterLink} to={to} underline="hover" onClick={onClose}>
+                        {action.label}
+                      </Link>
+                    ) : (
+                      action.label
+                    )}
+                    {applyable && (
                       <ApplyButton
                         apply={{
-                          label: action.label,
+                          label: applyActionText(action, {
+                            sources,
+                            subjectId: shown.subject?.type === "TASK" ? shown.subject.id : null,
+                            several: appliable > 1,
+                          }),
                           onClick: () => {
                             onClose();
                             onApply(action);
@@ -179,17 +167,6 @@ const WhyPanel = ({ insight, onClose, workspace, project, onApply }) => {
                         }}
                         about={shown.title}
                       />
-                    </Typography>
-                  );
-                }
-                return (
-                  <Typography key={index} component="li" variant="body2" sx={{ overflowWrap: "anywhere" }}>
-                    {to ? (
-                      <Link component={RouterLink} to={to} underline="hover" onClick={onClose}>
-                        {action.label}
-                      </Link>
-                    ) : (
-                      action.label
                     )}
                   </Typography>
                 );

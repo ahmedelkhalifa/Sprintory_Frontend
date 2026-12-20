@@ -3,6 +3,7 @@ import UserAvatar from "../general/UserAvatar";
 import ToneChip from "../general/ToneChip";
 import AuditChanges from "./AuditChanges";
 import { AUDIT_AREAS } from "../../constants/audit";
+import { isViaAssistant, VIA_ASSISTANT_TEXT } from "../../utils/proposal";
 import { actorLabel, auditActionLabel, formatLocal, formatUtc } from "../../utils/audit";
 
 const headCellSx = { color: "text.secondary", fontWeight: 500, borderColor: "divider", whiteSpace: "nowrap" };
@@ -41,6 +42,11 @@ const AuditLogTable = ({ entries }) => (
                 <Typography variant="body2" sx={{ fontWeight: 600, overflowWrap: "anywhere" }}>
                   {actorLabel(entry)}
                 </Typography>
+                {isViaAssistant(entry) && (
+                  <Typography variant="caption" sx={{ color: "text.secondary", whiteSpace: "nowrap" }}>
+                    {VIA_ASSISTANT_TEXT}
+                  </Typography>
+                )}
               </Box>
             </TableCell>
 

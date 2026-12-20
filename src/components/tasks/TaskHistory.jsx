@@ -14,6 +14,7 @@ import { formatDate, timeAgo } from "../../utils/format";
 import { sprintPath } from "../../utils/sprint";
 import { historyLine, mergeHistory, taskPath } from "../../utils/task";
 import { isGitHubActor } from "../../utils/github";
+import { VIA_ASSISTANT_TEXT, isViaAssistant } from "../../utils/proposal";
 
 const PAGE_SIZE = 20;
 
@@ -95,6 +96,7 @@ const Entry = ({ entry, members, subtask, project, workspace }) => {
                         title={`${formatDate(entry.occurredAt)} ${new Date(entry.occurredAt).toLocaleTimeString()}`}
                     >
                         · {timeAgo(entry.occurredAt)}
+                        {isViaAssistant(entry) && ` · ${VIA_ASSISTANT_TEXT}`}
                     </Typography>
                 </Typography>
                 {line.kind && (

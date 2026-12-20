@@ -1,4 +1,4 @@
-// The assistant's proposals (R35, PMP-200, backend ai-docs.md §7 and §14): pure helpers for the ProposalCard. The backend
+// The assistant's proposals (R35, PMP-200, backend ai-docs.md §7 and §15): pure helpers for the ProposalCard. The backend
 // validates, previews and applies; these only word, arrange and decide which buttons work.
 import { TASK_PRIORITIES, TASK_TYPES } from "../constants/tasks.js";
 import { formatDate, formatMinutes } from "./format.js";
@@ -20,9 +20,35 @@ export const PROPOSAL_STATUS_LABEL = {
   EXPIRED: "Expired",
 };
 
-// the suggested actions of an insight that can become a proposal (§14.6); every other type keeps opening its page
+// the suggested actions of an insight that can become a proposal (§15.6); every other type keeps opening its page
 export const APPLYABLE_ACTION_TYPES = ["SET_PRIORITY", "RAISE_TASK_PRIORITY", "REASSIGN_TASK"];
 export const canApplyAction = (action) => APPLYABLE_ACTION_TYPES.includes(action?.type);
+
+// ---- the Apply button of a suggested action ----
+
+// "MOB-12" out of "MOB-12 Login crash"
+const keyOf = (label) => (typeof label === "string" ? /^[A-Z][A-Z0-9]+-\d+/.exec(label.trim())?.[0] ?? null : null);
+
+// The button is named after the change it previews, not after the backend's advice ("Review MOB-12 …" and "Work on
+// blocker first" are both RAISE_TASK_PRIORITY). The task is named when the row has several actions or the action is
+// about another task than the row (a blocker): `context` is { sources, subjectId, several }, from the insight
+export const applyActionText = (action, { sources = [], subjectId = null, several = false } = {}) => {
+  const { taskId, priority } = action?.parameters ?? {};
+  const level = TASK_PRIORITIES[priority]?.label;
+  const base =
+    action?.type === "SET_PRIORITY"
+      ? level
+        ? `Set priority to ${level}`
+        : "Set priority"
+      : action?.type === "RAISE_TASK_PRIORITY"
+        ? "Raise priority"
+        : action?.type === "REASSIGN_TASK"
+          ? "Reassign task"
+          : String(action?.label ?? "Apply");
+  const key = keyOf(sources.find((source) => source?.type === "TASK" && source.id === taskId)?.label);
+  const other = taskId != null && subjectId != null && taskId !== subjectId;
+  return key && (several || other) ? `${base} (${key})` : base;
+};
 
 // PENDING past `expiresAt` is shown as EXPIRED at once; the backend says the same from then on
 export const effectiveStatus = (proposal, now = Date.now()) => {
@@ -59,7 +85,7 @@ const FIELD_LABELS = {
 export const fieldLabel = (field) =>
   FIELD_LABELS[field] ?? String(field ?? "").replace(/([A-Z])/g, " $1").replace(/^./, (c) => c.toUpperCase());
 
-// Values come as plain text, but type and priority are enum values and dates are ISO dates (§14.4). null is an empty field
+// Values come as plain text, but type and priority are enum values and dates are ISO dates (§15.4). null is an empty field
 export const displayValue = (field, value) => {
   if (value == null || value === "" || (Array.isArray(value) && value.length === 0)) return null;
   if (Array.isArray(value)) return value.join(", ");
@@ -75,7 +101,7 @@ export const displayValue = (field, value) => {
 const UPDATING_ACTIONS = ["UPDATE_TASKS"];
 export const showsCurrent = (proposal, change) => UPDATING_ACTIONS.includes(proposal.actionType) || change.current != null;
 
-// The preview cuts long texts at 500 characters; what the user applies must be readable whole (§14.9), so a description
+// The preview cuts long texts at 500 characters; what the user applies must be readable whole (§15.9), so a description
 // or comment comes from `parameters.items` (rich text). undefined: the item has no such text
 export const fullRichText = (proposal, index, field) => {
   const key = field === "comment" ? "body" : field === "description" ? "description" : null;
@@ -88,7 +114,7 @@ export const fullRichText = (proposal, index, field) => {
 // every position of the preview, all ticked to start with
 export const allPositions = (proposal) => proposalItems(proposal).map((_, index) => index);
 
-// ---- confirmations (§14.3) ----
+// ---- confirmations (§15.3) ----
 
 const CONFIRMATION_BY_CODE = {
   OPEN_SUBTASKS_CONFIRMATION_REQUIRED: {
@@ -149,7 +175,7 @@ export const resultFor = (proposal, index) => (proposal.results ?? []).find((res
 export const leftOutCount = (proposal) =>
   proposal.status === PROPOSAL_STATUS.APPLIED ? Math.max(0, proposalItems(proposal).length - (proposal.results ?? []).length) : 0;
 
-// ---- Open in form (§14.9, 5) ----
+// ---- Open in form (§15.9, 5) ----
 
 const positive = (value) => (Number.isInteger(value) && value > 0 ? value : null);
 
@@ -165,24 +191,45 @@ export const createTaskPrefill = (item = {}) => ({
   ...(typeof item.description === "string" && { description: item.description }),
 });
 
-// Where "Open in form" goes: the create window for new tasks, else the page of the task the change is about (edits and
-// comments are made on the task's own page). null: no button (more than one item, or an action without a task page)
+// what the proposal sets that the create window has no field for, in words ("labels and sprint"); "" when nothing
+export const droppedByForm = (item = {}) => {
+  const dropped = [];
+  if (Array.isArray(item.labels) && item.labels.length > 0) dropped.push("labels");
+  if (item.sprintId != null) dropped.push("sprint");
+  if (item.milestoneId != null) dropped.push("milestone");
+  return dropped.length > 1 ? `${dropped.slice(0, -1).join(", ")} and ${dropped.at(-1)}` : (dropped[0] ?? "");
+};
+
+// Where "Open in form" goes: the create window for new tasks, else the page of the task the change is about (the edit
+// fields and the comment box are on the task's own page, and are not filled in). `label` is the button's text, `note`
+// what the form won't carry over. null: no button (more than one item, or an action without a task page)
 export const openInFormTarget = (proposal, workspace, project) => {
   if (!proposal || proposal.status !== PROPOSAL_STATUS.PENDING || (proposal.parameters?.items ?? []).length !== 1) return null;
   const item = proposal.parameters.items[0];
   switch (proposal.actionType) {
-    case "CREATE_TASKS":
-      return { kind: "create-task", values: createTaskPrefill(item) };
+    case "CREATE_TASKS": {
+      const dropped = droppedByForm(item);
+      return {
+        kind: "create-task",
+        label: "Open in form",
+        values: createTaskPrefill(item),
+        note: dropped ? `The form doesn't take the ${dropped}. Set them after creating the task.` : "",
+      };
+    }
     case "UPDATE_TASKS":
     case "ADD_COMMENT": {
       const id = positive(item.taskId);
-      return id ? { kind: "page", to: taskPath(workspace, project, id) } : null;
+      return id ? { kind: "page", label: "Open task", to: taskPath(workspace, project, id), note: "" } : null;
     }
     case "CREATE_SUBTASKS": {
       const id = positive(item.parentTaskId);
-      return id ? { kind: "page", to: taskPath(workspace, project, id) } : null;
+      return id ? { kind: "page", label: "Open task", to: taskPath(workspace, project, id), note: "" } : null;
     }
     default:
       return null;
   }
 };
+
+// a change the assistant made for a user (task history and audit log `source`, R35)
+export const VIA_ASSISTANT_TEXT = "via assistant";
+export const isViaAssistant = (entry) => entry?.source === "ASSISTANT";

@@ -2,6 +2,7 @@ import { Box, Tooltip, Typography } from "@mui/material";
 import ToneChip from "../general/ToneChip";
 import AuditChanges from "./AuditChanges";
 import { AUDIT_AREAS } from "../../constants/audit";
+import { isViaAssistant, VIA_ASSISTANT_TEXT } from "../../utils/proposal";
 import { auditSentence, formatLocal, formatUtc, sentenceCoversChanges } from "../../utils/audit";
 
 // The log on a phone, newest first: one sentence per entry instead of the wide table ("Ada changed Linus's roles
@@ -33,6 +34,7 @@ const AuditLogCards = ({ entries }) => (
             </Tooltip>
             {" · "}
             {AUDIT_AREAS[entry.area] ?? entry.area}
+            {isViaAssistant(entry) && ` · ${VIA_ASSISTANT_TEXT}`}
           </Typography>
           {entry.project && <ToneChip label={entry.project.name} tone="primary.main" />}
         </Box>

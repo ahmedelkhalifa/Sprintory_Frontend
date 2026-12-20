@@ -9,7 +9,7 @@ const MESSAGES = { VALIDATION_ERROR: null, BAD_REQUEST: null, CONFLICT: null };
 const actionKey = (action) => `${action.type}:${JSON.stringify(action.parameters)}`;
 
 /**
- * "Apply" on a suggested action (PMP-200, ai-docs.md §14.6): creates the proposal first, which changes nothing, then the
+ * "Apply" on a suggested action (PMP-200, ai-docs.md §15.6): creates the proposal first, which changes nothing, then the
  * card previews it. `proposal` is the one to show (null: none), `startingKey` the action being prepared (its button
  * waits), `error` why one could not be made.
  */

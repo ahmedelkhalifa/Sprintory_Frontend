@@ -1,16 +1,17 @@
 import { useRef, useState } from "react";
-import { Alert, Box, Button, FormControlLabel, Snackbar, Stack, Switch, Tab, Tabs, TextField, Typography } from "@mui/material";
+import { Alert, Box, Button, FormControlLabel, Snackbar, Stack, Switch, Tab, Tabs } from "@mui/material";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import PageHeader from "../general/PageHeader";
 import SectionCard from "../general/SectionCard";
 import LoadState from "../general/LoadState";
-import ToneChip from "../general/ToneChip";
 import NoWorkAccess from "../tasks/NoWorkAccess";
 import InsightRow from "./InsightRow";
 import PrioritySection from "./PrioritySection";
 import ProposalDialog from "./ProposalDialog";
 import WhyPanel from "./WhyPanel";
 import { useInsightProposal } from "./useInsightProposal";
+import ChatSection from "./chat/ChatSection";
+import SummariesSection from "./summary/SummariesSection";
 import { useInsightLists } from "./useInsightLists";
 import { usePriorities } from "./usePriorities";
 import { useLatched } from "../../hooks/useLatched";
@@ -107,28 +108,8 @@ const TabbedSection = ({ title, tabs, state, ...list }) => {
   );
 };
 
-// the chat comes with its own story: until then it only says so, and answers nothing
-const ChatPlaceholder = () => (
-  <SectionCard
-    title="Chat"
-    toolbar={
-      // a box of its own, so the chip keeps its width on phones
-      <Box>
-        <ToneChip tag label="Coming soon" />
-      </Box>
-    }
-  >
-    <Box sx={{ px: ROW_PX, py: 2 }}>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
-        You will be able to ask questions about this project here.
-      </Typography>
-      <TextField disabled fullWidth size="small" label="Ask about this project" />
-    </Box>
-  </SectionCard>
-);
-
 // .../assistant (PMP-194): what the backend's rules found in this project, in two lists (Priorities, Risks) in the
-// server's order, and the place of the later chat. Every row explains itself ("Why?") and can be dismissed, for the caller
+// server's order, and the chat (PMP-199). Every row explains itself ("Why?") and can be dismissed, for the caller
 // only, by everyone who sees the work, Viewers too; "Show dismissed" lists those with Undo. Read-only projects can't
 // change that. Not a tab: the Overview stays selected (ProjectPage's OVERVIEW_PAGES) and its card is the way in.
 // Priorities (PMP-197) has its own endpoint, which also knows the suggested order and the tasks that need no change.
@@ -170,13 +151,13 @@ const AssistantPage = ({ workspace, project, writable, onBack }) => {
 
   if (!canView) return <NoWorkAccess />;
 
-  // the actions the backend allowed for this caller that have a page: advice, the change is made by hand there
-  // a writable project turns the actions that can be applied into Apply buttons; the rest stay links
-  const renderLinks = (insight) => rowActionLinks(insight, workspace, project, { skipApplyable: writable });
+  // the actions the backend allowed for this caller that have a page: the change can be made by hand there
+  const renderLinks = (insight) => rowActionLinks(insight, workspace, project);
+  // in a writable project the ones that can be applied also get an Apply button, which only opens the proposal card
   const renderApplies = (insight) =>
     writable
-      ? rowApplyActions(insight).map((action) => ({
-          label: action.label,
+      ? rowApplyActions(insight).map(({ action, text }) => ({
+          label: text,
           loading: proposals.isStarting(action),
           disabled: Boolean(proposals.proposal),
           onClick: () => proposals.start(action),
@@ -238,7 +219,6 @@ const AssistantPage = ({ workspace, project, writable, onBack }) => {
                     px={ROW_PX}
                     onWhy={(row) => setWhy(priorityInsight(row))}
                     renderApplies={(row) => renderApplies(priorityInsight(row))}
-                    skipApplyable={writable}
                     renderAction={(row) => (row.dismissed ? undoButton : dismissButton)(priorityInsight(row))}
                   />
                 );
@@ -286,7 +266,9 @@ const AssistantPage = ({ workspace, project, writable, onBack }) => {
             )}
           </Stack>
         )}
-        <ChatPlaceholder />
+        {/* closed projects keep their summaries and chat, read-only (PMP-199) */}
+        <SummariesSection project={project} />
+        <ChatSection project={project} workspace={workspace} readOnly={Boolean(closed) || !writable} onApplied={reloadAll} />
       </Stack>
 
       <WhyPanel

@@ -1,6 +1,5 @@
 // Suggested priorities (PMP-197, backend ai-docs.md §12): pure helpers for the Assistant page's Priorities section and
 // the Backlog. The backend scores the tasks and picks the suggestion and the order; these only word and arrange them.
-import { canApplyAction } from "./proposal.js";
 import { projectTabPath } from "./project.js";
 import { taskPath } from "./task.js";
 
@@ -21,15 +20,15 @@ export const priorityInsight = (row) => ({
   suggestedActions: row.suggestedActions,
 });
 
-// Where a suggested action is done by hand (`skipApplyable`: the ones Apply handles have no link, PMP-200): the task for its priority, the
+// Where a suggested action is done by hand (the Apply button, PMP-200, comes beside it): the task for its priority, the
 // Backlog for its place. [{ label, to }]; an action this version doesn't know gets no link
-export const priorityActionLinks = (row, workspace, project, { skipApplyable = false } = {}) => {
+export const priorityActionLinks = (row, workspace, project) => {
   const paths = {
     SET_PRIORITY: taskPath(workspace, project, row.taskId),
     REPRIORITIZE_TASK: projectTabPath(workspace, project, "backlog"),
   };
   return row.suggestedActions
-    .filter((action) => paths[action.type] && !(skipApplyable && canApplyAction(action)))
+    .filter((action) => paths[action.type])
     .map((action) => ({ label: action.label, to: paths[action.type] }));
 };
 

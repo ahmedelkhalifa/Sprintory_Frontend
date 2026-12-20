@@ -4,7 +4,9 @@ import {
   applyBody,
   canApply,
   canApplyAction,
+  applyActionText,
   confirmationFromError,
+  droppedByForm,
   createTaskPrefill,
   displayValue,
   effectiveStatus,
@@ -12,6 +14,7 @@ import {
   fullRichText,
   leftOutCount,
   openInFormTarget,
+  isViaAssistant,
   showsCurrent,
 } from "../src/utils/proposal.js";
 
@@ -154,11 +157,54 @@ test("create-task prefill keeps what the window has fields for", () => {
 
 test("Open in form: a form for a new task, the task page for the rest, nothing for a batch or a closed card", () => {
   const create = proposal({ actionType: "CREATE_TASKS", parameters: { items: [{ title: "A" }] } });
-  assert.deepEqual(openInFormTarget(create, workspace, project), { kind: "create-task", values: { title: "A" } });
-  assert.equal(openInFormTarget(proposal(), workspace, project).to, "/workspaces/acme/projects/12/tasks/42");
+  assert.deepEqual(openInFormTarget(create, workspace, project), {
+    kind: "create-task",
+    label: "Open in form",
+    values: { title: "A" },
+    note: "",
+  });
+  const edit = openInFormTarget(proposal(), workspace, project);
+  assert.equal(edit.to, "/workspaces/acme/projects/12/tasks/42");
+  // the task page has no form to fill in, so the button says what it does
+  assert.equal(edit.label, "Open task");
+  assert.equal(openInFormTarget(proposal({ actionType: "ADD_COMMENT", parameters: { items: [{ taskId: 42, body: "x" }] } }), workspace, project).label, "Open task");
   const subtask = proposal({ actionType: "CREATE_SUBTASKS", parameters: { items: [{ parentTaskId: 42, title: "s" }] } });
   assert.equal(openInFormTarget(subtask, workspace, project).to, "/workspaces/acme/projects/12/tasks/42");
   assert.equal(openInFormTarget(batch(), workspace, project), null);
   assert.equal(openInFormTarget(proposal({ status: "APPLIED" }), workspace, project), null);
   assert.equal(openInFormTarget(proposal({ actionType: "SOMETHING_NEW" }), workspace, project), null);
+});
+
+test("the form says what it doesn't carry over", () => {
+  assert.equal(droppedByForm({ title: "A" }), "");
+  assert.equal(droppedByForm({ labels: [] }), "");
+  assert.equal(droppedByForm({ labels: ["x"] }), "labels");
+  assert.equal(droppedByForm({ labels: ["x"], sprintId: 3 }), "labels and sprint");
+  assert.equal(droppedByForm({ labels: ["x"], sprintId: 3, milestoneId: 2 }), "labels, sprint and milestone");
+  const create = proposal({ actionType: "CREATE_TASKS", parameters: { items: [{ title: "A", sprintId: 3 }] } });
+  assert.match(openInFormTarget(create, workspace, project).note, /sprint/);
+});
+
+test("an Apply button is named after the change, and names the task when it could be mistaken", () => {
+  const sources = [
+    { type: "TASK", id: 12, label: "MOB-12 Login crash" },
+    { type: "TASK", id: 7, label: "MOB-7 Payment API" },
+  ];
+  const raise = (taskId) => ({ type: "RAISE_TASK_PRIORITY", label: "Review MOB-12 …", parameters: { taskId } });
+  // the backend's advice ("Review …", "Work on blocker first") is not the change
+  assert.equal(applyActionText(raise(12), { sources, subjectId: 12 }), "Raise priority");
+  assert.equal(applyActionText({ ...raise(7), label: "Work on blocker first" }, { sources, subjectId: 12 }), "Raise priority (MOB-7)");
+  assert.equal(applyActionText(raise(12), { sources, subjectId: 12, several: true }), "Raise priority (MOB-12)");
+  assert.equal(applyActionText({ type: "SET_PRIORITY", label: "x", parameters: { taskId: 12, priority: "HIGH" } }), "Set priority to High");
+  assert.equal(applyActionText({ type: "SET_PRIORITY", label: "x", parameters: { taskId: 12 } }), "Set priority");
+  assert.equal(applyActionText({ type: "REASSIGN_TASK", label: "Review assignment", parameters: { taskId: 12 } }), "Reassign task");
+  // a task the insight doesn't list can't be named
+  assert.equal(applyActionText(raise(99), { sources, subjectId: 12 }), "Raise priority");
+});
+
+test("isViaAssistant: only source ASSISTANT", () => {
+  assert.equal(isViaAssistant({ source: "ASSISTANT" }), true);
+  assert.equal(isViaAssistant({ source: null }), false);
+  assert.equal(isViaAssistant({}), false);
+  assert.equal(isViaAssistant(null), false);
 });

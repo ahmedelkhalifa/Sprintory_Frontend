@@ -1,6 +1,6 @@
 # Applying proposals (PMP-200, R35)
 
-Source: `sprintory_backend/docs/ai-docs.md` §7 and §14 (contract of 20 Dec 2026). Shared rules are in [README.md](README.md).
+Source: `sprintory_backend/docs/ai-docs.md` §7 and §15 (contract of 20 Dec 2026). Shared rules are in [README.md](README.md).
 
 The assistant never changes data by itself. A **proposal** is a stored draft; the user checks its preview and applies it, and the backend runs it through the normal services as that user. The frontend decides nothing: it shows what the backend sent and sends back what the user ticked.
 
@@ -30,12 +30,13 @@ Another user's proposal and an unknown id are `404`. **Apply answers `200` whene
 
 ## Where the card appears
 
-- **Insight actions:** only `SET_PRIORITY`, `RAISE_TASK_PRIORITY` and `REASSIGN_TASK` have **Apply** (`canApplyAction`); every other type keeps its link. Apply creates the proposal (`useInsightProposal`) and opens [ProposalDialog](../src/components/assistant/ProposalDialog.jsx) with the card. Rows on the Assistant page and the Why? panel have it; the Overview's card has no action links. In a read-only project (`writable` false) the links stay and there is no Apply. A `400` ("MOB-42 has several assignees. …") shows in the page's snackbar. When a card reaches a final status the page reloads its lists (the facts changed).
-- **Chat answers:** the chat is PMP-199, not built; it will render the same `ProposalCard` under an answer. Telling the assistant the result and expiry with the conversation are part of that story.
+- **Insight actions:** only `SET_PRIORITY`, `RAISE_TASK_PRIORITY` and `REASSIGN_TASK` have **Apply** (`canApplyAction`); every other type keeps its link. The button is named after the change (`applyActionText`: "Raise priority", "Set priority to High", "Reassign task"), with the task key added when a row has several actions or the task isn't the row's subject; the task link stays beside it ("Open the task to choose whom to replace"). Apply creates the proposal (`useInsightProposal`) and opens [ProposalDialog](../src/components/assistant/ProposalDialog.jsx) with the card. Rows on the Assistant page and the Why? panel have it; the Overview's card has no action links. In a read-only project (`writable` false) the links stay and there is no Apply. A `400` ("MOB-42 has several assignees. …") shows in the page's snackbar. When a card reaches a final status the page reloads its lists (the facts changed).
+- **Chat answers:** [ChatMessage](../src/components/assistant/chat/ChatMessage.jsx) renders the same `ProposalCard` under an answer (`workspace` is passed down through `ChatSection`). When a card settles, the page's `onApplied` reloads the insight lists (active, dismissed, priorities and risks).
+- **Via assistant:** task history and audit log entries with `source: "ASSISTANT"` show "via assistant" (`isViaAssistant`) next to the time / the actor.
 
 ## Open in form
 
-`openInFormTarget`: for one `CREATE_TASKS` item, [CreateTaskDialog](../src/components/tasks/CreateTaskDialog.jsx) opens with `initialValues` from `createTaskPrefill` (title, type, priority, story points, assignees, dates, description). Labels, sprint and milestone have no field in that window. For `UPDATE_TASKS`, `CREATE_SUBTASKS` and `ADD_COMMENT` it opens the task's own page, because edits and comments there are inline fields with no form to prefill. The proposal stays pending; saving the form is a normal change, and a later Apply fails as "changed since this proposal".
+`openInFormTarget` lives in the card, so it works in chat too. For one `CREATE_TASKS` item the button is "Open in form": [CreateTaskDialog](../src/components/tasks/CreateTaskDialog.jsx) opens with `initialValues` from `createTaskPrefill` (title, type, priority, story points, assignees, dates, description), and a note says labels, sprint and milestone weren't carried over (`droppedByForm`). For `UPDATE_TASKS`, `CREATE_SUBTASKS` and `ADD_COMMENT` the button is "Open task" (the task's page), because edits and comments there are inline fields with no form to prefill. The proposal stays pending; saving the form is a normal change, and a later Apply fails as "changed since this proposal".
 
 ## Not done here
 

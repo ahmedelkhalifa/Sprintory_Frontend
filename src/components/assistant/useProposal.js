@@ -13,7 +13,7 @@ import {
 
 const SERVER_FAULT = "Something went wrong on the server. Nothing was changed, you can try again.";
 
-// What one ProposalCard keeps (PMP-200, ai-docs.md §14.9): the proposal as the backend last sent it, the ticked items and
+// What one ProposalCard keeps (PMP-200, ai-docs.md §15.9): the proposal as the backend last sent it, the ticked items and
 // confirmations, the typed text, and one request at a time. The backend decides everything: `200` always carries the
 // proposal, FAILED included, so the card has one path for results. `onSettled(proposal)` runs when it reaches a final
 // status (the page reloads what the change touched).
@@ -55,15 +55,24 @@ export const useProposal = ({ initial, projectId, onSettled }) => {
     }
   };
 
-  // after a network error the change may have been made: ask what the proposal is now
-  const reload = () =>
-    run("reload", async () => {
-      try {
-        settle(await getProposal(projectId, proposal.id));
-      } catch (err) {
-        setError(errorMessage(err, "Couldn't check the proposal. Please try again."));
+  // After a request got no answer, ask what the proposal is now. A final status is shown as it is; one still PENDING
+  // means the request never arrived, and `whenPending` says so
+  const recheck = async (whenPending) => {
+    try {
+      const next = await getProposal(projectId, proposal.id);
+      settle(next);
+      if (next.status === PROPOSAL_STATUS.PENDING) {
+        setError(`The connection was lost before the server answered. The proposal is still waiting. ${whenPending}`);
       }
-    });
+    } catch {
+      setUncertain(true);
+      setError("Can't reach the server, so the proposal may already have been applied or cancelled.");
+    }
+  };
+
+  // the same check, on the card's own button
+  const reload = () =>
+    run("reload", () => recheck("Nothing was changed, so you can try again."));
 
   const apply = () =>
     run("apply", async () => {
@@ -80,17 +89,10 @@ export const useProposal = ({ initial, projectId, onSettled }) => {
           setError("One more confirmation is needed. Tick it below, then apply again.");
           return;
         }
-        const code = errorCode(err);
-        if (code === "NETWORK_ERROR") {
+        if (errorCode(err) === "NETWORK_ERROR") {
           // no answer: the change may have gone through
-          try {
-            settle(await getProposal(projectId, proposal.id));
-            return;
-          } catch {
-            setUncertain(true);
-            setError("Can't reach the server, so the proposal may already have been applied.");
-            return;
-          }
+          await recheck("Nothing was changed, so you can apply it again.");
+          return;
         }
         const status = err?.response?.status;
         setError(status >= 500 ? SERVER_FAULT : errorMessage(err, "Couldn't apply the proposal."));
@@ -103,12 +105,8 @@ export const useProposal = ({ initial, projectId, onSettled }) => {
         settle(await cancelProposal(projectId, proposal.id));
       } catch (err) {
         if (errorCode(err) === "NETWORK_ERROR") {
-          try {
-            settle(await getProposal(projectId, proposal.id));
-            return;
-          } catch {
-            setUncertain(true);
-          }
+          await recheck("It wasn't cancelled, so you can try again.");
+          return;
         }
         setError(errorMessage(err, "Couldn't cancel the proposal. Please try again."));
       }
