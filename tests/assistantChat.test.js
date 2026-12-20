@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   appendConversations,
+  assistantErrorText,
   chronological,
   expiryText,
   hasOlderPage,
@@ -94,4 +95,13 @@ test("proposal cards word what the backend sent", () => {
   assert.equal(proposalStatus("NEW_ONE").text, "New one");
   assert.equal(previewValue({ a: 1 }), "…");
   assert.equal(previewValue(null), "—");
+});
+
+test("assistantErrorText: timeout, busy conversation, AI codes, expired conversation", () => {
+  const res = (code, message = "backend") => ({ response: { data: { code, message } } });
+  assert.match(assistantErrorText({ code: "ECONNABORTED" }, "x"), /too long/);
+  assert.match(assistantErrorText(res("CONFLICT"), "x"), /still being answered/);
+  assert.equal(assistantErrorText(res("AI_DISABLED"), "x"), "The assistant is turned off for this workspace. Ask a workspace admin to turn it on.");
+  assert.match(assistantErrorText(res("RESOURCE_NOT_FOUND"), "x"), /no longer exists/);
+  assert.equal(assistantErrorText(res("VALIDATION_ERROR", "Message is too long"), "x"), "Message is too long");
 });

@@ -1,6 +1,8 @@
 // The Assistant's chat (PMP-199, ai-docs.md §14.3-§14.5): pure helpers for the conversation list, the messages and the
 // proposal cards. The backend answers, cites, titles and keeps the conversations; these only order and word what it sent.
 
+import { errorMessage } from "./apiError.js";
+
 const NUMBER = new Intl.NumberFormat("en-US");
 
 // ---- asking ----
@@ -31,6 +33,14 @@ export const CHAT_ERROR_MESSAGES = {
   BAD_REQUEST: null,
   RESOURCE_NOT_FOUND: "This conversation no longer exists. It may have been deleted or expired.",
 };
+
+// a request that ran past the client's 70-second wait gets no answer at all, which isn't "can't reach the server"
+export const isTimeout = (err) => err?.code === "ECONNABORTED" || err?.code === "ETIMEDOUT";
+export const TIMEOUT_TEXT = "The assistant took too long to answer. Try again.";
+
+// the text shown next to the input or the Generate button; the draft stays where it was
+export const assistantErrorText = (err, fallback, overrides = CHAT_ERROR_MESSAGES) =>
+  isTimeout(err) ? TIMEOUT_TEXT : errorMessage(err, fallback, overrides);
 
 // ---- conversations ----
 
