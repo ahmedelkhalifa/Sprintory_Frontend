@@ -16,8 +16,10 @@ import {
   TableRow,
   Typography,
 } from "@mui/material";
+import ApplyButton from "./ApplyButton";
 import { SeverityChip } from "./InsightRow";
 import { useLatched } from "../../hooks/useLatched";
+import { canApplyAction } from "../../utils/proposal";
 import {
   factorContribution,
   factorValue,
@@ -112,8 +114,8 @@ const SourceList = ({ sources, onOpen }) => (
 // adds them up itself. The suggested actions are only advice here: nothing in this window changes the project.
 // `insight` null closes it (Escape and the backdrop too); the focus goes back to the "Why?" that opened it.
 // With the `workspace` and `project` the suggested actions that have a page become links to it (PMP-198: the change is
-// made by hand there, until proposals exist).
-const WhyPanel = ({ insight, onClose, workspace, project }) => {
+// made by hand there). With `onApply` the actions that can become a proposal (PMP-200) have Apply instead.
+const WhyPanel = ({ insight, onClose, workspace, project, onApply }) => {
   const titleId = useId();
   const shown = useLatched(insight);
   if (!shown) return null;
@@ -163,6 +165,23 @@ const WhyPanel = ({ insight, onClose, workspace, project }) => {
               {actions.map((action, index) => {
                 // each action has its own page (a column's actions share a label but not a task)
                 const to = workspace && project ? insightActionPath(action, workspace, project) : null;
+                // Apply opens the proposal card (PMP-200); without `onApply` the action stays advice and a link
+                if (onApply && canApplyAction(action)) {
+                  return (
+                    <Typography key={index} component="li" variant="body2" sx={{ py: 0.25 }}>
+                      <ApplyButton
+                        apply={{
+                          label: action.label,
+                          onClick: () => {
+                            onClose();
+                            onApply(action);
+                          },
+                        }}
+                        about={shown.title}
+                      />
+                    </Typography>
+                  );
+                }
                 return (
                   <Typography key={index} component="li" variant="body2" sx={{ overflowWrap: "anywhere" }}>
                     {to ? (
@@ -177,7 +196,7 @@ const WhyPanel = ({ insight, onClose, workspace, project }) => {
               })}
             </Box>
             <Typography variant="caption" component="p" sx={{ mt: 0.75, color: "text.secondary" }}>
-              Suggestions only: nothing changes until someone makes the change.
+              Nothing changes until you apply a suggestion, after a preview, or make the change yourself.
             </Typography>
           </Part>
         )}

@@ -5,6 +5,7 @@ import { PERMISSIONS } from "../constants/projects.js";
 import { canOpenProjectChat } from "./chat.js";
 import { allocationsPath } from "./allocation.js";
 import { can, isProjectActive, milestonePath, projectPath, projectTabPath } from "./project.js";
+import { canApplyAction } from "./proposal.js";
 import { taskPath } from "./task.js";
 
 export const INSIGHT_TYPES = {
@@ -127,7 +128,7 @@ export const sprintRiskInsight = (data, sprintId) => subjectInsight(data, "SPRIN
 
 // ---- corrective actions ----
 
-// The suggested actions are advice until proposals exist: each opens the page where the change is made by hand. The ids
+// A suggested action opens the page where the change is made by hand; the few that can become a proposal also have Apply. The ids
 // in `parameters` are the project's own, so a bad one (not a positive whole number) gives no link. null: no page
 const positive = (value) => (Number.isInteger(value) && value > 0 ? value : null);
 
@@ -157,16 +158,21 @@ export const insightActionPath = (action, workspace, project) => {
 };
 
 // the actions of an insight that have a page: [{ label, to }]
-export const insightActionLinks = (insight, workspace, project) =>
+// `skipApplyable`: the actions the card can apply (PMP-200) have an Apply button instead of a link
+export const insightActionLinks = (insight, workspace, project, { skipApplyable = false } = {}) =>
   (insight?.suggestedActions ?? [])
+    .filter((action) => !(skipApplyable && canApplyAction(action)))
     .map((action) => ({ label: action.label, to: insightActionPath(action, workspace, project) }))
     .filter((link) => link.to && link.label);
 
 // A stuck column or an overloaded person can come with an action per task. A list row shows the first few so it
 // stays a row; the Why? window keeps them all
 export const ROW_LINKS_MAX = 3;
-export const rowActionLinks = (insight, workspace, project) =>
-  insightActionLinks(insight, workspace, project).slice(0, ROW_LINKS_MAX);
+export const rowActionLinks = (insight, workspace, project, options) =>
+  insightActionLinks(insight, workspace, project, options).slice(0, ROW_LINKS_MAX);
+
+// the actions of an insight that "Apply" turns into a proposal (PMP-200, ai-docs.md §14.6): [{ label, type, parameters }]
+export const rowApplyActions = (insight) => (insight?.suggestedActions ?? []).filter(canApplyAction).slice(0, ROW_LINKS_MAX);
 
 // ---- who or what an insight is about ----
 

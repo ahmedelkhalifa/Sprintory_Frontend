@@ -50,9 +50,10 @@ const createBody = (values) => ({
 // "Create task" window from the project header's Create task button (EDIT_TASKS): title, type, priority, estimate,
 // assignee, optional start and due dates for the Timeline (both or neither) and description (rich text with
 // @mentions; `description` holds richTextValue's string). Labels and the status are set later in the task's drawer.
-// `onCreated(task)` gets the TaskResponse.
-const CreateTaskDialog = ({ open = true, project, onClose, onCreated }) => {
-  const [values, setValues] = useState(INITIAL_VALUES);
+// `onCreated(task)` gets the TaskResponse. `initialValues` start the form (the assistant's "Open in form", PMP-200); the
+// first render only, so later changes of it are ignored.
+const CreateTaskDialog = ({ open = true, project, initialValues, onClose, onCreated }) => {
+  const [values, setValues] = useState({ ...INITIAL_VALUES, ...initialValues });
   const [errors, setErrors] = useState({});
   const submit = useSubmit(TASK_ERROR_MESSAGES);
 
@@ -142,6 +143,7 @@ const CreateTaskDialog = ({ open = true, project, onClose, onCreated }) => {
                 Description
               </FormLabel>
               <RichTextEditor
+                value={initialValues?.description}
                 onChange={(doc) => set("description", richTextValue(doc))}
                 projectId={project.id}
                 placeholder="Add more detail... Type @ to mention someone"
