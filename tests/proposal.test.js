@@ -199,7 +199,20 @@ test("an Apply button is named after the change, and names the task when it coul
   assert.equal(applyActionText({ type: "SET_PRIORITY", label: "x", parameters: { taskId: 12 } }), "Set priority");
   assert.equal(applyActionText({ type: "REASSIGN_TASK", label: "Review assignment", parameters: { taskId: 12 } }), "Reassign task");
   // a task the insight doesn't list can't be named
-  assert.equal(applyActionText(raise(99), { sources, subjectId: 12 }), "Raise priority");
+  assert.equal(applyActionText({ ...raise(99), label: "Work on blocker first" }, { sources, subjectId: 12 }), "Raise priority");
+});
+
+test("applyActionText: a stuck column (only the column is a source) takes the key from the action's label", () => {
+  const sources = [{ type: "COLUMN", id: 3, label: "In review" }];
+  const actions = [12, 7, 9].map((id) => ({
+    type: "RAISE_TASK_PRIORITY",
+    label: `Review MOB-${id} before the sprint ends`,
+    parameters: { taskId: id },
+  }));
+  const texts = actions.map((a) => applyActionText(a, { sources, subjectId: 3, several: true }));
+  assert.deepEqual(texts, ["Raise priority (MOB-12)", "Raise priority (MOB-7)", "Raise priority (MOB-9)"]);
+  // one action on its own stays plain
+  assert.equal(applyActionText(actions[0], { sources, subjectId: null }), "Raise priority");
 });
 
 test("isViaAssistant: only source ASSISTANT", () => {

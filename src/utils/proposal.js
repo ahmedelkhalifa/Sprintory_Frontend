@@ -27,6 +27,8 @@ export const canApplyAction = (action) => APPLYABLE_ACTION_TYPES.includes(action
 // ---- the Apply button of a suggested action ----
 
 // "MOB-12" out of "MOB-12 Login crash"
+// a task key anywhere in a text ("Review MOB-12 before the sprint ends")
+const keyIn = (text) => (typeof text === "string" ? /\b[A-Z][A-Z0-9]+-\d+\b/.exec(text)?.[0] ?? null : null);
 const keyOf = (label) => (typeof label === "string" ? /^[A-Z][A-Z0-9]+-\d+/.exec(label.trim())?.[0] ?? null : null);
 
 // The button is named after the change it previews, not after the backend's advice ("Review MOB-12 …" and "Work on
@@ -45,7 +47,9 @@ export const applyActionText = (action, { sources = [], subjectId = null, severa
         : action?.type === "REASSIGN_TASK"
           ? "Reassign task"
           : String(action?.label ?? "Apply");
-  const key = keyOf(sources.find((source) => source?.type === "TASK" && source.id === taskId)?.label);
+  // a stuck column's only source is the column, so the key falls back to the one in the action's own label
+  const key =
+    keyOf(sources.find((source) => source?.type === "TASK" && source.id === taskId)?.label) ?? keyIn(action?.label);
   const other = taskId != null && subjectId != null && taskId !== subjectId;
   return key && (several || other) ? `${base} (${key})` : base;
 };
