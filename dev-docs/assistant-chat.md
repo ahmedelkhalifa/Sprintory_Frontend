@@ -36,7 +36,8 @@ message (`expiresAt`).
 
 `kind` is `PROJECT`, `SPRINT` (Scrum, a started sprint: active or ended) or `WEEKLY`. A summary:
 `{ kind, sprintId, text, mode AI|BASIC, keyNumbers[{ key, label, value, unit }], sources[], generatedBy, generatedAt,
-periodFrom, periodTo }`.
+periodFrom, periodTo }`. A key number's `unit` is `POINTS`, `TASKS`, `PERCENT`, `DAYS`, `HOURS` or `COUNT` (the weekly
+risk counts), which `keyNumberValue` shows as the bare number ("3").
 
 ## Errors
 
@@ -60,8 +61,13 @@ A refused question is never resent and stays in the input with the reason under 
   New conversation, ⋯ Rename / Delete, "Show more"), the open one on the right
   ([ChatThread](../src/components/assistant/chat/ChatThread.jsx), [useChatThread](../src/components/assistant/chat/useChatThread.js)).
   The open conversation is `?conversation=<id>` in the url. New conversation only clears the selection: the conversation
-  is created with the first question, so no empty ones pile up. Enter sends, Shift+Enter is a new line; while waiting the
-  input is disabled with a loader and the question shows as pending. "Show earlier messages" keeps the scroll position.
+  is created with the first question, and if that question is refused (AI off, budget, …) the empty conversation is
+  deleted again, so no empty ones pile up (after a timeout it stays: the backend may still save the answer). Enter
+  sends, Shift+Enter is a new line; while waiting the input is disabled with a loader and the question shows as pending.
+  The pending question, its answer and its error belong to the conversation it was asked in: switching to another one
+  while it's answered shows none of them there (one question at a time, so that input waits), while the conversation
+  list is still updated. The input gets the focus back after a question finishes, never on page load. "Show earlier
+  messages" keeps the scroll position.
 - **A message** ([ChatMessage](../src/components/assistant/chat/ChatMessage.jsx)): the question as plain text; the answer
   as safe Markdown, then why it stopped early, the proposal cards, Sources (omitted when empty), Steps (folded).
 - **Proposal cards** ([ProposalCard](../src/components/assistant/chat/ProposalCard.jsx)): type, the backend's preview
@@ -98,7 +104,4 @@ A task key ("MOB-42") is a link only when a TASK source of that answer starts wi
 ## Not done here
 
 - Apply / Cancel of proposals (PMP-200).
-- The cooldown's wait: the backend sends `Retry-After`, but its CORS setting exposes only `Content-Disposition`, so the
-  browser can't read it and the message says "Try again later." Backend: please add `Retry-After` to the exposed headers;
-  the frontend already uses it then.
 - No streaming: the answer arrives whole, up to about a minute.
