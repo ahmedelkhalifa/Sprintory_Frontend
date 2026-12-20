@@ -7,7 +7,9 @@ import LoadState from "../general/LoadState";
 import NoWorkAccess from "../tasks/NoWorkAccess";
 import InsightRow from "./InsightRow";
 import PrioritySection from "./PrioritySection";
+import ProposalDialog from "./ProposalDialog";
 import WhyPanel from "./WhyPanel";
+import { useInsightProposal } from "./useInsightProposal";
 import ChatSection from "./chat/ChatSection";
 import SummariesSection from "./summary/SummariesSection";
 import { useInsightLists } from "./useInsightLists";
@@ -19,6 +21,7 @@ import {
   closedProjectText,
   insightSpokenName,
   rowActionLinks,
+  rowApplyActions,
   sectionInsights,
 } from "../../utils/insight";
 import { priorityInsight } from "../../utils/priority";
@@ -26,7 +29,7 @@ import { priorityInsight } from "../../utils/priority";
 const ROW_PX = { xs: 2, sm: 2.5 };
 
 // the rows of one list, with their own loading, error and empty state
-const InsightList = ({ label, state, insights, empty, onWhy, renderAction, renderLinks }) => (
+const InsightList = ({ label, state, insights, empty, onWhy, renderAction, renderLinks, renderApplies }) => (
   <LoadState
     loading={!state.data && !state.error}
     error={state.error}
@@ -45,6 +48,7 @@ const InsightList = ({ label, state, insights, empty, onWhy, renderAction, rende
           divider={index < insights.length - 1}
           onWhy={onWhy}
           links={renderLinks(insight)}
+          applies={renderApplies(insight)}
           action={renderAction(insight)}
         />
       ))}
@@ -128,12 +132,37 @@ const AssistantPage = ({ workspace, project, writable, onBack }) => {
     onStale: priorities.reload,
   });
   // the text stays while the snackbar leaves
-  const shownNotice = useLatched(notice);
+
+  // Apply (PMP-200): a suggested action becomes a proposal and its card opens; the lists reload once it is applied,
+  // because the facts they were worked out from have changed
+  const proposals = useInsightProposal(project.id);
+  const reloadAll = () => {
+    active.reload();
+    dismissed.reload();
+    priorities.reload();
+  };
+  // a refusal to prepare the change shows in the same snackbar as a dismissal's result
+  const toast = notice ?? (proposals.error ? { severity: "error", text: proposals.error } : null);
+  const shownToast = useLatched(toast);
+  const clearToast = () => {
+    clearNotice();
+    proposals.clearError();
+  };
 
   if (!canView) return <NoWorkAccess />;
 
-  // the actions the backend allowed for this caller that have a page: advice, the change is made by hand there
+  // the actions the backend allowed for this caller that have a page: the change can be made by hand there
   const renderLinks = (insight) => rowActionLinks(insight, workspace, project);
+  // in a writable project the ones that can be applied also get an Apply button, which only opens the proposal card
+  const renderApplies = (insight) =>
+    writable
+      ? rowApplyActions(insight).map(({ action, text }) => ({
+          label: text,
+          loading: proposals.isStarting(action),
+          disabled: Boolean(proposals.proposal),
+          onClick: () => proposals.start(action),
+        }))
+      : [];
 
   const moveButton = (spoken, label, run) => (insight) => (
     <Button
@@ -189,6 +218,7 @@ const AssistantPage = ({ workspace, project, writable, onBack }) => {
                     project={project}
                     px={ROW_PX}
                     onWhy={(row) => setWhy(priorityInsight(row))}
+                    renderApplies={(row) => renderApplies(priorityInsight(row))}
                     renderAction={(row) => (row.dismissed ? undoButton : dismissButton)(priorityInsight(row))}
                   />
                 );
@@ -203,6 +233,7 @@ const AssistantPage = ({ workspace, project, writable, onBack }) => {
                     state={active}
                     onWhy={setWhy}
                     renderLinks={renderLinks}
+                    renderApplies={renderApplies}
                     renderAction={dismissButton}
                   />
                 );
@@ -216,6 +247,7 @@ const AssistantPage = ({ workspace, project, writable, onBack }) => {
                   empty={section.empty}
                   onWhy={setWhy}
                   renderLinks={renderLinks}
+                    renderApplies={renderApplies}
                   renderAction={dismissButton}
                 />
               );
@@ -228,6 +260,7 @@ const AssistantPage = ({ workspace, project, writable, onBack }) => {
                 empty="You haven't dismissed anything that still applies."
                 onWhy={setWhy}
                 renderLinks={renderLinks}
+                    renderApplies={renderApplies}
                 renderAction={undoButton}
               />
             )}
@@ -235,19 +268,32 @@ const AssistantPage = ({ workspace, project, writable, onBack }) => {
         )}
         {/* closed projects keep their summaries and chat, read-only (PMP-199) */}
         <SummariesSection project={project} />
-        <ChatSection project={project} readOnly={Boolean(closed) || !writable} />
+        <ChatSection project={project} workspace={workspace} readOnly={Boolean(closed) || !writable} onApplied={reloadAll} />
       </Stack>
 
-      <WhyPanel insight={why} onClose={() => setWhy(null)} workspace={workspace} project={project} />
+      <WhyPanel
+        insight={why}
+        onClose={() => setWhy(null)}
+        workspace={workspace}
+        project={project}
+        onApply={writable ? proposals.start : undefined}
+      />
+      <ProposalDialog
+        proposal={proposals.proposal}
+        workspace={workspace}
+        project={project}
+        onClose={proposals.close}
+        onSettled={reloadAll}
+      />
 
       <Snackbar
-        open={Boolean(notice)}
+        open={Boolean(toast)}
         autoHideDuration={5000}
-        onClose={clearNotice}
+        onClose={clearToast}
         anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
       >
-        <Alert severity={shownNotice?.severity ?? "success"} variant="filled" onClose={clearNotice} sx={{ width: "100%" }}>
-          {shownNotice?.text}
+        <Alert severity={shownToast?.severity ?? "success"} variant="filled" onClose={clearToast} sx={{ width: "100%" }}>
+          {shownToast?.text}
         </Alert>
       </Snackbar>
     </Box>

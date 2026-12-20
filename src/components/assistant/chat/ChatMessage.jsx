@@ -5,7 +5,7 @@ import ErrorOutlineIcon from "@mui/icons-material/ErrorOutlined";
 import KeyboardArrowDownIcon from "@mui/icons-material/KeyboardArrowDown";
 import MarkdownText from "../MarkdownText";
 import SourceList from "../SourceList";
-import ProposalCard from "./ProposalCard";
+import ProposalCard from "../ProposalCard";
 import { fromNow } from "../../../utils/format";
 import { stepFailed, stepsTitle, stopReasonText } from "../../../utils/assistantChat";
 
@@ -71,8 +71,9 @@ const Time = ({ at, align }) =>
   ) : null;
 
 // one saved message: the user's question as plain text on the right, the answer as safe Markdown with its sources,
-// steps, proposals and why it stopped early (a partial answer is still an answer)
-const ChatMessage = ({ message }) => {
+// steps, proposals (the card of PMP-200: Apply, Cancel and Open in form work here) and why it stopped early (a partial
+// answer is still an answer)
+const ChatMessage = ({ message, project, workspace, onApplied }) => {
   if (message.role === "USER") {
     return (
       <Box component="li" sx={{ listStyle: "none", display: "flex", flexDirection: "column", alignItems: "flex-end" }}>
@@ -108,7 +109,9 @@ const ChatMessage = ({ message }) => {
         </Typography>
       )}
       {proposals.map((proposal) => (
-        <ProposalCard key={proposal.id} proposal={proposal} />
+        <Box key={proposal.id} sx={{ mt: 1.5 }}>
+          <ProposalCard proposal={proposal} projectId={project.id} workspace={workspace} project={project} onSettled={onApplied} />
+        </Box>
       ))}
       {sources.length > 0 && (
         <Section title="Sources">

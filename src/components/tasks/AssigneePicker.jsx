@@ -24,7 +24,9 @@ const AssigneePicker = ({
     { enabled: !disabled, size: 20 },
   );
   // the current assignee stays a valid option even when the search doesn't return them
-  const selected = multiple ? value ?? [] : value ? [value] : [];
+  // a member given by id only (the assistant's prefill) takes the name of the loaded one, when the list has it
+  const known = (member) => people.items.find((p) => p.userId === member.userId) ?? member;
+  const selected = (multiple ? value ?? [] : value ? [value] : []).map(known);
   const options = [...selected.filter((member) => !people.items.some((p) => p.userId === member.userId)), ...people.items];
 
   return (
@@ -39,7 +41,7 @@ const AssigneePicker = ({
         multiple={multiple}
         disableCloseOnSelect={multiple}
         limitTags={3}
-        value={multiple ? selected : value}
+        value={multiple ? selected : (selected[0] ?? null)}
         onChange={(_, member) => onChange(member)}
         onInputChange={(_, text, reason) => reason === "input" && people.setSearch(text)}
         options={options}

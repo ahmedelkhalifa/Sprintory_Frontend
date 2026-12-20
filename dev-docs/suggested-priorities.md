@@ -38,7 +38,7 @@ else. A completed or archived project answers an empty page (the screens don't a
 - **Assistant page, Priorities** ([PrioritySection](../src/components/assistant/PrioritySection.jsx),
   [usePriorities](../src/components/assistant/usePriorities.js)): the suggestions, or every scored task with "Show all
   tasks". Each row has the priority and the suggested one, the score, the task, what to finish first, Why?, the actions
-  and Dismiss / Undo. The actions are links until proposals exist (PMP-200): `SET_PRIORITY` opens the task,
+  and Dismiss / Undo. The actions are links, except `SET_PRIORITY` and `RAISE_TASK_PRIORITY`, which also have Apply (PMP-200, [proposals.md](proposals.md)); the link opens the task,
   `REPRIORITIZE_TASK` the Backlog. An action this version doesn't know isn't shown there.
 - **Dismissing** uses the insight endpoints with `insightKey`, through
   [useInsightLists](../src/components/assistant/useInsightLists.js). "Show dismissed" lists dismissed suggestions with

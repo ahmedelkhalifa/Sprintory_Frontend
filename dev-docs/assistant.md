@@ -50,7 +50,7 @@ projects." instead of "No issues found.", without a request.
   `true` answers only those.
 - The `key` holds a hash of the facts, so an insight whose facts changed has a new key and comes back after a dismissal.
   Send it back exactly as it came, encoded as one path segment.
-- `suggestedActions` only has what the caller may do. They are advice here: there is no Apply button yet.
+- `suggestedActions` only has what the caller may do. They are advice, except `SET_PRIORITY`, `RAISE_TASK_PRIORITY` and `REASSIGN_TASK`, which have Apply and open a proposal card ([proposals.md](proposals.md)).
 - Errors: `404` on PUT for an insight that isn't current any more, `409 CONFLICT` for a change in a read-only project or
   workspace (the backend's sentence is shown), `400` for a malformed key.
 

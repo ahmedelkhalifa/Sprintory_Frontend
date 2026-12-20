@@ -20,7 +20,7 @@ export const priorityInsight = (row) => ({
   suggestedActions: row.suggestedActions,
 });
 
-// Where a suggested action is done by hand, until proposals can apply it (PMP-200): the task for its priority, the
+// Where a suggested action is done by hand (the Apply button, PMP-200, comes beside it): the task for its priority, the
 // Backlog for its place. [{ label, to }]; an action this version doesn't know gets no link
 export const priorityActionLinks = (row, workspace, project) => {
   const paths = {

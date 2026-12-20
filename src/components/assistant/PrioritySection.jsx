@@ -6,8 +6,8 @@ import PriorityRow from "./PriorityRow";
 
 // The Assistant page's Priorities (PMP-197): the tasks whose facts justify a higher priority, in the backend's suggested
 // order, or every open task with its score when "Show all tasks" is on. `priorities` comes from usePriorities;
-// `renderAction(row)` gives a suggestion its Dismiss / Undo button
-const PrioritySection = ({ title, empty, priorities, workspace, project, px, onWhy, renderAction }) => {
+// `renderAction(row)` gives a suggestion its Dismiss / Undo button, `renderApplies(row)` its Apply buttons
+const PrioritySection = ({ title, empty, priorities, workspace, project, px, onWhy, renderAction, renderApplies }) => {
   const { data, error, reload, showAll, setShowAll, setPage } = priorities;
   const rows = data?.content ?? [];
 
@@ -43,6 +43,7 @@ const PrioritySection = ({ title, empty, priorities, workspace, project, px, onW
               divider={index < rows.length - 1}
               onWhy={onWhy}
               action={row.insightKey && renderAction(row)}
+              applies={renderApplies ? renderApplies(row) : []}
             />
           ))}
         </Box>

@@ -14,8 +14,10 @@ import { READ_ONLY_CHAT_TEXT } from "../../../utils/assistantChat";
 const PARAM = "conversation";
 
 // The Assistant page's chat (PMP-199 §14.5): the caller's conversations on the left, the open one on the right.
-// A completed or archived project still answers, read-only: the backend proposes nothing there
-const ChatSection = ({ project, readOnly }) => {
+// A completed or archived project still answers, read-only: the backend proposes nothing there.
+// `workspace` builds the links of a proposal card; `onApplied` runs when one is applied, cancelled or fails, so the
+// page can reload what the change touched
+const ChatSection = ({ project, workspace, readOnly, onApplied }) => {
   const [params, setParams] = useSearchParams();
   const selectedId = params.get(PARAM);
   const list = useConversations(project.id);
@@ -91,7 +93,13 @@ const ChatSection = ({ project, readOnly }) => {
             onDelete={(conversation) => setDialog({ type: "delete", conversation })}
           />
         </Box>
-        <ChatThread thread={thread} readOnly={readOnly ? READ_ONLY_CHAT_TEXT : ""} />
+        <ChatThread
+          thread={thread}
+          readOnly={readOnly ? READ_ONLY_CHAT_TEXT : ""}
+          project={project}
+          workspace={workspace}
+          onApplied={onApplied}
+        />
       </Box>
 
       {shownDialog?.type === "rename" && (

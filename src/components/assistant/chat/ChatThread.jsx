@@ -8,7 +8,7 @@ const EXAMPLES = ["What is blocking this sprint?", "Which tasks are overdue?", "
 
 // the open conversation: its messages oldest first (earlier ones on request), the question being answered, and the
 // input. While waiting the input is disabled with a loader; a refused question stays in it with the reason under it
-const ChatThread = ({ thread, readOnly }) => {
+const ChatThread = ({ thread, readOnly, project, workspace, onApplied }) => {
   const [draft, setDraft] = useState("");
   const [touched, setTouched] = useState(false);
   const listRef = useRef(null);
@@ -106,7 +106,7 @@ const ChatThread = ({ thread, readOnly }) => {
         )}
         <Box component="ol" sx={{ m: 0, p: 0, display: "flex", flexDirection: "column", gap: 2.5 }}>
           {messages.map((message) => (
-            <ChatMessage key={message.id} message={message} />
+            <ChatMessage key={message.id} message={message} project={project} workspace={workspace} onApplied={onApplied} />
           ))}
           {pending && (
             <>

@@ -83,6 +83,7 @@ first.)
   see [time-logging.md](time-logging.md)), `RESTORED`. `field`: `TITLE`, `TYPE`, `PRIORITY`, `STATUS` (column names), `ASSIGNEE` (names),
   `ESTIMATE`, `ESTIMATE_MINUTES`, `LABELS`, `DESCRIPTION` (no values), `RESOLUTION` (set when a project is completed with "Close as Won't do", cleared by a reopen; see [project-lifecycle.md](project-lifecycle.md)). Task responses have `closedAsWontDo`. Values and `actor.name` are snapshots from
   the time; enums come as stored. A subtask has its own feed.
+  Every entry has `source` (`null` or `"ASSISTANT"`): the latter shows "via assistant" after the time.
 - `historyLine` in [utils/task.js](../src/utils/task.js) turns an entry into words (null = "None", unknown types
   → "updated the task"); [TaskHistory](../src/components/tasks/TaskHistory.jsx) shows the latest 20 first with
   "Load older" at the bottom, and reloads page 0 after each save so new entries appear on top (`mergeHistory` keeps

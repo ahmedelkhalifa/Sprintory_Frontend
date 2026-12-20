@@ -16,9 +16,11 @@ import {
   TableRow,
   Typography,
 } from "@mui/material";
+import ApplyButton from "./ApplyButton";
 import { SeverityChip } from "./InsightRow";
 import SourceList from "./SourceList";
 import { useLatched } from "../../hooks/useLatched";
+import { applyActionText, canApplyAction } from "../../utils/proposal";
 import {
   factorContribution,
   factorValue,
@@ -82,14 +84,15 @@ const FactorsTable = ({ factors }) => (
 // adds them up itself. The suggested actions are only advice here: nothing in this window changes the project.
 // `insight` null closes it (Escape and the backdrop too); the focus goes back to the "Why?" that opened it.
 // With the `workspace` and `project` the suggested actions that have a page become links to it (PMP-198: the change is
-// made by hand there, until proposals exist).
-const WhyPanel = ({ insight, onClose, workspace, project }) => {
+// made by hand there). With `onApply` the actions that can become a proposal (PMP-200) also have an Apply button.
+const WhyPanel = ({ insight, onClose, workspace, project, onApply }) => {
   const titleId = useId();
   const shown = useLatched(insight);
   if (!shown) return null;
   const { factors = [], sources = [], ruleVersion } = shown.explanation ?? {};
   const actions = shown.suggestedActions ?? [];
   const subject = insightSubjectLabel(shown);
+  const appliable = onApply ? actions.filter(canApplyAction).length : 0;
 
   return (
     <Dialog open={Boolean(insight)} onClose={onClose} maxWidth="sm" fullWidth aria-labelledby={titleId}>
@@ -133,8 +136,15 @@ const WhyPanel = ({ insight, onClose, workspace, project }) => {
               {actions.map((action, index) => {
                 // each action has its own page (a column's actions share a label but not a task)
                 const to = workspace && project ? insightActionPath(action, workspace, project) : null;
+                // Apply opens the proposal card (PMP-200); the link to the task stays beside it
+                const applyable = onApply && canApplyAction(action);
                 return (
-                  <Typography key={index} component="li" variant="body2" sx={{ overflowWrap: "anywhere" }}>
+                  <Typography
+                    key={index}
+                    component="li"
+                    variant="body2"
+                    sx={{ overflowWrap: "anywhere", display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: 1.5, rowGap: 0.5, py: applyable ? 0.25 : 0 }}
+                  >
                     {to ? (
                       <Link component={RouterLink} to={to} underline="hover" onClick={onClose}>
                         {action.label}
@@ -142,12 +152,28 @@ const WhyPanel = ({ insight, onClose, workspace, project }) => {
                     ) : (
                       action.label
                     )}
+                    {applyable && (
+                      <ApplyButton
+                        apply={{
+                          label: applyActionText(action, {
+                            sources,
+                            subjectId: shown.subject?.type === "TASK" ? shown.subject.id : null,
+                            several: appliable > 1,
+                          }),
+                          onClick: () => {
+                            onClose();
+                            onApply(action);
+                          },
+                        }}
+                        about={shown.title}
+                      />
+                    )}
                   </Typography>
                 );
               })}
             </Box>
             <Typography variant="caption" component="p" sx={{ mt: 0.75, color: "text.secondary" }}>
-              Suggestions only: nothing changes until someone makes the change.
+              Nothing changes until you apply a suggestion, after a preview, or make the change yourself.
             </Typography>
           </Part>
         )}
