@@ -98,4 +98,7 @@ A task key ("MOB-42") is a link only when a TASK source of that answer starts wi
 ## Not done here
 
 - Apply / Cancel of proposals (PMP-200).
+- The cooldown's wait: the backend sends `Retry-After`, but its CORS setting exposes only `Content-Disposition`, so the
+  browser can't read it and the message says "Try again later." Backend: please add `Retry-After` to the exposed headers;
+  the frontend already uses it then.
 - No streaming: the answer arrives whole, up to about a minute.
