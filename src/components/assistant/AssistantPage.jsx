@@ -12,8 +12,6 @@ import WhyPanel from "./WhyPanel";
 import { useInsightProposal } from "./useInsightProposal";
 import ChatSection from "./chat/ChatSection";
 import SummariesSection from "./summary/SummariesSection";
-import ChatSection from "./chat/ChatSection";
-import SummariesSection from "./summary/SummariesSection";
 import { useInsightLists } from "./useInsightLists";
 import { usePriorities } from "./usePriorities";
 import { useLatched } from "../../hooks/useLatched";
@@ -271,9 +269,6 @@ const AssistantPage = ({ workspace, project, writable, onBack }) => {
         {/* closed projects keep their summaries and chat, read-only (PMP-199) */}
         <SummariesSection project={project} />
         <ChatSection project={project} workspace={workspace} readOnly={Boolean(closed) || !writable} onApplied={reloadAll} />
-        {/* closed projects keep their summaries and chat, read-only (PMP-199) */}
-        <SummariesSection project={project} />
-        <ChatSection project={project} readOnly={Boolean(closed) || !writable} />
       </Stack>
 
       <WhyPanel

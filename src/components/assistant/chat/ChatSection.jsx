@@ -18,8 +18,6 @@ const PARAM = "conversation";
 // `workspace` builds the links of a proposal card; `onApplied` runs when one is applied, cancelled or fails, so the
 // page can reload what the change touched
 const ChatSection = ({ project, workspace, readOnly, onApplied }) => {
-// A completed or archived project still answers, read-only: the backend proposes nothing there
-const ChatSection = ({ project, readOnly }) => {
   const [params, setParams] = useSearchParams();
   const selectedId = params.get(PARAM);
   const list = useConversations(project.id);
@@ -102,7 +100,6 @@ const ChatSection = ({ project, readOnly }) => {
           workspace={workspace}
           onApplied={onApplied}
         />
-        <ChatThread thread={thread} readOnly={readOnly ? READ_ONLY_CHAT_TEXT : ""} />
       </Box>
 
       {shownDialog?.type === "rename" && (
