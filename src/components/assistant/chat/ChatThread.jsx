@@ -14,7 +14,7 @@ const ChatThread = ({ thread, readOnly }) => {
   const listRef = useRef(null);
   const inputRef = useRef(null);
   const keepScroll = useRef(null);
-  const { messages, pending, askError, loading, error, hasOlder, loadOlder, ask, clearAskError } = thread;
+  const { messages, pending, busy, askError, loading, error, hasOlder, loadOlder, ask, clearAskError } = thread;
   const invalid = touched ? questionError(draft) : "";
   const counter = questionCounter(draft);
 
@@ -30,20 +30,23 @@ const ChatThread = ({ thread, readOnly }) => {
     }
   }, [messages, pending]);
 
-  // the input comes back focused once the answer is in
+  // the input comes back focused once a question has finished, never on the page's first load (keyboard users
+  // start at the top of the page)
+  const [finished, setFinished] = useState(0);
   useEffect(() => {
-    if (!pending) inputRef.current?.focus({ preventScroll: true });
-  }, [pending]);
+    if (finished) inputRef.current?.focus({ preventScroll: true });
+  }, [finished]);
 
   const send = async () => {
     setTouched(true);
-    if (pending || questionError(draft)) return;
+    if (busy || questionError(draft)) return;
     const question = draft.trim();
     const ok = await ask(question);
     if (ok) {
       setDraft("");
       setTouched(false);
     }
+    setFinished((n) => n + 1);
   };
 
   const older = () => {
@@ -138,9 +141,13 @@ const ChatThread = ({ thread, readOnly }) => {
             multiline
             maxRows={6}
             size="small"
-            placeholder="Ask the assistant about this project"
+            placeholder={
+              busy && !pending
+                ? "Another conversation is still being answered"
+                : "Ask the assistant about this project"
+            }
             value={draft}
-            disabled={Boolean(pending)}
+            disabled={busy}
             onChange={(event) => {
               setDraft(event.target.value);
               if (askError) clearAskError();
@@ -157,7 +164,7 @@ const ChatThread = ({ thread, readOnly }) => {
           />
           <Tooltip title="Send (Enter)">
             <span>
-              <IconButton type="submit" color="primary" disabled={Boolean(pending) || !draft.trim()} aria-label="Send question">
+              <IconButton type="submit" color="primary" disabled={busy || !draft.trim()} aria-label="Send question">
                 {pending ? <CircularProgress size={20} /> : <SendIcon />}
               </IconButton>
             </span>
