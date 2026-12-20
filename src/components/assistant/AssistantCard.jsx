@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link as RouterLink } from "react-router-dom";
-import { Box, Typography } from "@mui/material";
+import { Box, Link, Typography } from "@mui/material";
 import OverviewSection, { CardAction } from "../projects/overview/OverviewSection";
 import OverviewEmpty from "../projects/overview/OverviewEmpty";
 import { CARD_PX } from "../projects/overview/cardLayout";
@@ -9,14 +9,43 @@ import { useReloadOnFocus } from "../reports/useReloadOnFocus";
 import InsightRow from "./InsightRow";
 import WhyPanel from "./WhyPanel";
 import { listInsights } from "../../api/insightsApi";
+import { getLatestSummary } from "../../api/summariesApi";
 import { useAsync } from "../../hooks/useAsync";
 import { reveal } from "../../theme/motion";
 import { assistantPath, closedProjectText, moreInsightsText, topInsights } from "../../utils/insight";
+import { fromNow } from "../../utils/format";
+import { isBasicSummary, summaryPreview } from "../../utils/summary";
+
+// the first lines of the latest project summary (PMP-199), under the insights. It only reads what someone generated:
+// opening the Overview never asks the model. None yet, or a failed read, shows nothing: the insights stay the card
+const LatestSummary = ({ workspace, project }) => {
+  const state = useAsync((signal) => getLatestSummary(project.id, "PROJECT", {}, signal), [project.id], {
+    fallback: "",
+  });
+  const summary = state.data?.summary;
+  if (!summary) return null;
+  return (
+    <Box sx={{ px: CARD_PX, pt: 1.5, pb: 2, borderTop: 1, borderColor: "divider", ...reveal(1) }}>
+      <Typography variant="caption" component="h3" sx={{ fontWeight: 600, color: "text.secondary" }}>
+        Project summary
+        {summary.generatedAt && ` · ${fromNow(summary.generatedAt)}`}
+        {isBasicSummary(summary) && " · Basic"}
+      </Typography>
+      <Typography variant="body2" sx={{ mt: 0.5, overflowWrap: "anywhere" }}>
+        {summaryPreview(summary)}
+      </Typography>
+      <Link component={RouterLink} to={assistantPath(workspace, project)} underline="hover" variant="body2" sx={{ mt: 0.5, display: "inline-block" }}>
+        Read the summary
+      </Link>
+    </Box>
+  );
+};
 
 // The Overview's "Assistant" section (PMP-194): the first three insights the caller hasn't dismissed, in the server's
 // order, each with its "Why?", and the way to the Assistant page (which is in no menu). A failed load is an error with
 // Try again, never "No issues found."; a completed or archived project says why there is nothing. Not real-time: it loads
-// with the Overview and again when the window regains focus, like the Status above it.
+// with the Overview and again when the window regains focus, like the Status above it. Under them the latest project
+// summary's first lines (PMP-199).
 const AssistantCard = ({ workspace, project }) => {
   const closed = closedProjectText(project);
   const state = useAsync((signal) => listInsights(project.id, {}, signal), [project.id], {
@@ -66,6 +95,7 @@ const AssistantCard = ({ workspace, project }) => {
       }
     >
       {content()}
+      <LatestSummary workspace={workspace} project={project} />
       <WhyPanel insight={why} onClose={() => setWhy(null)} />
     </OverviewSection>
   );

@@ -7,6 +7,10 @@ import {
   expiryText,
   hasOlderPage,
   prependOlder,
+  previewValue,
+  proposalItems,
+  proposalStatus,
+  proposalSummary,
   questionCounter,
   questionError,
   removeConversation,
@@ -70,6 +74,27 @@ test("stop reasons and steps", () => {
   assert.equal(stepsTitle([{}, {}]), "Steps (2)");
   assert.equal(stepFailed({ status: "ERROR" }), true);
   assert.equal(stepFailed({ status: "OK" }), false);
+});
+
+test("proposal cards word what the backend sent", () => {
+  const proposal = {
+    actionType: "UPDATE_TASK",
+    status: "PENDING",
+    preview: {
+      summary: "Set the priority of MOB-42 to High",
+      items: [{ label: "MOB-42 Login page", changes: [{ field: "priority", current: "MEDIUM", proposed: "HIGH" }, { field: "title", proposed: "New" }] }],
+    },
+  };
+  assert.equal(proposalSummary(proposal), "Set the priority of MOB-42 to High");
+  assert.equal(proposalSummary({ actionType: "CREATE_TASK" }), "Create task");
+  assert.deepEqual(proposalItems(proposal), [
+    { label: "MOB-42 Login page", changes: [{ field: "Priority", current: "MEDIUM", proposed: "HIGH" }, { field: "Title", current: null, proposed: "New" }] },
+  ]);
+  assert.deepEqual(proposalItems({ preview: null }), []);
+  assert.equal(proposalStatus("EXPIRED").text, "Expired");
+  assert.equal(proposalStatus("NEW_ONE").text, "New one");
+  assert.equal(previewValue({ a: 1 }), "…");
+  assert.equal(previewValue(null), "—");
 });
 
 test("assistantErrorText: timeout, busy conversation, AI codes, expired conversation", () => {

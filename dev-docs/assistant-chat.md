@@ -72,6 +72,9 @@ A refused question is never resent and stays in the input with the reason under 
   as safe Markdown, then why it stopped early, the proposal cards, Sources (omitted when empty), Steps (folded).
 - **Proposal cards:** the one [ProposalCard](../src/components/assistant/ProposalCard.jsx) of PMP-200 (preview, Apply / Cancel,
   confirmations, Open in form); see [proposals.md](proposals.md). A settled card reloads the Assistant page's lists.
+- **Proposal cards** ([ProposalCard](../src/components/assistant/chat/ProposalCard.jsx)): type, the backend's preview
+  (`summary`, items and their `current → proposed` changes), status and expiry. Apply / Cancel are disabled until the
+  proposals story (PMP-200); nothing here changes the project.
 - **Summaries** ([SummariesSection](../src/components/assistant/summary/SummariesSection.jsx)): Project / Sprint / Weekly
   tabs (no Sprint in Kanban) over one [SummaryPanel](../src/components/assistant/summary/SummaryPanel.jsx)
   ([useSummary](../src/components/assistant/summary/useSummary.js)): author and time, period, "Basic summary", the text,

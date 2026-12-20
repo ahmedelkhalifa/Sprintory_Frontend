@@ -12,6 +12,7 @@ import { sprintDays } from "../../utils/myWork";
 import { projectTabPath } from "../../utils/project";
 import { sprintDayCount, sprintFacts, workByStage } from "../../utils/sprint";
 import { formatEstimate } from "../../utils/task";
+import SummarizeSprintButton from "../assistant/summary/SummarizeSprintButton";
 
 const padSx = { p: { xs: 2, sm: 3 } };
 
@@ -121,16 +122,19 @@ const CurrentSprintPanel = ({ workspace, project, sprint, tasks, allTasks, membe
           <Box sx={{ flex: "1 1 200px", minWidth: 0 }}>
             <Facts facts={sprintFacts(sprint)} />
           </Box>
-          <Button
-            component={RouterLink}
-            to={projectTabPath(workspace, project, "board")}
-            variant="outlined"
-            size="small"
-            endIcon={<ArrowForwardRoundedIcon />}
-            sx={{ flexShrink: 0 }}
-          >
-            Open board
-          </Button>
+          <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
+            <SummarizeSprintButton project={project} sprint={sprint} />
+            <Button
+              component={RouterLink}
+              to={projectTabPath(workspace, project, "board")}
+              variant="outlined"
+              size="small"
+              endIcon={<ArrowForwardRoundedIcon />}
+              sx={{ flexShrink: 0 }}
+            >
+              Open board
+            </Button>
+          </Box>
         </Box>
       </Box>
 
