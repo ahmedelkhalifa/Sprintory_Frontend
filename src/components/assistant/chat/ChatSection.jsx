@@ -75,9 +75,10 @@ const ChatSection = ({ project, readOnly }) => {
             flexDirection: "column",
             minHeight: 0,
             maxHeight: { xs: 220, md: "none" },
-            borderRight: { md: 1 },
-            borderBottom: { xs: 1, md: 0 },
+            // the width per breakpoint: a responsive `border` shorthand would reset the color
+            borderStyle: "solid",
             borderColor: "divider",
+            borderWidth: { xs: "0 0 1px", md: "0 1px 0 0" },
           }}
         >
           <ConversationList
