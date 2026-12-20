@@ -8,6 +8,7 @@ import SprintSummary from "./SprintSummary";
 import SprintCompletedWork from "./SprintCompletedWork";
 import SprintCloseNote from "./SprintCloseNote";
 import RetroButton from "../retro/RetroButton";
+import SummarizeSprintButton from "../assistant/summary/SummarizeSprintButton";
 import RetroPromptDialog from "../retro/RetroPromptDialog";
 import { getSprint } from "../../api/sprintsApi";
 import { useAsync } from "../../hooks/useAsync";
@@ -88,7 +89,12 @@ const SprintSummaryPage = ({ workspace, project, sprintId, writable, onBack }) =
       <Stack spacing={3} sx={revealChildren(0)}>
         <SprintSummary
           sprint={sprint}
-          action={<RetroButton sprint={sprint} workspace={workspace} project={project} writable={writable} />}
+          action={
+            <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
+              <SummarizeSprintButton project={project} sprint={sprint} />
+              <RetroButton sprint={sprint} workspace={workspace} project={project} writable={writable} />
+            </Box>
+          }
         />
         {ended && (
           <Box

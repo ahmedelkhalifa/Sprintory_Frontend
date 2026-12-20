@@ -1,14 +1,15 @@
 import { useRef, useState } from "react";
-import { Alert, Box, Button, FormControlLabel, Snackbar, Stack, Switch, Tab, Tabs, TextField, Typography } from "@mui/material";
+import { Alert, Box, Button, FormControlLabel, Snackbar, Stack, Switch, Tab, Tabs } from "@mui/material";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import PageHeader from "../general/PageHeader";
 import SectionCard from "../general/SectionCard";
 import LoadState from "../general/LoadState";
-import ToneChip from "../general/ToneChip";
 import NoWorkAccess from "../tasks/NoWorkAccess";
 import InsightRow from "./InsightRow";
 import PrioritySection from "./PrioritySection";
 import WhyPanel from "./WhyPanel";
+import ChatSection from "./chat/ChatSection";
+import SummariesSection from "./summary/SummariesSection";
 import { useInsightLists } from "./useInsightLists";
 import { usePriorities } from "./usePriorities";
 import { useLatched } from "../../hooks/useLatched";
@@ -103,28 +104,8 @@ const TabbedSection = ({ title, tabs, state, ...list }) => {
   );
 };
 
-// the chat comes with its own story: until then it only says so, and answers nothing
-const ChatPlaceholder = () => (
-  <SectionCard
-    title="Chat"
-    toolbar={
-      // a box of its own, so the chip keeps its width on phones
-      <Box>
-        <ToneChip tag label="Coming soon" />
-      </Box>
-    }
-  >
-    <Box sx={{ px: ROW_PX, py: 2 }}>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
-        You will be able to ask questions about this project here.
-      </Typography>
-      <TextField disabled fullWidth size="small" label="Ask about this project" />
-    </Box>
-  </SectionCard>
-);
-
 // .../assistant (PMP-194): what the backend's rules found in this project, in two lists (Priorities, Risks) in the
-// server's order, and the place of the later chat. Every row explains itself ("Why?") and can be dismissed, for the caller
+// server's order, and the chat (PMP-199). Every row explains itself ("Why?") and can be dismissed, for the caller
 // only, by everyone who sees the work, Viewers too; "Show dismissed" lists those with Undo. Read-only projects can't
 // change that. Not a tab: the Overview stays selected (ProjectPage's OVERVIEW_PAGES) and its card is the way in.
 // Priorities (PMP-197) has its own endpoint, which also knows the suggested order and the tasks that need no change.
@@ -252,7 +233,9 @@ const AssistantPage = ({ workspace, project, writable, onBack }) => {
             )}
           </Stack>
         )}
-        <ChatPlaceholder />
+        {/* closed projects keep their summaries and chat, read-only (PMP-199) */}
+        <SummariesSection project={project} />
+        <ChatSection project={project} readOnly={Boolean(closed) || !writable} />
       </Stack>
 
       <WhyPanel insight={why} onClose={() => setWhy(null)} workspace={workspace} project={project} />
