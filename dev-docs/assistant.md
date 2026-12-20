@@ -61,8 +61,8 @@ projects." instead of "No issues found.", without a request.
   different things.
 - **Assistant page** `…/projects/:projectId/assistant`
   ([AssistantPage](../src/components/assistant/AssistantPage.jsx), `assistantPath`): not a tab and in no menu, in
-  `OVERVIEW_PAGES`. Priorities (`PRIORITY`), Risks (`DELAY_RISK` and `BOTTLENECK`), and Chat, a disabled placeholder that
-  answers nothing. "Show dismissed" adds Dismissed by you, with Undo.
+  `OVERVIEW_PAGES`. Priorities (`PRIORITY`), Risks (`DELAY_RISK` and `BOTTLENECK`), then Summaries and Chat
+  ([assistant-chat.md](assistant-chat.md), PMP-199). "Show dismissed" adds Dismissed by you, with Undo.
 - **Why?** ([WhyPanel](../src/components/assistant/WhyPanel.jsx)): one dialog for both, and for the later risk markers and
   proposals: severity, type, score, the factors table, sources, suggested actions and the rule version, as sent and as
   plain text. A source is a link only when it is a path inside the app (`sourceLink`).
