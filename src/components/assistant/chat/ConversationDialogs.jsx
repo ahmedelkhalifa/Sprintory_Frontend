@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Alert, Button, Dialog, DialogActions, DialogContent, DialogTitle, TextField } from "@mui/material";
 import ConfirmDialog from "../../general/ConfirmDialog";
 import { useSubmit } from "../../../hooks/useSubmit";
@@ -10,6 +10,7 @@ export const RenameConversationDialog = ({ open = true, projectId, conversation,
   const [title, setTitle] = useState(conversation.title ?? "");
   const [touched, setTouched] = useState(false);
   const submit = useSubmit(CHAT_ERROR_MESSAGES);
+  const inputRef = useRef(null);
   const invalid = titleError(title);
 
   const save = async (event) => {
@@ -22,12 +23,19 @@ export const RenameConversationDialog = ({ open = true, projectId, conversation,
   };
 
   return (
-    <Dialog open={open} onClose={submit.submitting ? undefined : onClose} maxWidth="xs" fullWidth>
+    <Dialog
+      open={open}
+      onClose={submit.submitting ? undefined : onClose}
+      maxWidth="xs"
+      fullWidth
+      // autoFocus doesn't hold while the dialog grows in from the menu, so the field is focused once it's in
+      slotProps={{ transition: { onEntered: () => inputRef.current?.select() } }}
+    >
       <form onSubmit={save} noValidate>
         <DialogTitle>Rename conversation</DialogTitle>
         <DialogContent>
           <TextField
-            autoFocus
+            inputRef={inputRef}
             fullWidth
             label="Name"
             value={title}
