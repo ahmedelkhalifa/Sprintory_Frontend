@@ -40,8 +40,10 @@ export const keyNumberValue = ({ value, unit } = {}) => {
   const shown = typeof value === "number" ? NUMBER.format(value) : String(value);
   if (!unit) return shown;
   if (unit === "%" || unit === "PERCENT") return `${shown}%`;
-  const units = { POINTS: "pts", TASKS: "tasks", DAYS: "days", HOURS: "h" };
-  return `${shown} ${units[unit] ?? String(unit).toLowerCase()}`;
+  // COUNT (e.g. "Current risks") is a plain number: "3", never "3 count"
+  const units = { POINTS: "pts", TASKS: "tasks", DAYS: "days", HOURS: "h", COUNT: "" };
+  const word = units[String(unit).toUpperCase()] ?? String(unit).toLowerCase();
+  return word ? `${shown} ${word}` : shown;
 };
 
 const DAY_FORMAT = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" });

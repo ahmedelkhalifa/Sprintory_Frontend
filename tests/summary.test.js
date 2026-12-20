@@ -37,6 +37,9 @@ test("keyNumberValue", () => {
   assert.equal(keyNumberValue({ value: 3 }), "3");
   assert.equal(keyNumberValue({ value: 1200, unit: "tasks" }), "1,200 tasks");
   assert.equal(keyNumberValue({ value: null }), "—");
+  // the weekly summary's risk counts
+  assert.equal(keyNumberValue({ value: 3, unit: "COUNT" }), "3");
+  assert.equal(keyNumberValue({ value: 0, unit: "count" }), "0");
 });
 
 const summary = {
@@ -71,6 +74,19 @@ test("summaryPlainText has no Markdown and lists numbers and sources", () => {
     ].join("\n\n"),
   );
   assert.equal(summaryPlainText(null), "");
+});
+
+test("summaryPlainText shows COUNT key numbers as a plain number", () => {
+  const weekly = {
+    ...summary,
+    keyNumbers: [
+      { key: "currentRisks", label: "Current risks", value: 3, unit: "COUNT" },
+      { key: "newRisks", label: "Newly observed risks", value: 1, unit: "COUNT" },
+    ],
+  };
+  const text = summaryPlainText(weekly, { projectName: "Mobile" });
+  assert.ok(text.includes("Key numbers\n- Current risks: 3\n- Newly observed risks: 1"));
+  assert.ok(!text.includes("count"));
 });
 
 test("summaryPreview cuts on a word", () => {
