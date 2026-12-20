@@ -9,6 +9,7 @@ import InsightRow from "./InsightRow";
 import PrioritySection from "./PrioritySection";
 import WhyPanel from "./WhyPanel";
 import ChatSection from "./chat/ChatSection";
+import SummariesSection from "./summary/SummariesSection";
 import { useInsightLists } from "./useInsightLists";
 import { usePriorities } from "./usePriorities";
 import { useLatched } from "../../hooks/useLatched";
@@ -232,7 +233,8 @@ const AssistantPage = ({ workspace, project, writable, onBack }) => {
             )}
           </Stack>
         )}
-        {/* closed projects keep their chat, read-only (PMP-199) */}
+        {/* closed projects keep their summaries and chat, read-only (PMP-199) */}
+        <SummariesSection project={project} />
         <ChatSection project={project} readOnly={Boolean(closed) || !writable} />
       </Stack>
 
