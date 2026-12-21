@@ -70,7 +70,7 @@ A refused question is never resent and stays in the input with the reason under 
   messages" keeps the scroll position.
 - **A message** ([ChatMessage](../src/components/assistant/chat/ChatMessage.jsx)): the question as plain text; the answer
   as safe Markdown, then why it stopped early, the proposal cards, Sources (omitted when empty), Steps (folded).
-- **Proposal cards:** the one [ProposalCard](../src/components/assistant/ProposalCard.jsx) of PMP-200 (preview, Apply / Cancel,
+- **Proposal cards:** the one [ProposalCard](../src/components/assistant/ProposalCard.jsx) of PMP-200 and PMP-201 (preview, Apply / Cancel,
   confirmations, Open in form); see [proposals.md](proposals.md). A settled card reloads the Assistant page's lists.
 - **Summaries** ([SummariesSection](../src/components/assistant/summary/SummariesSection.jsx)): Project / Sprint / Weekly
   tabs (no Sprint in Kanban) over one [SummaryPanel](../src/components/assistant/summary/SummaryPanel.jsx)
@@ -102,5 +102,4 @@ A task key ("MOB-42") is a link only when a TASK source of that answer starts wi
 
 ## Not done here
 
-- Apply / Cancel of proposals (PMP-200).
 - No streaming: the answer arrives whole, up to about a minute.
