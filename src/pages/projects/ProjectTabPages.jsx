@@ -398,6 +398,7 @@ export const ProjectAssistantPage = () => {
       workspace={workspace}
       project={project}
       writable={page.writable}
+      onProjectChanged={page.afterChange}
       onBack={() => page.goToTab("overview")}
     />
   );
