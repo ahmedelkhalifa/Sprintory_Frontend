@@ -13,7 +13,7 @@ import { hoverTransition } from "../../theme/motion";
 // their avatar or name; everyone else's on the left in gray, with avatar and name. Then when, "(edited)", the text
 // (or "Message deleted"), and Edit / Delete when the caller may (`canEdit`, `canDelete`), beside the bubble.
 // Deleting asks first; a moderator deletes someone else's message.
-const ChatMessage = ({ message, own, canEdit, canDelete, editing, onEdit, onDelete }) => {
+const ChatMessage = ({ message, own, canEdit, canDelete, editing, highlighted, onEdit, onDelete }) => {
   const [confirming, setConfirming] = useState(false);
   const shownConfirming = useLatched(confirming || null);
   const author = message.authorName || "Former member";
@@ -21,6 +21,7 @@ const ChatMessage = ({ message, own, canEdit, canDelete, editing, onEdit, onDele
   return (
     <Box
       component="li"
+      id={`chat-message-${message.id}`}
       sx={{
         display: "flex",
         // own messages mirror the row: bubble on the right, its actions to its left
@@ -30,7 +31,9 @@ const ChatMessage = ({ message, own, canEdit, canDelete, editing, onEdit, onDele
         py: 0.75,
         px: 1.5,
         borderRadius: 1.5,
-        bgcolor: editing ? "action.selected" : "transparent",
+        bgcolor: editing || highlighted ? "action.selected" : "transparent",
+        outline: highlighted ? "2px solid" : "none",
+        outlineColor: "primary.main",
         "&:hover .chat-actions, &:focus-within .chat-actions": { opacity: 1 },
       }}
     >

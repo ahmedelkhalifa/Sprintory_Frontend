@@ -38,12 +38,17 @@ export const isGitHubNotification = (type) => GITHUB_TYPES.includes(type);
 const LIFECYCLE_TYPES = ["PROJECT_LIFECYCLE_CHANGED", "PROJECT_HANDOVER_READY", "PROJECT_HANDOVER_FAILED"];
 export const isProjectLifecycleNotification = (type) => LIFECYCLE_TYPES.includes(type);
 
-const KINDS = ["TASK", "SPRINT", "PROJECT"];
+const KINDS = ["TASK", "SPRINT", "PROJECT", "CHAT"];
 
 export const notificationTargetPath = (target, workspaces = [], type = null) => {
   if (!KINDS.includes(target?.kind) || target.projectId == null) return null;
   const workspace = workspaces.find((w) => w.id === target.workspaceId) ?? { slug: String(target.workspaceId) };
   const project = { id: target.projectId };
+  if (target.kind === "CHAT") {
+    if (target.channelId == null || target.messageId == null) return null;
+    const search = new URLSearchParams({ channelId: String(target.channelId), messageId: String(target.messageId) });
+    return `${projectTabPath(workspace, project, "chat")}?${search}`;
+  }
   if (target.kind === "TASK" && target.taskId != null) return taskPath(workspace, project, target.taskId);
   if (target.kind === "SPRINT" && target.sprintId != null) return sprintPath(workspace, project, target.sprintId);
   const tab = target.kind === "SPRINT" ? "sprints" : PROJECT_TAB_BY_TYPE[type];

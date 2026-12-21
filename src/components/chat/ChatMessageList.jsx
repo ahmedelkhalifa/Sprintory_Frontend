@@ -7,26 +7,51 @@ const NEAR_BOTTOM_PX = 90;
 
 // The scrolling list of messages, oldest at the top. It follows new messages while the reader is at the bottom,
 // and keeps the reader's place when older ones load above ("Load older messages").
-const ChatMessageList = ({ messages, project, workspace, userId, hasMore, loading, loadingOlder, onLoadOlder, editingId, onEdit, onDelete }) => {
+const ChatMessageList = ({ messages, project, workspace, userId, hasMore, loading, loadingOlder, onLoadOlder, editingId, onEdit, onDelete, readOnly, targetId, onSeen }) => {
   const listRef = useRef(null);
   const anchor = useRef(null); // the scroll position before older messages were added
   const nearBottom = useRef(true);
+  const targetShown = useRef(false);
 
   useLayoutEffect(() => {
     const list = listRef.current;
     if (!list) return;
-    if (anchor.current) {
+    if (targetId && !targetShown.current && messages.some((m) => Number(m.id) === targetId)) {
+      document.getElementById(`chat-message-${targetId}`)?.scrollIntoView({ block: "nearest" });
+      targetShown.current = true;
+    } else if (anchor.current) {
       list.scrollTop = list.scrollHeight - anchor.current.height + anchor.current.top;
       anchor.current = null;
     } else if (nearBottom.current) {
       list.scrollTop = list.scrollHeight;
     }
-  }, [messages]);
+  }, [messages, targetId]);
 
   // a failed older page doesn't change the messages: drop the stale anchor
   useEffect(() => {
     if (!loadingOlder) anchor.current = null;
   }, [loadingOlder]);
+
+  useEffect(() => {
+    if (loading || targetId || !messages.length || !onSeen) return;
+    const check = () => {
+      const list = listRef.current;
+      if (list && document.visibilityState === "visible" && document.hasFocus() &&
+          list.scrollHeight - list.scrollTop - list.clientHeight < NEAR_BOTTOM_PX) {
+        onSeen(messages.at(-1).id);
+      }
+    };
+    const list = listRef.current;
+    check();
+    list?.addEventListener("scroll", check);
+    window.addEventListener("focus", check);
+    document.addEventListener("visibilitychange", check);
+    return () => {
+      list?.removeEventListener("scroll", check);
+      window.removeEventListener("focus", check);
+      document.removeEventListener("visibilitychange", check);
+    };
+  }, [messages, loading, targetId, onSeen]);
 
   const loadOlder = () => {
     const list = listRef.current;
@@ -65,9 +90,10 @@ const ChatMessageList = ({ messages, project, workspace, userId, hasMore, loadin
               key={message.id}
               message={message}
               own={Number(message.authorId) === Number(userId)}
-              canEdit={canEditChatMessage(message, project, workspace, userId)}
-              canDelete={canDeleteChatMessage(message, project, workspace, userId)}
+              canEdit={!readOnly && canEditChatMessage(message, project, workspace, userId)}
+              canDelete={!readOnly && canDeleteChatMessage(message, project, workspace, userId)}
               editing={editingId === message.id}
+              highlighted={Number(message.id) === targetId}
               onEdit={onEdit}
               onDelete={onDelete}
             />
