@@ -4,7 +4,7 @@ import { getChatHistory, getChatSocketToken, getChatWebSocketUrl } from "../api/
 import { errorMessage, isAbort } from "../utils/apiError";
 import { PROJECT_STATE_STALE_EVENT } from "../api/client";
 import { PROJECT_READ_ONLY_MESSAGE } from "../constants/projects";
-import { CHAT_EVENTS, applyChatEvent, chatErrorAction, mergeChatMessages } from "../utils/chat";
+import { applyChatEvent, chatErrorAction, isChannelEvent, mergeChatMessages } from "../utils/chat";
 
 const PAGE_SIZE = 50;
 const RECONNECT_DELAY_MS = 2500;
@@ -15,7 +15,7 @@ const lostAccess = (err) => [403, 404].includes(err?.response?.status);
 
 /**
  * One project's chat (backend project-chat-docs.md): the history over REST, live changes over STOMP.
- * const chat = useProjectChat(projectId, userId);
+ * const chat = useProjectChat(projectId, channelId, userId, anchor, onMetadata);
  * - `messages` oldest first, with "Message deleted" tombstones; `loadOlder()` while `hasMore`.
  * - `status`: "connecting" | "connected" | "reconnecting" | "denied" (no access any more: nothing is shown).
  * - `error`: a failed load. `failure`: the latest refused send / edit / delete from the server's error queue,
@@ -24,7 +24,7 @@ const lostAccess = (err) => [403, 404].includes(err?.response?.status);
  * - `sendMessage(doc)`, `editMessage(id, doc)`, `deleteMessage(id)` throw while offline.
  * Every connect fetches a fresh socket token and reloads the newest page (the broker doesn't replay).
  */
-export const useProjectChat = (projectId, userId) => {
+export const useProjectChat = (projectId, channelId, userId, anchor, onMetadata) => {
   const [messages, setMessages] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadingOlder, setLoadingOlder] = useState(false);
@@ -37,10 +37,13 @@ export const useProjectChat = (projectId, userId) => {
   const [retryCount, setRetryCount] = useState(0);
   const clientRef = useRef(null);
   const olderInFlight = useRef(false);
+  const pageGeneration = useRef(0);
   const session = useRef(0); // a load from an earlier session (project, retry) must not land
   const userRef = useRef(userId);
+  const metadataRef = useRef(onMetadata);
   useEffect(() => {
     userRef.current = userId;
+    metadataRef.current = onMetadata;
   });
 
   useEffect(() => {
@@ -51,6 +54,7 @@ export const useProjectChat = (projectId, userId) => {
     // live frames seen while a REST page loads: newer than that page, so they are applied on top of it
     const liveEvents = [];
     let liveSeq = 0;
+    let loadSeq = 0;
     let seq = 0;
     olderInFlight.current = false;
 
@@ -61,32 +65,34 @@ export const useProjectChat = (projectId, userId) => {
       void clientRef.current?.deactivate();
     };
 
-    const loadLatest = async (initial) => {
+    const loadLatest = async () => {
       const since = liveSeq;
+      const load = ++loadSeq;
+      pageGeneration.current += 1;
+      olderInFlight.current = false;
       try {
-        const page = await getChatHistory(projectId, { limit: PAGE_SIZE }, abort.signal);
-        if (!active() || blocked) return;
-        setMessages((prev) =>
-          mergeChatMessages(
-            mergeChatMessages(prev, page.messages ?? []),
-            liveEvents.filter((event) => event.seq > since).map((event) => event.message),
-          ),
-        );
-        if (initial) {
-          setHasMore(Boolean(page.hasMore));
-          setNextBefore(page.nextBefore ?? null);
-        }
+        const page = await getChatHistory(projectId, { channelId, at: anchor, limit: PAGE_SIZE }, abort.signal);
+        if (!active() || blocked || load !== loadSeq) return;
+        setMessages(mergeChatMessages(
+          (page.messages ?? []).filter((msg) => Number(msg.channelId) === Number(channelId)),
+          liveEvents.filter((event) => event.seq > since).map((event) => event.message),
+        ));
+        setHasMore(Boolean(page.hasMore));
+        setNextBefore(page.nextBefore ?? null);
         setError("");
       } catch (err) {
-        if (!active() || isAbort(err)) return;
+        if (!active() || load !== loadSeq || isAbort(err)) return;
         if (lostAccess(err)) block();
         else setError(errorMessage(err, "Couldn't load the chat. Please try again."));
       } finally {
-        if (initial && active()) setLoading(false);
+        if (active() && load === loadSeq) {
+          setLoading(false);
+          setLoadingOlder(false);
+        }
       }
     };
 
-    void loadLatest(true);
+    void loadLatest();
 
     const client = new Client({
       brokerURL: getChatWebSocketUrl(),
@@ -102,7 +108,7 @@ export const useProjectChat = (projectId, userId) => {
       onConnect: () => {
         if (!active() || blocked) return;
         setStatus("connected");
-        client.subscribe(`/topic/projects/${projectId}/chat`, (frame) => {
+        client.subscribe(`/topic/projects/${projectId}/chat/channels/${channelId}`, (frame) => {
           if (!active() || blocked) return;
           let event;
           try {
@@ -110,7 +116,8 @@ export const useProjectChat = (projectId, userId) => {
           } catch {
             return; // a broken frame must not stop the subscription
           }
-          if (Number(event.projectId) !== Number(projectId) || !CHAT_EVENTS.includes(event.type) || !event.message) return;
+          if (!isChannelEvent(event, projectId, channelId)) return;
+          if (anchor && Number(event.message.id) > anchor) return;
           liveSeq += 1;
           liveEvents.push({ seq: liveSeq, message: event.message });
           if (liveEvents.length > 200) liveEvents.shift();
@@ -119,6 +126,10 @@ export const useProjectChat = (projectId, userId) => {
             setOwn({ type: event.type, messageId: event.message.id, seq: ++seq });
           }
         });
+        client.subscribe(`/topic/projects/${projectId}/chat/channels`, () => {
+          if (active() && !blocked) metadataRef.current?.();
+        });
+        metadataRef.current?.();
         // a refused send / edit / delete: one frame to this session only, in the REST error shape
         client.subscribe(ERRORS_QUEUE, (frame) => {
           if (!active()) return;
@@ -130,6 +141,7 @@ export const useProjectChat = (projectId, userId) => {
           }
           // the project was completed or archived meanwhile: the page loads it again, which also closes the composer
           if (body.message === PROJECT_READ_ONLY_MESSAGE) window.dispatchEvent(new Event(PROJECT_STATE_STALE_EVENT));
+          if (body.code === "CONFLICT") metadataRef.current?.();
           setFailure({
             action: chatErrorAction(body.path),
             code: body.code ?? null,
@@ -138,14 +150,14 @@ export const useProjectChat = (projectId, userId) => {
           });
         });
         // the broker has no replay: what happened while disconnected comes from REST
-        void loadLatest(false);
+        void loadLatest();
       },
       // a refused CONNECT or SUBSCRIBE closes the connection, and the client reconnects with a new token.
       // Whether access is gone is asked over REST, by status, never read from the frame's text.
       onStompError: () => {
         if (!active() || blocked) return;
         setStatus("reconnecting");
-        void loadLatest(false);
+        void loadLatest();
       },
       onWebSocketClose: () => {
         if (active() && !blocked) setStatus("reconnecting");
@@ -161,37 +173,45 @@ export const useProjectChat = (projectId, userId) => {
       if (clientRef.current === client) clientRef.current = null;
       void client.deactivate();
     };
-  }, [projectId, retryCount]);
+  }, [projectId, channelId, anchor, retryCount]);
 
   const loadOlder = useCallback(async () => {
-    if (olderInFlight.current || !hasMore || !nextBefore || loading) return;
+    if (olderInFlight.current || !hasMore || !nextBefore || loading || status !== "connected") return;
     olderInFlight.current = true;
     const current = session.current;
+    const generation = pageGeneration.current;
+    const currentPage = () => current === session.current && generation === pageGeneration.current;
     setLoadingOlder(true);
     try {
-      const page = await getChatHistory(projectId, { limit: PAGE_SIZE, before: nextBefore });
-      if (current !== session.current) return;
-      setMessages((prev) => mergeChatMessages(page.messages ?? [], prev));
+      const page = await getChatHistory(projectId, { channelId, limit: PAGE_SIZE, before: nextBefore });
+      if (!currentPage()) return;
+      setMessages((prev) => mergeChatMessages((page.messages ?? []).filter((msg) => Number(msg.channelId) === Number(channelId)), prev));
       setNextBefore(page.nextBefore ?? null);
       setHasMore(Boolean(page.hasMore));
       setError("");
     } catch (err) {
-      if (current === session.current) setError(errorMessage(err, "Couldn't load older messages. Please try again."));
+      if (currentPage()) {
+        if (lostAccess(err)) {
+          setStatus("denied");
+          setMessages([]);
+          void clientRef.current?.deactivate();
+        } else setError(errorMessage(err, "Couldn't load older messages. Please try again."));
+      }
     } finally {
-      if (current === session.current) {
+      if (currentPage()) {
         olderInFlight.current = false;
         setLoadingOlder(false);
       }
     }
-  }, [hasMore, loading, nextBefore, projectId]);
+  }, [hasMore, loading, nextBefore, projectId, channelId, status]);
 
   const publish = useCallback(
     (action, body) => {
       const client = clientRef.current;
       if (!client?.connected) throw new Error("The chat is offline. Wait until it reconnects, then try again.");
-      client.publish({ destination: `/app/projects/${projectId}/chat.${action}`, body: JSON.stringify(body) });
+      client.publish({ destination: `/app/projects/${projectId}/chat/channels/${channelId}.${action}`, body: JSON.stringify(body) });
     },
-    [projectId],
+    [projectId, channelId],
   );
 
   // start over: a new connection and the newest page

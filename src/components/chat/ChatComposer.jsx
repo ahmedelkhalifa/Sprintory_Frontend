@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Alert, Box, Button, Typography } from "@mui/material";
 import SendIcon from "@mui/icons-material/Send";
 import RichTextEditor from "../editor/RichTextEditor";
@@ -13,8 +13,8 @@ const MAX_CHARS = 10000;
  * shows and the draft can be fixed). A dropped connection meanwhile unlocks it with a warning. An edit is closed by
  * the page once the edited message arrives. `status` is the connection's; `disabled` = may not write.
  */
-const ChatComposer = ({ projectId, editMessage, disabled, status, failure, own, onSend, onEdit, onCancel }) => {
-  const [draft, setDraft] = useState(editMessage?.content ?? null);
+const ChatComposer = ({ projectId, editMessage, disabled, status, failure, own, onSend, onEdit, onCancel, initialDraft, onDraftChange }) => {
+  const [draft, setDraft] = useState(editMessage?.content ?? initialDraft ?? null);
   const [editorKey, setEditorKey] = useState(0); // a new key empties the editor
   const [pending, setPending] = useState(null); // "send" / "edit" waiting for its answer
   const [error, setError] = useState("");
@@ -35,6 +35,10 @@ const ChatComposer = ({ projectId, editMessage, disabled, status, failure, own, 
       setError("The connection dropped. Check whether your message arrived before sending it again.");
     }
   }
+
+  useEffect(() => {
+    if (!editMessage) onDraftChange?.(draft);
+  }, [draft, editMessage, onDraftChange]);
 
   const offline = status !== "connected";
   const empty = !draft || isEmptyDoc(draft);
@@ -68,9 +72,10 @@ const ChatComposer = ({ projectId, editMessage, disabled, status, failure, own, 
       )}
       <RichTextEditor
         key={editorKey}
-        value={editMessage?.content}
+        value={draft}
         onChange={(doc) => {
           setDraft(doc);
+          if (!editMessage) onDraftChange?.(doc);
           setError("");
         }}
         onSubmit={submit}

@@ -5,6 +5,7 @@ import {
   Box,
   Button,
   CircularProgress,
+  Chip,
   Divider,
   List,
   ListItemButton,
@@ -18,6 +19,7 @@ import ChatBubbleOutlineIcon from "@mui/icons-material/ChatBubbleOutlineOutlined
 import ProjectChatPanel from "../../components/chat/ProjectChatPanel";
 import ProjectAvatar from "../../components/projects/ProjectAvatar";
 import { getProject, listProjects } from "../../api/projectsApi";
+import { useChatUnread } from "../../hooks/useChatUnread";
 import { useAsync } from "../../hooks/useAsync";
 import { useWorkspaceAccess } from "../../hooks/useResourceAccess";
 import { errorMessage, isAbort } from "../../utils/apiError";
@@ -61,6 +63,7 @@ const WorkspaceChats = ({ workspace }) => {
   }, [workspace.id, reload]);
 
   const { projects, loading, error } = listing;
+  const unread = useChatUnread(workspace.id, projects.map((p) => p.id));
   const selected = selectedId && !loading ? projects.find((project) => Number(project.id) === selectedId) : null;
   // the list may be old: load the project again (its permissions and archived state) before opening its chat
   const projectState = useAsync((signal) => getProject(selectedId, signal), [selectedId], {
@@ -68,7 +71,7 @@ const WorkspaceChats = ({ workspace }) => {
     fallback: "Couldn't open this chat.",
   });
   const opened =
-    projectState.data && projectState.data.workspaceId === workspace.id && canOpenProjectChat(projectState.data)
+    projectState.data && Number(projectState.data.id) === selectedId && projectState.data.workspaceId === workspace.id && canOpenProjectChat(projectState.data)
       ? projectState.data
       : null;
   const shown = useMemo(() => {
@@ -172,8 +175,9 @@ const WorkspaceChats = ({ workspace }) => {
                       <ListItemText
                         primary={project.name}
                         secondary={project.key ?? undefined}
-                        slotProps={{ primary: { noWrap: true, fontWeight: active ? 700 : 500 }, secondary: { noWrap: true } }}
+                        slotProps={{ primary: { noWrap: true, fontWeight: active || unread[project.id] > 0 ? 700 : 500 }, secondary: { noWrap: true } }}
                       />
+                      {unread[project.id] > 0 && <Chip color="primary" size="small" label={unread[project.id] > 99 ? "99+" : unread[project.id]} />}
                     </ListItemButton>
                   );
                 })}

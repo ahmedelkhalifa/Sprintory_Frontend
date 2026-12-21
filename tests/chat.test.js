@@ -82,3 +82,35 @@ test("the Chats page and a conversation have their own urls", () => {
   assert.equal(chatsPath(workspace), "/workspaces/engineering/chats");
   assert.equal(chatConversationPath(workspace, { id: 42 }), "/workspaces/engineering/chats/42");
 });
+
+test("channel events cannot cross project or channel boundaries", async () => {
+  const { isChannelEvent } = await import("../src/utils/chat.js");
+  const frame = { type: "CREATED", projectId: 42, channelId: 7,
+    message: { id: 100, projectId: 42, channelId: 7 } };
+  assert.equal(isChannelEvent(frame, 42, 7), true);
+  assert.equal(isChannelEvent(frame, 42, 8), false);
+  assert.equal(isChannelEvent(frame, 43, 7), false);
+  assert.equal(isChannelEvent({ ...frame, message: { ...frame.message, channelId: 8 } }, 42, 7), false);
+  assert.equal(chatErrorAction("/app/projects/42/chat/channels/7.edit"), "edit");
+});
+
+test("channel selection defaults to General but an explicit invalid channel never falls back", async () => {
+  const { chatChannelSelection } = await import("../src/utils/chat.js");
+  const data = { defaultChannelId: 1, channels: [{ id: 1 }, { id: 2, archivedAt: "today" }] };
+  assert.equal(chatChannelSelection(data, new URLSearchParams()).channel.id, 1);
+  assert.deepEqual(chatChannelSelection(data, new URLSearchParams("channelId=2&messageId=12")), {
+    channel: data.channels[1], anchor: 12, invalid: false,
+  });
+  assert.equal(chatChannelSelection(data, new URLSearchParams("channelId=9")).channel, null);
+  assert.equal(chatChannelSelection(data, new URLSearchParams("channelId=bogus")).invalid, true);
+  assert.equal(chatChannelSelection(data, new URLSearchParams("messageId=-1")).invalid, true);
+});
+
+test("channel names are trimmed, single-line and limited to 60 characters", async () => {
+  const { channelNameError } = await import("../src/utils/chat.js");
+  assert.equal(channelNameError(" Development "), "");
+  assert.notEqual(channelNameError(" "), "");
+  assert.notEqual(channelNameError("a\nb"), "");
+  assert.equal(channelNameError("a".repeat(60)), "");
+  assert.notEqual(channelNameError("a".repeat(61)), "");
+});

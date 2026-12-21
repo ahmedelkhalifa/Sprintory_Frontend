@@ -121,4 +121,5 @@ React 19 + Vite, plain JavaScript (`.jsx`, no TypeScript), MUI v9 with Emotion, 
 - Gray text: `sx={{ color: "text.secondary" }}`. MUI v9's Typography ignores `color="text.secondary"` (it only knows `textSecondary`), and much old code still has it.
 - MUI: use `slotProps` (`slotProps={{ input: ... }}`, `slotProps={{ paper: ... }}`), not the deprecated `InputProps` / `PaperProps` / `inputProps` / `primaryTypographyProps`.
 - Short lowercase comments explaining *why*.
-- Git: feature branches named like `pages/register-page`, `setup/skeleton-app`; PRs into `main`.
+- Git: feature branches named like `pages/register-page`, `setup/skeleton-app`; PRs into `main`.
+**Project chat channels (R26).** See [dev-docs/chat.md](dev-docs/chat.md): project Chat and workspace Chats share channel navigation, permanent General, server-managed channel permissions/read state, per-channel STOMP destinations and metadata invalidation. The selected channel and message are in the URL; CHAT notification targets open exact messages. Legacy project mention links still open General. Drafts and loaded histories stay scoped to the selected channel.

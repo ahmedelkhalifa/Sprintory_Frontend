@@ -139,3 +139,10 @@ test("notificationTargetPath: a Slack channel with a problem opens the project's
     assert.equal(notificationTargetPath(target, workspaces, type), "/workspaces/acme/projects/15/settings/integrations", type);
   }
 });
+
+test("a channel mention opens its exact channel and message", () => {
+  const target = { kind: "CHAT", workspaceId: 4, projectId: 42, channelId: 11, messageId: 123 };
+  assert.equal(notificationTargetPath(target, [{ id: 4, slug: "acme" }], "MENTIONED"),
+    "/workspaces/acme/projects/42/chat?channelId=11&messageId=123");
+  assert.equal(notificationTargetPath({ ...target, messageId: null }, [], "MENTIONED"), null);
+});

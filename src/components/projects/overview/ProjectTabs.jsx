@@ -1,5 +1,5 @@
 import { Link as RouterLink } from "react-router-dom";
-import { Box, Tab, Tabs } from "@mui/material";
+import { Box, Chip, Tab, Tabs } from "@mui/material";
 import { hoverTransition } from "../../../theme/motion";
 
 // the room the hover pill takes past each side of a tab's label
@@ -44,7 +44,7 @@ const TAB_SX = {
 // Overview / Chat / Backlog / Board / Sprints / Reports / Files / Settings. Each tab is a link to its own url,
 // so the browser's back button and a refresh keep the tab. `tabs` come from tabsFor(template),
 // `pathFor(id)` builds a tab's url.
-const ProjectTabs = ({ value, tabs, pathFor }) => {
+const ProjectTabs = ({ value, tabs, pathFor, chatUnread = 0 }) => {
   return (
     <Box sx={{ borderBottom: 1, borderColor: "divider", mb: 2.5 }}>
       <Tabs
@@ -65,7 +65,9 @@ const ProjectTabs = ({ value, tabs, pathFor }) => {
           <Tab
             key={id}
             value={id}
-            label={label}
+            label={id === "chat" && chatUnread > 0
+              ? <Box sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>{label}<Chip size="small" color="primary" label={chatUnread > 99 ? "99+" : chatUnread} /></Box>
+              : label}
             component={RouterLink}
             to={pathFor(id)}
             icon={<Icon />}
