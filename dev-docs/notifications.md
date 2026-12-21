@@ -82,3 +82,7 @@ In the frontend: [notificationsApi.js](../src/api/notificationsApi.js) (`listNot
 ## Email links
 
 The backend builds them as `/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}` and `/workspaces/{workspaceId}/projects/{projectId}`, with the numeric workspace id. They work: `WorkspaceAccessGuard` redirects an id in the url to the slug (for a workspace in the user's list).
+
+## Project chat channel mentions (R26)
+
+New `CHAT` open targets carry channelId and messageId; `notificationTargetPath` builds the existing project Chat route with both query parameters. The old PROJECT target for MENTIONED still opens the default General chat. Chat unread counts are not bell notification counts. See [chat.md](chat.md).
