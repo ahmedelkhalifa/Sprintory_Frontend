@@ -5,6 +5,9 @@ import ArrowForwardRoundedIcon from "@mui/icons-material/ArrowForwardRounded";
 import WarningAmberRoundedIcon from "@mui/icons-material/WarningAmberRounded";
 import ClampedContent from "../general/ClampedContent";
 import ToneChip from "../general/ToneChip";
+import ProposalInputs from "./ProposalInputs";
+import SourceList from "./SourceList";
+import { ManagementChanges, ManagementResults } from "./ManagementChanges";
 import CreateTaskDialog from "../tasks/CreateTaskDialog";
 import { useLatched } from "../../hooks/useLatched";
 import RichText from "../editor/RichText";
@@ -12,16 +15,20 @@ import { useProposal } from "./useProposal";
 import {
   PROPOSAL_STATUS,
   PROPOSAL_STATUS_LABEL,
+  canPickItems,
   displayValue,
   fieldLabel,
   fullRichText,
-  isBatch,
   leftOutCount,
   openInFormTarget,
   proposalItems,
   showsCurrent,
+  typedTextMatches,
 } from "../../utils/proposal";
+import { closedApplyText, destructiveWarning, isManagement } from "../../utils/managementProposal";
 import { sourceLink } from "../../utils/insight";
+import { isProjectReadOnly } from "../../utils/project";
+import { isWorkspaceArchived } from "../../utils/workspace";
 
 const STATUS_TONE = {
   PENDING: "text.secondary",
@@ -98,11 +105,13 @@ const ItemChanges = ({ proposal, item, index }) => (
   </Box>
 );
 
-// the pending preview: one block per item, with a checkbox each in a batch
-const Preview = ({ card }) => {
+// the pending preview: one block per item, with a checkbox each in a batch of task changes. A management batch is
+// applied whole, so it has none
+const Preview = ({ card, template }) => {
   const { proposal, ticked, toggleItem, busy } = card;
   const items = proposalItems(proposal);
-  const batch = isBatch(proposal);
+  const pickable = canPickItems(proposal);
+  const management = isManagement(proposal);
 
   return (
     <Box component="ul" aria-label="What will change" sx={{ m: 0, p: 0 }}>
@@ -119,10 +128,10 @@ const Preview = ({ card }) => {
               alignItems: "flex-start",
               gap: 0.5,
               ...(index < items.length - 1 && { borderBottom: 1, borderColor: "divider" }),
-              ...(batch && !isTicked && { opacity: 0.55 }),
+              ...(pickable && !isTicked && { opacity: 0.55 }),
             }}
           >
-            {batch && (
+            {pickable && (
               <Checkbox
                 size="small"
                 checked={isTicked}
@@ -133,10 +142,16 @@ const Preview = ({ card }) => {
               />
             )}
             <Box sx={{ minWidth: 0, flexGrow: 1 }}>
-              <Typography variant="body2" sx={{ fontWeight: 500, overflowWrap: "anywhere" }}>
-                {item.label}
-              </Typography>
-              <ItemChanges proposal={proposal} item={item} index={index} />
+              {management ? (
+                <ManagementChanges proposal={proposal} index={index} template={template} />
+              ) : (
+                <>
+                  <Typography variant="body2" sx={{ fontWeight: 500, overflowWrap: "anywhere" }}>
+                    {item.label}
+                  </Typography>
+                  <ItemChanges proposal={proposal} item={item} index={index} />
+                </>
+              )}
             </Box>
           </Box>
         );
@@ -191,14 +206,16 @@ const FINAL_TEXT = {
 };
 
 /**
- * The proposal card (PMP-200, ai-docs.md §15.9): one component under chat answers and after Apply on an insight.
- * Pending: the preview (every change as "current → new"), item checkboxes in a batch, a checkbox per confirmation, the
- * typed text of a destructive one, and Apply / Cancel / Open in form. Afterwards: the proposal the backend returned,
+ * The proposal card (PMP-200, PMP-201, ai-docs.md §15.9 and §16.5): one component under chat answers and after Apply on
+ * an insight, for every action.
+ * Pending: the preview (every change as "current → new"), item checkboxes in a batch of task changes, the fields the
+ * action still needs, a checkbox per confirmation, the warning and typed text of a destructive one, and Apply / Cancel /
+ * Open in form. In a closed project only its own reopening can be applied; Cancel always works. Afterwards: the proposal the backend returned,
  * Applied with links, Failed with its reason, Cancelled or Expired, and no buttons. The card changes nothing by itself:
  * Apply is the only thing that does, and a final proposal is never applied again (the buttons are gone, and the backend
  * answers it unchanged anyway).
  * Open in form (one item) is part of the card, so every place that shows it has it: a new task opens the create window
- * filled in, anything else the task's page. The proposal stays pending. `onLeave` runs before the card navigates away
+ * filled in, anything else the page where it's done by hand. The proposal stays pending. `onLeave` runs before the card navigates away
  * (a window around it closes); `onSettled(proposal)` runs once a final status arrives.
  */
 const ProposalCard = ({ proposal: initial, projectId, workspace, project, onSettled, onLeave }) => {
@@ -217,7 +234,12 @@ const ProposalCard = ({ proposal: initial, projectId, workspace, project, onSett
     onLeave?.();
     navigate(target.to);
   };
-  const typedMismatch = proposal.destructive && card.typedText.trim() !== "" && !card.canApply && card.ticked.length > 0;
+  const typedMismatch = card.typedText.trim() !== "" && !typedTextMatches(proposal, card.typedText);
+  const management = isManagement(proposal);
+  const sources = proposal.sources ?? [];
+  const closedText = pending
+    ? closedApplyText(proposal, { readOnly: isProjectReadOnly(project), workspaceArchived: isWorkspaceArchived(workspace) })
+    : "";
 
   return (
     <Paper variant="outlined" component="section" aria-label={proposal.preview?.summary} sx={{ p: 2 }}>
@@ -231,13 +253,18 @@ const ProposalCard = ({ proposal: initial, projectId, workspace, project, onSett
 
       {proposal.destructive && pending && (
         <Alert severity="error" sx={{ mt: 1.5 }}>
-          This can't be undone.
+          {destructiveWarning(proposal)}
         </Alert>
       )}
 
       <Box sx={{ mt: 1 }}>
-        {pending && <Preview card={card} />}
-        {status === PROPOSAL_STATUS.APPLIED && <Results proposal={proposal} />}
+        {pending && <Preview card={card} template={project?.template} />}
+        {status === PROPOSAL_STATUS.APPLIED &&
+          (management ? (
+            <ManagementResults proposal={proposal} template={project?.template} onLeave={onLeave} />
+          ) : (
+            <Results proposal={proposal} />
+          ))}
         {status === PROPOSAL_STATUS.FAILED && (
           <Alert severity="error" sx={{ mt: 0.5 }}>
             {proposal.failureReason || "The proposal could not be applied."} Nothing was changed.
@@ -250,7 +277,18 @@ const ProposalCard = ({ proposal: initial, projectId, workspace, project, onSett
         )}
       </Box>
 
-      {pending && card.confirmations.length > 0 && (
+      {pending && management && sources.length > 0 && (
+        <Box sx={{ mt: 1 }}>
+          <Typography variant="caption" component="h4" sx={{ fontWeight: 600, color: "text.secondary" }}>
+            Sources
+          </Typography>
+          <SourceList sources={sources} onOpen={onLeave} />
+        </Box>
+      )}
+
+      {pending && !closedText && <ProposalInputs card={card} />}
+
+      {pending && !closedText && card.confirmations.length > 0 && (
         <Box sx={{ mt: 1.5, display: "flex", flexDirection: "column", gap: 0.5 }}>
           {card.confirmations.map((confirmation) => (
             <Alert
@@ -277,7 +315,7 @@ const ProposalCard = ({ proposal: initial, projectId, workspace, project, onSett
         </Box>
       )}
 
-      {pending && proposal.destructive && (
+      {pending && !closedText && proposal.destructive && (
         <TextField
           fullWidth
           size="small"
@@ -286,6 +324,7 @@ const ProposalCard = ({ proposal: initial, projectId, workspace, project, onSett
           disabled={Boolean(busy)}
           onChange={(e) => card.setTypedText(e.target.value)}
           error={typedMismatch}
+          helperText={typedMismatch ? "This doesn't match yet." : undefined}
           autoComplete="off"
           sx={{ mt: 1.5 }}
         />
@@ -307,12 +346,18 @@ const ProposalCard = ({ proposal: initial, projectId, workspace, project, onSett
         </Alert>
       )}
 
+      {closedText && (
+        <Alert severity="info" sx={{ mt: 1.5 }}>
+          {closedText}
+        </Alert>
+      )}
+
       {pending && (
         <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1, mt: 2 }}>
           <Button
             variant="contained"
             color={proposal.destructive ? "error" : "primary"}
-            disabled={!card.canApply}
+            disabled={!card.canApply || Boolean(closedText)}
             loading={busy === "apply"}
             onClick={card.apply}
           >
