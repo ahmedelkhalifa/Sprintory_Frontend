@@ -112,5 +112,9 @@ export const stopReasonText = (stopReason) => STOP_REASONS[stopReason] ?? "";
 export const stepsTitle = (steps) => `Steps (${steps?.length ?? 0})`;
 export const stepFailed = (step) => step?.status !== "OK";
 
-// the closed project's note: answers still come, proposals don't
-export const READ_ONLY_CHAT_TEXT = "This project is read-only. The assistant answers questions, but won't propose changes.";
+// the closed project's note: answers still come, but the only change left to propose is reopening it (PMP-201 §16.1), for
+// someone who may do that, and not in an archived workspace
+export const readOnlyChatText = ({ canReopen = false } = {}) =>
+  canReopen
+    ? "This project is read-only. The assistant answers questions, and the only change it can propose is reopening the project."
+    : "This project is read-only. The assistant answers questions, but won't propose changes.";
