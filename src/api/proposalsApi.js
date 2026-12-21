@@ -10,9 +10,9 @@ const proposalsPath = (projectId) => `/projects/${projectId}/ai/proposals`;
 export const getProposal = (projectId, proposalId, signal) =>
   api.get(`${proposalsPath(projectId)}/${proposalId}`, { signal }).then((res) => res.data);
 
-// body { items?, confirmations?, confirmationText? } (utils/proposal.js applyBody). `200` whenever the proposal reached a
-// final status, FAILED too (the card shows `failureReason`); `409` with a *_CONFIRMATION_REQUIRED code while a
-// confirmation is missing (the proposal stays PENDING); `400` for a wrong typed text or wrong items
+// body { items?, confirmations?, confirmationText?, inputs? } (utils/proposal.js applyBody). `200` whenever the proposal
+// reached a final status, FAILED too (the card shows `failureReason`); `409` with a *_CONFIRMATION_REQUIRED code while a
+// confirmation is missing, `400` for a wrong typed text, items or inputs (the proposal stays PENDING after both)
 export const applyProposal = (projectId, proposalId, body) =>
   api.post(`${proposalsPath(projectId)}/${proposalId}/apply`, body).then((res) => res.data);
 
