@@ -1,23 +1,25 @@
 import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Box } from "@mui/material";
-import SectionCard from "../../general/SectionCard";
 import ConversationList from "./ConversationList";
 import ChatThread from "./ChatThread";
 import { DeleteConversationDialog, RenameConversationDialog } from "./ConversationDialogs";
 import { useConversations } from "./useConversations";
 import { useChatThread } from "./useChatThread";
 import { useLatched } from "../../../hooks/useLatched";
+import { useFillViewport } from "../../../hooks/useFillViewport";
 import { READ_ONLY_CHAT_TEXT } from "../../../utils/assistantChat";
 
 // the open conversation lives in the url (?conversation=<id>), so a reload or a shared tab opens it again
 const PARAM = "conversation";
 
-// The Assistant page's chat (PMP-199 §14.5): the caller's conversations on the left, the open one on the right.
-// A completed or archived project still answers, read-only: the backend proposes nothing there.
+// Rin's page's chat (PMP-199 §14.5): the caller's conversations on the left, the open one in the middle and, on a wide
+// screen, Rin's side panel (`aside`: Needs attention and Summaries) on the right, in one bordered surface that fills
+// the rest of the screen, so the page itself never scrolls. A completed or archived project still answers, read-only:
+// the backend proposes nothing there.
 // `workspace` builds the links of a proposal card; `onApplied` runs when one is applied, cancelled or fails, so the
-// page can reload what the change touched
-const ChatSection = ({ project, workspace, readOnly, onApplied }) => {
+// page can reload what the change touched; `onBusyChange(busy)` follows the question being answered
+const ChatSection = ({ project, workspace, readOnly, onApplied, onBusyChange, aside }) => {
   const [params, setParams] = useSearchParams();
   const selectedId = params.get(PARAM);
   const list = useConversations(project.id);
@@ -54,19 +56,29 @@ const ChatSection = ({ project, workspace, readOnly, onApplied }) => {
     [remove, select, selectedId],
   );
   const thread = useChatThread(project.id, selectedId, { onConversation, onMissing });
+  const [fillRef, height] = useFillViewport(480);
+  // the page's mark looks around while a question is being answered
+  useEffect(() => {
+    onBusyChange?.(thread.busy);
+  }, [thread.busy, onBusyChange]);
   // an expired or deleted conversation leaves the list; its message stays until another one is picked
   useEffect(() => {
     if (thread.missing && selectedId) remove(selectedId);
   }, [thread.missing, selectedId, remove]);
 
   return (
-    <SectionCard title="Chat">
+    <Box component="section" aria-label="Chat with Rin">
       <Box
+        ref={fillRef}
         sx={{
           display: "grid",
-          gridTemplateColumns: { xs: "1fr", md: "260px minmax(0, 1fr)" },
+          gridTemplateColumns: { xs: "1fr", md: aside ? "232px minmax(0, 1fr) 360px" : "264px minmax(0, 1fr)" },
           gridTemplateRows: { xs: "auto minmax(0, 1fr)", md: "minmax(0, 1fr)" },
-          height: { xs: 720, md: 600 },
+          height: height ?? 600,
+          border: 1,
+          borderColor: "divider",
+          borderRadius: 3,
+          overflow: "hidden",
         }}
       >
         <Box
@@ -100,6 +112,9 @@ const ChatSection = ({ project, workspace, readOnly, onApplied }) => {
           workspace={workspace}
           onApplied={onApplied}
         />
+        {aside && (
+          <Box sx={{ minWidth: 0, minHeight: 0, borderLeft: 1, borderColor: "divider" }}>{aside}</Box>
+        )}
       </Box>
 
       {shownDialog?.type === "rename" && (
@@ -129,7 +144,7 @@ const ChatSection = ({ project, workspace, readOnly, onApplied }) => {
           }}
         />
       )}
-    </SectionCard>
+    </Box>
   );
 };
 

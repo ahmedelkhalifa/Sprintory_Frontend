@@ -15,6 +15,7 @@ import GlobalSearch from "../search/GlobalSearch";
 import { useAuth } from "../../context/AuthContext";
 import { useWorkspaces } from "../../context/WorkspaceContext";
 import UndoDeleteProvider from "../../context/UndoDeleteProvider";
+import AskRin from "../assistant/rin/AskRin";
 import UserAvatar from "../general/UserAvatar";
 import { isWorkspaceAdmin, workspacePath } from "../../utils/workspace";
 import { HEADER_HEIGHT, SHELL_EASE, SIDEBAR_RAIL_WIDTH, SIDEBAR_WIDTH, TOP_BAR_BUTTON_SX } from "../../theme/layout";
@@ -328,6 +329,8 @@ const AppShell = () => {
             <Outlet />
           </UndoDeleteProvider>
         </Box>
+        {/* Rin, the assistant, a click away on every workspace page */}
+        <AskRin />
       </Box>
     </Box>
   );

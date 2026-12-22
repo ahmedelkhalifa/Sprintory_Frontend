@@ -185,7 +185,7 @@ const SENTENCES = {
   // `enabled` and the limit are each in the entry only when they changed; no new limit means back to the maximum
   AI_SETTINGS_UPDATED: ({ actor, c }) => {
     const parts = [];
-    if (c.enabled) parts.push(`turned the assistant ${c.enabled.newText === "On" ? "on" : "off"}`);
+    if (c.enabled) parts.push(`turned Rin ${c.enabled.newText === "On" ? "on" : "off"}`);
     if (c.monthlyTokenLimit) {
       const { oldText, newText } = c.monthlyTokenLimit;
       parts.push(
@@ -194,7 +194,7 @@ const SENTENCES = {
           : "reset the monthly token limit to the maximum",
       );
     }
-    return `${actor} ${parts.length > 0 ? parts.join(" and ") : "changed the assistant settings"}`;
+    return `${actor} ${parts.length > 0 ? parts.join(" and ") : "changed Rin's settings"}`;
   },
   TEAM_CREATED: ({ actor, target }) => `${actor} created the team "${target}"`,
   TEAM_RENAMED: ({ actor, target, c }) =>

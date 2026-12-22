@@ -76,7 +76,7 @@ test("assistantErrorText: timeout, busy conversation, AI codes, expired conversa
   const res = (code, message = "backend") => ({ response: { data: { code, message } } });
   assert.match(assistantErrorText({ code: "ECONNABORTED" }, "x"), /too long/);
   assert.match(assistantErrorText(res("CONFLICT"), "x"), /still being answered/);
-  assert.equal(assistantErrorText(res("AI_DISABLED"), "x"), "The assistant is turned off for this workspace. Ask a workspace admin to turn it on.");
+  assert.equal(assistantErrorText(res("AI_DISABLED"), "x"), "Rin is turned off for this workspace. Ask a workspace admin to turn it on.");
   assert.match(assistantErrorText(res("RESOURCE_NOT_FOUND"), "x"), /no longer exists/);
   assert.equal(assistantErrorText(res("VALIDATION_ERROR", "Message is too long"), "x"), "Message is too long");
 });

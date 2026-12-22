@@ -54,8 +54,13 @@ A refused question is never resent and stays in the input with the reason under 
 
 ## Screens
 
-- **Assistant page** ([AssistantPage](../src/components/assistant/AssistantPage.jsx)): Priorities, Risks, then
-  **Summaries** and **Chat**. Both also show in a completed or archived project.
+- **Rin's page** ([AssistantPage](../src/components/assistant/AssistantPage.jsx)): the assistant is called **Rin** in
+  everything people read. One screen that never scrolls: the **Chat** fills it, with a side panel on its right (a drawer
+  on narrow screens) holding **Needs attention** (Priorities, Delays, Bottlenecks, Dismissed as tabs) and **Summaries**
+  behind a switch. Chat and Summaries also show in a completed or archived project.
+- **Ask Rin** ([AskRin](../src/components/assistant/rin/AskRin.jsx)): the shell's floating button opens the same chat in a
+  non-modal panel on any workspace page, for the project in the url or one picked in it; it uses the same endpoints and
+  the same ChatThread, keeps each project's open conversation while closed, and isn't shown on Rin's page or the chats.
 - **Chat** ([ChatSection](../src/components/assistant/chat/ChatSection.jsx)): the conversations on the left
   ([ConversationList](../src/components/assistant/chat/ConversationList.jsx), [useConversations](../src/components/assistant/chat/useConversations.js):
   New conversation, ⋯ Rename / Delete, "Show more"), the open one on the right
@@ -68,8 +73,9 @@ A refused question is never resent and stays in the input with the reason under 
   while it's answered shows none of them there (one question at a time, so that input waits), while the conversation
   list is still updated. The input gets the focus back after a question finishes, never on page load. "Show earlier
   messages" keeps the scroll position.
-- **A message** ([ChatMessage](../src/components/assistant/chat/ChatMessage.jsx)): the question as plain text; the answer
-  as safe Markdown, then why it stopped early, the proposal cards, Sources (omitted when empty), Steps (folded).
+- **A message** ([ChatMessage](../src/components/assistant/chat/ChatMessage.jsx)): the question as plain text in a
+  bubble; the answer beside Rin's mark as safe Markdown, then why it stopped early, the proposal cards, the sources as
+  pills ([SourceChips](../src/components/assistant/chat/SourceChips.jsx), omitted when empty), Steps (folded).
 - **Proposal cards:** the one [ProposalCard](../src/components/assistant/ProposalCard.jsx) of PMP-200 (preview, Apply / Cancel,
   confirmations, Open in form); see [proposals.md](proposals.md). A settled card reloads the Assistant page's lists.
 - **Summaries** ([SummariesSection](../src/components/assistant/summary/SummariesSection.jsx)): Project / Sprint / Weekly

@@ -187,7 +187,7 @@ const Results = ({ proposal }) => {
 
 const FINAL_TEXT = {
   CANCELLED: "You cancelled this proposal. Nothing was changed.",
-  EXPIRED: "This proposal expired. Ask the assistant again.",
+  EXPIRED: "This proposal expired. Ask Rin again.",
 };
 
 /**

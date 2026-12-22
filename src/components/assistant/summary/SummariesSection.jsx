@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Box, MenuItem, Tab, Tabs, TextField } from "@mui/material";
-import SectionCard from "../../general/SectionCard";
+import { SECTION_TABS_SX } from "../rinLayout";
 import SummaryPanel from "./SummaryPanel";
 import { useSummary } from "./useSummary";
 import { useAsync } from "../../../hooks/useAsync";
@@ -13,8 +13,9 @@ const loadSummarySprints = async (projectId, signal) => {
   return summarySprints([...(open ?? []), ...(ended ?? [])]);
 };
 
-// The Assistant page's Summaries (PMP-199 §14.10): Project, Sprint (Scrum) and Weekly as tabs over one panel. The
-// same latest summary for every member; reading one costs nothing, only Generate asks the model
+// Rin's page's Summaries (PMP-199 §14.10), in the side panel beside the chat: Project, Sprint (Scrum) and Weekly as
+// tabs over one panel. The same latest summary for every member; reading one costs nothing, only Generate asks the
+// model
 const SummariesSection = ({ project }) => {
   const kinds = summaryKindsFor(project.template);
   const [kindId, setKindId] = useState(kinds[0].id);
@@ -39,26 +40,22 @@ const SummariesSection = ({ project }) => {
       : "Loading sprints…";
 
   return (
-    <SectionCard
-      title="Summaries"
-      toolbar={
-        <Tabs
-          value={kind.id}
-          onChange={(_, value) => setKindId(value)}
-          aria-label="Summary kind"
-          variant="scrollable"
-          scrollButtons={false}
-          sx={{ minHeight: 36, "& .MuiTab-root": { minHeight: 36, py: 0 } }}
-        >
-          {kinds.map((k) => (
-            <Tab key={k.id} value={k.id} label={k.label} id={`summary-tab-${k.id}`} aria-controls="summary-panel" />
-          ))}
-        </Tabs>
-      }
-    >
+    <Box>
+      <Tabs
+        value={kind.id}
+        onChange={(_, value) => setKindId(value)}
+        aria-label="Summary kind"
+        variant="scrollable"
+        scrollButtons={false}
+        sx={SECTION_TABS_SX}
+      >
+        {kinds.map((k) => (
+          <Tab key={k.id} value={k.id} label={k.label} id={`summary-tab-${k.id}`} aria-controls="summary-panel" />
+        ))}
+      </Tabs>
       <Box role="tabpanel" id="summary-panel" aria-labelledby={`summary-tab-${kind.id}`}>
         {isSprint && sprintList.length > 0 && (
-          <Box sx={{ px: { xs: 2, sm: 2.5 }, pt: 2 }}>
+          <Box sx={{ pt: 2 }}>
             <TextField
               select
               size="small"
@@ -76,9 +73,9 @@ const SummariesSection = ({ project }) => {
             </TextField>
           </Box>
         )}
-        <SummaryPanel state={state} kind={kind.id} projectName={project.name} waiting={waiting} />
+        <SummaryPanel state={state} kind={kind.id} projectName={project.name} waiting={waiting} px={0} />
       </Box>
-    </SectionCard>
+    </Box>
   );
 };
 

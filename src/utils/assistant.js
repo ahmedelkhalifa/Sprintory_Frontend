@@ -66,13 +66,13 @@ export const assistantNotices = (settings) => {
     notices.push({
       key: "server",
       severity: "warning",
-      text: "Server limit reached. The assistant is refused for every workspace until next month.",
+      text: "Server limit reached. Rin is off for every workspace until next month.",
     });
   } else if (settings.effectiveLimit > 0 && settings.usedTokens >= settings.effectiveLimit) {
     notices.push({
       key: "workspace",
       severity: "warning",
-      text: "This workspace's monthly limit is used up. The assistant answers again next month, or when the limit is raised.",
+      text: "This workspace's monthly limit is used up. Rin answers again next month, or when the limit is raised.",
     });
   }
   return notices;

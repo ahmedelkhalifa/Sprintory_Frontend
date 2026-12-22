@@ -35,7 +35,7 @@ const keys = (insights) => insights.map((insight) => insight.key);
 test("the card shows the first three in the server's order and says how many are left", () => {
   const data = list("BOTTLENECK", "PRIORITY", "DELAY_RISK", "PRIORITY", "PRIORITY");
   assert.deepEqual(keys(topInsights(data)), ["k0", "k1", "k2"]);
-  assert.equal(moreInsightsText(data), "2 more on the Assistant page");
+  assert.equal(moreInsightsText(data), "2 more on Rin's page");
   assert.equal(moreInsightsText(list("PRIORITY", "PRIORITY", "PRIORITY")), "");
   assert.deepEqual(topInsights(null), []);
   assert.equal(moreInsightsText(null), "");

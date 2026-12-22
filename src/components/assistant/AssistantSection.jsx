@@ -26,7 +26,7 @@ const AssistantSection = ({ workspaceId, archived = false }) => {
       return { settings, usage };
     },
     [workspaceId],
-    { fallback: "Couldn't load the assistant settings." },
+    { fallback: "Couldn't load Rin's settings." },
   );
   const submit = useSubmit(SAVE_MESSAGES);
 
@@ -84,7 +84,7 @@ const AssistantSection = ({ workspaceId, archived = false }) => {
 
           <FormControlLabel
             control={<Switch checked={settings.enabled} onChange={toggle} disabled={readOnly} />}
-            label={settings.enabled ? "Assistant is on" : "Assistant is off"}
+            label={settings.enabled ? "Rin is on" : "Rin is off"}
           />
           <Typography variant="body2" sx={{ color: "text.secondary", mb: 2 }}>
             {settings.enabled
@@ -115,7 +115,7 @@ const AssistantSection = ({ workspaceId, archived = false }) => {
           </Box>
           {archived && (
             <Typography variant="caption" sx={{ color: "text.secondary" }}>
-              Restore the workspace to change the assistant settings.
+              Restore the workspace to change Rin's settings.
             </Typography>
           )}
 

@@ -38,16 +38,16 @@ export const canSeeAssistant = (project) => canOpenProjectChat(project) && can(p
 
 // a completed or archived project has no insights, which isn't the same as "no issues"
 export const closedProjectText = (project) =>
-  isProjectActive(project) ? "" : "The Assistant only looks at active projects.";
+  isProjectActive(project) ? "" : "Rin only looks at active projects.";
 
 // the Overview card's rows: the first three as the server sorted them
 export const INSIGHTS_ON_CARD = 3;
 export const topInsights = (data) => (data?.insights ?? []).slice(0, INSIGHTS_ON_CARD);
 
-// "2 more on the Assistant page", "" when the card shows them all
+// "2 more on Rin's page", "" when the card shows them all
 export const moreInsightsText = (data) => {
   const more = (data?.insights?.length ?? 0) - INSIGHTS_ON_CARD;
-  return more > 0 ? `${more} more on the Assistant page` : "";
+  return more > 0 ? `${more} more on Rin's page` : "";
 };
 
 // the Assistant page's two lists, in the server's order. Each story adds its rules, the sections stay

@@ -5,6 +5,20 @@ import { errorMessage } from "./apiError.js";
 
 const NUMBER = new Intl.NumberFormat("en-US");
 
+// ---- Rin ----
+
+// the assistant's name wherever people meet it (the chat, its page, the floating button)
+export const RIN_NAME = "Rin";
+
+// questions an empty conversation offers to start from
+export const RIN_EXAMPLES = ["What is blocking this sprint?", "Which tasks are overdue?", "Who has the most open work?"];
+
+// "Hi Ada, I'm Rin." (the first name when the backend sent one)
+export const rinGreeting = (user) => {
+  const first = String(user?.firstName ?? "").trim();
+  return first ? `Hi ${first}, I'm ${RIN_NAME}.` : `Hi, I'm ${RIN_NAME}.`;
+};
+
 // ---- asking ----
 
 export const QUESTION_MAX = 2000;
@@ -36,7 +50,7 @@ export const CHAT_ERROR_MESSAGES = {
 
 // a request that ran past the client's 70-second wait gets no answer at all, which isn't "can't reach the server"
 export const isTimeout = (err) => err?.code === "ECONNABORTED" || err?.code === "ETIMEDOUT";
-export const TIMEOUT_TEXT = "The assistant took too long to answer. Try again.";
+export const TIMEOUT_TEXT = "Rin took too long to answer. Try again.";
 
 // the text shown next to the input or the Generate button; the draft stays where it was
 export const assistantErrorText = (err, fallback, overrides = CHAT_ERROR_MESSAGES) =>
@@ -113,4 +127,4 @@ export const stepsTitle = (steps) => `Steps (${steps?.length ?? 0})`;
 export const stepFailed = (step) => step?.status !== "OK";
 
 // the closed project's note: answers still come, proposals don't
-export const READ_ONLY_CHAT_TEXT = "This project is read-only. The assistant answers questions, but won't propose changes.";
+export const READ_ONLY_CHAT_TEXT = "This project is read-only. Rin answers questions, but won't propose changes.";

@@ -91,7 +91,7 @@ test("the four AI codes have one shared text each, and are recognised", () => {
   assert.equal(isAiError(new Error("offline")), false);
   assert.match(errorMessage(err("AI_DISABLED")), /Ask a workspace admin to turn it on/);
   assert.equal(errorMessage(err("AI_RATE_LIMIT")), "You have sent too many questions. Try again later.");
-  assert.equal(errorMessage(err("AI_BUDGET_EXCEEDED")), "This month's assistant budget is used up.");
+  assert.equal(errorMessage(err("AI_BUDGET_EXCEEDED")), "This month's budget for Rin is used up.");
   // a page's own override still wins
   assert.equal(errorMessage(err("AI_UNAVAILABLE"), undefined, { AI_UNAVAILABLE: "Later." }), "Later.");
 });
@@ -118,8 +118,8 @@ test("the token limit is shown in the audit log although its name contains 'toke
 
 test("the audit sentence says what the admin changed", () => {
   const sentence = (changes) => auditSentence(auditEntry(changes));
-  assert.equal(sentence([{ field: "enabled", oldValue: "true", newValue: "false" }]), "Ada Lovelace turned the assistant off");
-  assert.equal(sentence([{ field: "enabled", oldValue: "false", newValue: "true" }]), "Ada Lovelace turned the assistant on");
+  assert.equal(sentence([{ field: "enabled", oldValue: "true", newValue: "false" }]), "Ada Lovelace turned Rin off");
+  assert.equal(sentence([{ field: "enabled", oldValue: "false", newValue: "true" }]), "Ada Lovelace turned Rin on");
   assert.equal(
     sentence([{ field: "monthlyTokenLimit", oldValue: "1000000", newValue: "400000" }]),
     "Ada Lovelace changed the monthly token limit from 1,000,000 to 400,000",
@@ -137,7 +137,7 @@ test("the audit sentence says what the admin changed", () => {
       { field: "enabled", oldValue: "false", newValue: "true" },
       { field: "monthlyTokenLimit", oldValue: "400000", newValue: "300000" },
     ]),
-    "Ada Lovelace turned the assistant on and changed the monthly token limit from 400,000 to 300,000",
+    "Ada Lovelace turned Rin on and changed the monthly token limit from 400,000 to 300,000",
   );
-  assert.equal(sentence([]), "Ada Lovelace changed the assistant settings");
+  assert.equal(sentence([]), "Ada Lovelace changed Rin's settings");
 });

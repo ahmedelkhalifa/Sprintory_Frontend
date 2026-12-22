@@ -5,10 +5,10 @@
 export const AI_ERROR_CODES = ["AI_UNAVAILABLE", "AI_DISABLED", "AI_RATE_LIMIT", "AI_BUDGET_EXCEEDED"];
 
 const AI_MESSAGES = {
-  AI_UNAVAILABLE: "The assistant is not available right now.",
-  AI_DISABLED: "The assistant is turned off for this workspace. Ask a workspace admin to turn it on.",
+  AI_UNAVAILABLE: "Rin is not available right now.",
+  AI_DISABLED: "Rin is turned off for this workspace. Ask a workspace admin to turn it on.",
   AI_RATE_LIMIT: "You have sent too many questions. Try again later.",
-  AI_BUDGET_EXCEEDED: "This month's assistant budget is used up.",
+  AI_BUDGET_EXCEEDED: "This month's budget for Rin is used up.",
 };
 
 const MESSAGES = {

@@ -17,7 +17,7 @@ export const AUDIT_ACTIONS = {
   MEMBER_REMOVED: { area: "WORKSPACE", label: "Member removed" },
   MEMBER_LEFT: { area: "WORKSPACE", label: "Member left" },
   WORKSPACE_ROLE_CHANGED: { area: "WORKSPACE", label: "Workspace role changed" },
-  AI_SETTINGS_UPDATED: { area: "WORKSPACE", label: "Assistant settings changed" },
+  AI_SETTINGS_UPDATED: { area: "WORKSPACE", label: "Rin settings changed" },
   TEAM_CREATED: { area: "TEAM", label: "Team created" },
   TEAM_RENAMED: { area: "TEAM", label: "Team renamed" },
   TEAM_DELETED: { area: "TEAM", label: "Team deleted" },
@@ -87,7 +87,7 @@ export const AUDIT_FIELD_LABELS = {
   archiveReason: "Reason",
   task: "Task",
   // assistant settings (PMP-196): null limit = the server maximum
-  enabled: "Assistant",
+  enabled: "Rin",
   monthlyTokenLimit: "Monthly token limit",
 };
 

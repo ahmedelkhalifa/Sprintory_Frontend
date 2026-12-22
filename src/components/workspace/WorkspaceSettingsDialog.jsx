@@ -87,7 +87,7 @@ const WorkspaceSettingsDialog = ({ open = true, workspace, onClose, onChanged, o
 
         <Divider sx={{ my: 3 }} />
 
-        <Typography variant="h6" component="h3" sx={{ mb: 1 }}>Assistant</Typography>
+        <Typography variant="h6" component="h3" sx={{ mb: 1 }}>Rin, your AI assistant</Typography>
         <AssistantSection workspaceId={workspace.id} archived={archived} />
 
         <Divider sx={{ my: 3 }} />

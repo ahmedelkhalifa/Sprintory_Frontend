@@ -235,5 +235,5 @@ export const openInFormTarget = (proposal, workspace, project) => {
 };
 
 // a change the assistant made for a user (task history and audit log `source`, R35)
-export const VIA_ASSISTANT_TEXT = "via assistant";
+export const VIA_ASSISTANT_TEXT = "via Rin";
 export const isViaAssistant = (entry) => entry?.source === "ASSISTANT";

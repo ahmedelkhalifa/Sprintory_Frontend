@@ -30,7 +30,7 @@ export const summarySprints = (sprints) => {
 
 // "AI" summaries are the model's words, "BASIC" ones the backend's template when AI is off or unavailable
 export const isBasicSummary = (summary) => summary?.mode === "BASIC";
-export const BASIC_SUMMARY_TEXT = "Basic summary: written from the project's numbers without the assistant.";
+export const BASIC_SUMMARY_TEXT = "Basic summary: written from the project's numbers without Rin.";
 
 const NUMBER = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
 

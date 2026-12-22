@@ -8,6 +8,7 @@ import LoadState from "../general/LoadState";
 import { useReloadOnFocus } from "../reports/useReloadOnFocus";
 import InsightRow from "./InsightRow";
 import WhyPanel from "./WhyPanel";
+import RinMark from "./rin/RinMark";
 import { listInsights } from "../../api/insightsApi";
 import { getLatestSummary } from "../../api/summariesApi";
 import { useAsync } from "../../hooks/useAsync";
@@ -15,6 +16,7 @@ import { reveal } from "../../theme/motion";
 import { assistantPath, closedProjectText, moreInsightsText, topInsights } from "../../utils/insight";
 import { fromNow } from "../../utils/format";
 import { isBasicSummary, summaryPreview } from "../../utils/summary";
+import { RIN_NAME } from "../../utils/assistantChat";
 
 // the first lines of the latest project summary (PMP-199), under the insights. It only reads what someone generated:
 // opening the Overview never asks the model. None yet, or a failed read, shows nothing: the insights stay the card
@@ -41,8 +43,8 @@ const LatestSummary = ({ workspace, project }) => {
   );
 };
 
-// The Overview's "Assistant" section (PMP-194): the first three insights the caller hasn't dismissed, in the server's
-// order, each with its "Why?", and the way to the Assistant page (which is in no menu). A failed load is an error with
+// The Overview's Rin section (PMP-194): the first three insights the caller hasn't dismissed, in the server's
+// order, each with its "Why?", and the way to Rin's page (which is in no menu). A failed load is an error with
 // Try again, never "No issues found."; a completed or archived project says why there is nothing. Not real-time: it loads
 // with the Overview and again when the window regains focus, like the Status above it. Under them the latest project
 // summary's first lines (PMP-199).
@@ -87,10 +89,15 @@ const AssistantCard = ({ workspace, project }) => {
 
   return (
     <OverviewSection
-      title="Assistant"
+      title={
+        <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 1 }}>
+          <RinMark size={22} />
+          {RIN_NAME}
+        </Box>
+      }
       action={
         <CardAction component={RouterLink} to={assistantPath(workspace, project)}>
-          Open Assistant
+          Ask {RIN_NAME}
         </CardAction>
       }
     >

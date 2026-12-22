@@ -1,28 +1,28 @@
 import { Box, FormControlLabel, Switch } from "@mui/material";
-import SectionCard from "../general/SectionCard";
 import LoadState from "../general/LoadState";
 import Pager from "../general/Pager";
 import PriorityRow from "./PriorityRow";
 
-// The Assistant page's Priorities (PMP-197): the tasks whose facts justify a higher priority, in the backend's suggested
-// order, or every open task with its score when "Show all tasks" is on. `priorities` comes from usePriorities;
-// `renderAction(row)` gives a suggestion its Dismiss / Undo button, `renderApplies(row)` its Apply buttons
-const PrioritySection = ({ title, empty, priorities, workspace, project, px, onWhy, renderAction, renderApplies }) => {
-  const { data, error, reload, showAll, setShowAll, setPage } = priorities;
+// "Show all tasks", under the tabs while Priorities is open
+export const ShowAllTasks = ({ priorities }) => (
+  <FormControlLabel
+    control={<Switch size="small" checked={priorities.showAll} onChange={(e) => priorities.setShowAll(e.target.checked)} />}
+    label="Show all tasks"
+    slotProps={{ typography: { variant: "body2", sx: { color: "text.secondary" } } }}
+    sx={{ mr: 0, flexShrink: 0 }}
+  />
+);
+
+// Rin's page's Priorities (PMP-197), the first tab of Needs attention (NeedsAttention): the tasks whose facts justify a higher priority,
+// in the backend's suggested order, or every open task with its score when "Show all tasks" is on. `priorities` comes
+// from usePriorities; `renderAction(row)` gives a suggestion its Dismiss / Undo button, `renderApplies(row)` its Apply
+// buttons
+const PrioritySection = ({ label, empty, priorities, workspace, project, px, onWhy, renderAction, renderApplies }) => {
+  const { data, error, reload, showAll, setPage } = priorities;
   const rows = data?.content ?? [];
 
   return (
-    <SectionCard
-      title={title}
-      count={data ? data.totalElements : undefined}
-      toolbar={
-        <FormControlLabel
-          control={<Switch size="small" checked={showAll} onChange={(e) => setShowAll(e.target.checked)} />}
-          label="Show all tasks"
-          sx={{ mr: 0 }}
-        />
-      }
-    >
+    <Box sx={{ pt: 1 }}>
       <LoadState
         loading={!data && !error}
         error={error}
@@ -32,7 +32,7 @@ const PrioritySection = ({ title, empty, priorities, workspace, project, px, onW
         rows={2}
         avatar={false}
       >
-        <Box component="ul" aria-label={title} sx={{ m: 0, p: 0 }}>
+        <Box component="ul" aria-label={label} sx={{ m: 0, p: 0 }}>
           {rows.map((row, index) => (
             <PriorityRow
               key={row.taskId}
@@ -60,7 +60,7 @@ const PrioritySection = ({ title, empty, priorities, workspace, project, px, onW
           />
         )}
       </LoadState>
-    </SectionCard>
+    </Box>
   );
 };
 
