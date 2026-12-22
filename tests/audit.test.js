@@ -403,3 +403,51 @@ test("turning file sync on shows in the audit log", () => {
   const [full] = visibleChanges(entry(32, "2026-12-16T10:00:00Z", { changes: [{ field: "switches", oldValue: null, newValue: all }] }));
   assert.match(truncateText(full.newText).text, /File synchronization/);
 });
+
+test("the 22 Dec 2026 actions read as sentences, with only the counts the entry has", () => {
+  const say = (action, target, changes = []) => auditSentence(entry(9, "2026-12-22T09:00:00Z", { action, target, changes }));
+  const workspace = { type: "WORKSPACE", id: 3, name: "Acme" };
+  const sprint = { type: "SPRINT", id: 42, name: "MOB Sprint 5" };
+  const project = { type: "PROJECT", id: 15, name: "Mobile App" };
+  assert.equal(say("WORKSPACE_ARCHIVED", workspace), "Ada Lovelace archived the workspace");
+  assert.equal(say("WORKSPACE_RESTORED", workspace), "Ada Lovelace restored the workspace");
+  assert.equal(
+    say("SPRINT_STARTED", sprint, [{ field: "status", oldValue: "PLANNED", newValue: "ACTIVE" }]),
+    'Ada Lovelace started "MOB Sprint 5" in "Mobile App"',
+  );
+  assert.equal(say("SPRINT_DELETED", sprint), 'Ada Lovelace deleted "MOB Sprint 5" in "Mobile App"');
+  assert.equal(
+    say("SPRINT_COMPLETED", sprint, [
+      { field: "completedPoints", oldValue: null, newValue: "20" },
+      { field: "goalAchieved", oldValue: null, newValue: "PARTIALLY" },
+    ]),
+    'Ada Lovelace completed "MOB Sprint 5" in "Mobile App": 20 points done, goal achieved: partially',
+  );
+  assert.equal(
+    say("BOARD_COLUMN_DELETED", project, [
+      { field: "column", oldValue: "Review", newValue: null },
+      { field: "tasksMovedTo", oldValue: null, newValue: "In Progress" },
+      { field: "tasksMoved", oldValue: null, newValue: "3" },
+    ]),
+    'Ada Lovelace deleted the column "Review" in "Mobile App"; 3 tasks moved to "In Progress"',
+  );
+  assert.equal(
+    say("BOARD_COLUMN_DELETED", project, [{ field: "column", oldValue: "Review", newValue: null }]),
+    'Ada Lovelace deleted the column "Review" in "Mobile App"',
+  );
+  assert.equal(
+    say("JIRA_IMPORTED", project, [
+      { field: "tasks", oldValue: null, newValue: "12" },
+      { field: "subtasks", oldValue: null, newValue: "4" },
+      { field: "sprints", oldValue: null, newValue: "2" },
+      { field: "column", oldValue: null, newValue: "In Review" },
+    ]),
+    'Ada Lovelace imported 12 tasks, 4 subtasks and 2 sprints from Jira into "Mobile App"',
+  );
+  assert.equal(
+    say("JIRA_IMPORTED", project, [{ field: "comments", oldValue: null, newValue: "1" }]),
+    'Ada Lovelace imported 1 comment from Jira into "Mobile App"',
+  );
+  ["WORKSPACE_ARCHIVED", "WORKSPACE_RESTORED"].forEach((a) => assert.equal(AUDIT_ACTIONS[a].area, "WORKSPACE"));
+  ["SPRINT_STARTED", "SPRINT_DELETED", "BOARD_COLUMN_DELETED", "JIRA_IMPORTED"].forEach((a) => assert.equal(AUDIT_ACTIONS[a].area, "PROJECT"));
+});

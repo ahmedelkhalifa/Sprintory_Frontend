@@ -16,6 +16,7 @@ import TaskDeleteAction from "./TaskDeleteAction";
 import TaskDescription from "./TaskDescription";
 import TaskStatusSelect from "./TaskStatusSelect";
 import WontDoMark from "./WontDoMark";
+import EndedSprintMark from "./EndedSprintMark";
 import RiskMarker from "../assistant/RiskMarker";
 import TaskTitleField from "./TaskTitleField";
 import TaskValueSelect from "./TaskValueSelect";
@@ -50,7 +51,8 @@ import { revealChildren } from "../../theme/motion";
 // Under the description come its attachments, subtasks, dependencies and the activity. `onChanged(saved?)` runs after
 // any change the board shows (a field, the milestone, a dependency, a subtask), `onDeleted` after a delete;
 // `onOpenTask(id)` (the windows) opens a subtask inside the window instead of going to its page.
-// `canEdit` = EDIT_TASKS and neither the workspace nor the project archived.
+// `canEdit` = EDIT_TASKS and neither the workspace nor the project archived. `sprintEnded`: an ended sprint keeps the
+// task, so its fields, subtasks and Delete are locked too; files and the milestone (its own endpoint) stay open.
 const TaskView = ({
   workspace,
   project,
@@ -58,7 +60,8 @@ const TaskView = ({
   columns,
   members,
   labels,
-  canEdit,
+  canEdit: canEditWork,
+  sprintEnded = false,
   layout = "page",
   onChanged,
   onDeleted,
@@ -66,6 +69,7 @@ const TaskView = ({
   onClose,
 }) => {
   // the phone layout of the center window and the page (one column, status first)
+  const canEdit = canEditWork && !sprintEnded;
   const narrow = useMediaQuery((theme) => theme.breakpoints.down("md"));
   const [task, setTask] = useState(initialTask);
   const [estimate, setEstimate] = useState(null); // the typed estimate, until it's saved
@@ -215,7 +219,7 @@ const TaskView = ({
     <TaskAttachments
       project={project}
       taskId={task.id}
-      canEdit={canEdit}
+      canEdit={canEditWork}
       onChanged={() => setHistoryChanges((count) => count + 1)}
     />
   );
@@ -268,6 +272,7 @@ const TaskView = ({
         onChange={(statusId) => saveFields({ statusId })}
       />
       <WontDoMark task={task} />
+      <EndedSprintMark ended={sprintEnded} />
       {/* a WARNING or CRITICAL delay risk (PMP-198) with its Why? */}
       <RiskMarker task={task} size={20} />
       <Box sx={{ flexGrow: 1 }} />
@@ -350,7 +355,7 @@ const TaskView = ({
           project={project}
           task={task}
           withFlag
-          writable={canEdit} // not read-only: workspace and project both open for changes
+          writable={canEditWork} // not read-only: workspace and project both open for changes
           onUpdated={(updated) => {
             setTask((prev) => ({ ...updated, riskLevel: prev.riskLevel }));
             setHistoryChanges((c) => c + 1);

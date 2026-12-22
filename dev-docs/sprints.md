@@ -6,7 +6,12 @@ backend PRs #27 and #28, 8 Nov 2026), for the frontend. All in [sprintsApi.js](.
 ## Rules
 
 - **Scrum only.** A sprint is `PLANNED`, `ACTIVE`, `COMPLETED` (closed) or `CANCELLED`; at most one is `ACTIVE`.
-  An ended sprint (completed or cancelled) is read-only (`409 CONFLICT`).
+  An ended sprint (completed or cancelled) is read-only (`409 CONFLICT`). Since 22 Dec 2026 so are the tasks it keeps (its done work)
+  and their subtasks: edits, board / backlog moves, deletes and new or edited subtasks answer `409 CONFLICT` "Tasks of
+  an ended sprint can't be changed."; comments, attachments and time stay open. The task page knows it without another
+  request (`inEndedSprint`: the task's, or a subtask's parent's, `sprintId` isn't among the planned and active sprints
+  `loadWork` loaded) and locks those fields with a "Sprint ended" tag ([EndedSprintMark](../src/components/tasks/EndedSprintMark.jsx)).
+  Elsewhere a refused move goes back and shows the server's message (`TASK_ERROR_MESSAGES.CONFLICT: null`).
 - **Permissions:** reading `VIEW_WORK` (Viewers too); create, edit, delete, start, close, move tasks and availability
   `MANAGE_SPRINTS` (Scrum Master); cancel `CANCEL_SPRINTS` (Product Owner, Project Manager; **not** the Scrum Master).
   Archived workspace: `409 WORKSPACE_ARCHIVED` on every change.
