@@ -7,7 +7,8 @@ backend is on its branch `features/suggested-priorities-spr-45`, **not in its ma
 ## What it is
 
 The backend scores every open top-level task from 0 to 100 (due date, tasks it blocks, milestone, current priority,
-sprint, type, age) and suggests a higher priority when the score justifies one. It never suggests a lower one. No LLM is
+sprint, type, age, and since `priority-v2` the urgency of a task it blocks: its value "None" or "MOB-7 (64)", the
+contribution the points it added; a blocker always ranks above the tasks it blocks) and suggests a higher priority when the score justifies one. It never suggests a lower one. No LLM is
 involved, and nothing changes until someone changes it. The frontend never scores, picks or explains anything itself.
 
 ## Endpoint
@@ -40,6 +41,15 @@ else. A completed or archived project answers an empty page (the screens don't a
   tasks". Each row has the priority and the suggested one, the score, the task, what to finish first, Why?, the actions
   and Dismiss / Undo. The actions are links, except `SET_PRIORITY`, `RAISE_TASK_PRIORITY` and `REPRIORITIZE_TASK` to the top, which also have Apply (PMP-200, PMP-201, [proposals.md](proposals.md)); the link opens the task,
   `REPRIORITIZE_TASK` the Backlog. An action this version doesn't know isn't shown there.
+- **Rin's order** (§12.12, `getAiOrder`, `GET …/ai/priorities/ai-order?mine=`): with "Show all tasks" the score list
+  (first page 30 tasks) shows at once and Rin's order is asked in the background ("Rin is ordering the tasks…"; it may
+  take seconds when the facts changed, a stored one is quick; dropped when the view or "My tasks" changes). With
+  `source: "AI"` its rows ([aiOrderRows](../src/utils/priority.js), the Why?, actions and dismissal of the same task
+  in the score list) replace the list: Rin's `reason` under the title, "Score rank 5" when `scorePosition` differs,
+  "Assumes MOB-7 must come first (no link exists)" for `assumedBlocker`, "Ordered by Rin 2 minutes ago" with a Rin's
+  order / Score order switch, and a note that Rin orders only the first 30. With `SCORE` the score list stays with
+  one quiet line from `fallback` (`AI_ORDER_FALLBACK_TEXT`). "My tasks" (`mine=true`) always shows that answer's rows,
+  since the score list can't filter by person.
 - **Dismissing** uses the insight endpoints with `insightKey`, through
   [useInsightLists](../src/components/assistant/useInsightLists.js). "Show dismissed" lists dismissed suggestions with
   the other insights.

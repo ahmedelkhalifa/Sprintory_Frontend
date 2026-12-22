@@ -41,7 +41,7 @@ projects." instead of "No issues found.", without a request.
   "explanation": {
     "factors": [{ "label": "Due date pressure", "value": 2, "weight": 0.6, "contribution": 60 }],
     "sources": [{ "type": "TASK", "id": 42, "label": "Fix checkout", "link": "/workspaces/acme/projects/12/tasks/42" }],
-    "ruleVersion": "priority-v1" },
+    "ruleVersion": "priority-v2" },
   "suggestedActions": [{ "label": "Raise the priority", "type": "REPRIORITIZE_TASK", "parameters": {}, "requiredPermission": "MANAGE_BACKLOG" }],
   "dismissed": false }] }
 ```

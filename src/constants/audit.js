@@ -18,6 +18,8 @@ export const AUDIT_ACTIONS = {
   MEMBER_LEFT: { area: "WORKSPACE", label: "Member left" },
   WORKSPACE_ROLE_CHANGED: { area: "WORKSPACE", label: "Workspace role changed" },
   AI_SETTINGS_UPDATED: { area: "WORKSPACE", label: "Rin settings changed" },
+  WORKSPACE_ARCHIVED: { area: "WORKSPACE", label: "Workspace archived" },
+  WORKSPACE_RESTORED: { area: "WORKSPACE", label: "Workspace restored" },
   TEAM_CREATED: { area: "TEAM", label: "Team created" },
   TEAM_RENAMED: { area: "TEAM", label: "Team renamed" },
   TEAM_DELETED: { area: "TEAM", label: "Team deleted" },
@@ -29,6 +31,10 @@ export const AUDIT_ACTIONS = {
   PROJECT_MEMBER_ADDED: { area: "PROJECT", label: "Project member added" },
   PROJECT_MEMBER_REMOVED: { area: "PROJECT", label: "Project member removed" },
   PROJECT_ROLES_CHANGED: { area: "PROJECT", label: "Project roles changed" },
+  SPRINT_STARTED: { area: "PROJECT", label: "Sprint started" },
+  SPRINT_COMPLETED: { area: "PROJECT", label: "Sprint completed" },
+  SPRINT_CANCELLED: { area: "PROJECT", label: "Sprint cancelled" },
+  SPRINT_DELETED: { area: "PROJECT", label: "Sprint deleted" },
   RETRO_CLOSED: { area: "PROJECT", label: "Retrospective closed" },
   MILESTONE_CREATED: { area: "PROJECT", label: "Milestone created" },
   MILESTONE_UPDATED: { area: "PROJECT", label: "Milestone updated" },
@@ -45,6 +51,8 @@ export const AUDIT_ACTIONS = {
   SLACK_CHANNEL_DISCONNECTED: { area: "PROJECT", label: "Slack channel disconnected" },
   SLACK_SWITCHES_CHANGED: { area: "PROJECT", label: "Slack updates changed" },
   PROJECT_FILE_DELETED: { area: "PROJECT", label: "Project file deleted" },
+  BOARD_COLUMN_DELETED: { area: "PROJECT", label: "Board column deleted" },
+  JIRA_IMPORTED: { area: "PROJECT", label: "Jira import" },
   TASK_DELETED: { area: "TASK", label: "Task deleted" },
   TASK_RESTORED: { area: "TASK", label: "Task restored" },
   PASSWORD_RESET: { area: "SECURITY", label: "Password reset" },
@@ -89,6 +97,21 @@ export const AUDIT_FIELD_LABELS = {
   // assistant settings (PMP-196): null limit = the server maximum
   enabled: "Rin",
   monthlyTokenLimit: "Monthly token limit",
+  // sprints (PMP-41, and their start since 22 Dec 2026)
+  committedPoints: "Committed points",
+  completedPoints: "Points done",
+  unfinishedPoints: "Points not done",
+  goalAchieved: "Goal achieved",
+  carriedOver: "Carried over",
+  // a deleted board column and where its tasks went
+  column: "Column",
+  tasksMovedTo: "Tasks moved to",
+  tasksMoved: "Tasks moved",
+  // a Jira import's counts
+  tasks: "Tasks",
+  subtasks: "Subtasks",
+  sprints: "Sprints",
+  comments: "Comments",
 };
 
 // the backend never stores secrets, so none can come back; a change of a field that looks like one is dropped

@@ -18,6 +18,15 @@ export const goalAchievedTone = (value) => GOAL_ACHIEVED.find((answer) => answer
 // closed (COMPLETED) or cancelled: read-only from then on, and no longer in GET /projects/{id}/sprints
 export const isSprintEnded = (sprint) => sprint?.status === "COMPLETED" || sprint?.status === "CANCELLED";
 
+// a task kept by an ended sprint (its done work), read-only since 22 Dec 2026: edits, moves, deletes and new subtasks
+// answer 409. A subtask goes by its parent's sprint. `sprints` is GET /projects/{id}/sprints (planned and active only),
+// which the task page already loads, so a sprint id missing from it has ended; Kanban (no sprints) never locks
+export const inEndedSprint = (task, sprints, parent = null) => {
+  const sprintId = (parent ?? task)?.sprintId;
+  if (sprintId == null || !Array.isArray(sprints)) return false;
+  return !sprints.some((sprint) => sprint.id === sprintId);
+};
+
 // a sprint's own page, under the Sprints tab (it shows what an ended sprint saved)
 export const sprintPath = (workspace, project, sprintId) => `${projectTabPath(workspace, project, "sprints")}/${sprintId}`;
 

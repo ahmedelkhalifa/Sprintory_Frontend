@@ -15,6 +15,14 @@ export const listInsights = (projectId, { type, dismissed = false } = {}, signal
 export const listPriorities = (projectId, { filter, page = 0, size = 20 } = {}, signal) =>
   api.get(`/projects/${projectId}/ai/priorities`, { params: { filter, page, size }, signal }).then((res) => res.data);
 
+// Rin's order of the top 30 open tasks (ai-docs.md §12.12): { source: "AI" | "SCORE", fallback, orderedAt, today, rows }.
+// `mine` only the caller's own tasks. A new order is one model call, so it may take a while; a stored one is quick
+const AI_ORDER_TIMEOUT_MS = 70_000;
+export const getAiOrder = (projectId, { mine = false } = {}, signal) =>
+  api
+    .get(`/projects/${projectId}/ai/priorities/ai-order`, { params: { mine }, signal, timeout: AI_ORDER_TIMEOUT_MS })
+    .then((res) => res.data);
+
 // a key has colons in it, so it is encoded as one path segment; it is sent back exactly as the list gave it
 const dismissalPath = (projectId, key) => `/projects/${projectId}/ai/insights/${encodeURIComponent(key)}/dismissal`;
 

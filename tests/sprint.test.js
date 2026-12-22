@@ -7,6 +7,7 @@ import {
   countUnestimated,
   goalAchievedLabel,
   goalAchievedTone,
+  inEndedSprint,
   isSprintEnded,
   sprintDayCount,
   sprintEndedText,
@@ -194,4 +195,15 @@ test("capacitySummary explains the suggestion, or why there is none", () => {
     suggested: 27,
     text: "Average velocity 30 points over the last completed sprints · 45 of 50 person-days available",
   });
+});
+
+test("a task is in an ended sprint when its sprint isn't one of the planned or active ones", () => {
+  const sprints = [{ id: 4, status: "ACTIVE" }, { id: 5, status: "PLANNED" }];
+  assert.equal(inEndedSprint({ sprintId: 3 }, sprints), true);
+  assert.equal(inEndedSprint({ sprintId: 4 }, sprints), false);
+  assert.equal(inEndedSprint({ sprintId: null }, sprints), false);
+  assert.equal(inEndedSprint({ sprintId: 3 }, undefined), false);
+  // a subtask goes by its parent
+  assert.equal(inEndedSprint({ sprintId: null }, sprints, { sprintId: 3 }), true);
+  assert.equal(inEndedSprint({ sprintId: 3 }, sprints, { sprintId: 4 }), false);
 });

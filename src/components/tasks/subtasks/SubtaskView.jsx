@@ -16,6 +16,7 @@ import TaskDeleteAction from "../TaskDeleteAction";
 import TaskDescription from "../TaskDescription";
 import TaskStatusSelect from "../TaskStatusSelect";
 import WontDoMark from "../WontDoMark";
+import EndedSprintMark from "../EndedSprintMark";
 import TaskTitleField from "../TaskTitleField";
 import { updateSubtask } from "../../../api/tasksApi";
 import { useFieldSave } from "../../../hooks/useFieldSave";
@@ -39,12 +40,15 @@ const SubtaskView = ({
   parent,
   columns,
   members,
-  canEdit,
+  canEdit: canEditWork,
+  sprintEnded = false,
   layout = "page",
   onChanged,
   onOpenTask,
   onClose,
 }) => {
+  // the parent's ended sprint locks the subtask too (files stay open)
+  const canEdit = canEditWork && !sprintEnded;
   const navigate = useNavigate();
   const [task, setTask] = useState(initialTask);
   const [minutes, setMinutes] = useState(null); // the typed time, until it's saved
@@ -137,7 +141,7 @@ const SubtaskView = ({
     <TaskAttachments
       project={project}
       taskId={task.id}
-      canEdit={canEdit}
+      canEdit={canEditWork}
       onChanged={() => setAttachmentChanges((count) => count + 1)}
     />
   );
@@ -157,6 +161,7 @@ const SubtaskView = ({
         onChange={(statusId) => save({ statusId })}
       />
       <WontDoMark task={task} />
+      <EndedSprintMark ended={sprintEnded} />
       <Box sx={{ flexGrow: 1 }} />
       {/* the center window has Delete in its footer */}
       {canEdit && layout !== "center" && (

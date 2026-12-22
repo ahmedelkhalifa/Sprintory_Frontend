@@ -24,7 +24,7 @@ const row = (fields = {}) => ({
   mismatch: true,
   blocked: false,
   hint: null,
-  explanation: { factors: [], sources: [], ruleVersion: "priority-v1" },
+  explanation: { factors: [], sources: [], ruleVersion: "priority-v2" },
   suggestedActions: [],
   insightKey: "PRIORITY:TASK:42:abc",
   dismissed: false,
@@ -98,4 +98,37 @@ test("the suggested order sorts a copy, with unscored tasks last in their own or
   assert.deepEqual(ids(inSuggestedOrder(backlog, rows)), [4, 2, 1, 3]);
   assert.deepEqual(ids(backlog), [1, 2, 3, 4]);
   assert.deepEqual(ids(inSuggestedOrder(backlog, [])), [1, 2, 3, 4]);
+});
+
+test("Rin's order takes each task's explanation and dismissal from the score list, and says why it fell back", async () => {
+  const { aiOrderRows, aiOrderFallbackText, scoreRankText } = await import("../src/utils/priority.js");
+  const order = {
+    source: "AI",
+    fallback: null,
+    rows: [
+      { position: 1, scorePosition: 2, taskId: 29, key: "MOB-29", currentPriority: "MEDIUM", suggestedPriority: "HIGHEST", reason: "Both need it." },
+      { position: 2, scorePosition: 1, taskId: 42, key: "MOB-42", currentPriority: "HIGH", suggestedPriority: null, reason: "Overdue." },
+      { position: 3, scorePosition: 3, taskId: 77, key: "MOB-77", currentPriority: "LOW", suggestedPriority: "LOW", reason: null },
+    ],
+  };
+  const scoreRows = [
+    { taskId: 42, mismatch: false, explanation: { factors: [] }, suggestedActions: [], insightKey: null, dismissed: false },
+    { taskId: 29, mismatch: true, explanation: { factors: [1] }, suggestedActions: [{ type: "SET_PRIORITY" }], insightKey: "K29", dismissed: true },
+  ];
+  const rows = aiOrderRows(order, scoreRows);
+  assert.deepEqual(rows.map((r) => r.taskId), [29, 42, 77]);
+  assert.equal(rows[0].insightKey, "K29");
+  assert.equal(rows[0].dismissed, true);
+  assert.equal(rows[1].suggestedPriority, "HIGH");
+  assert.equal(rows[1].mismatch, false);
+  // beyond the loaded score list: no Why?, no actions
+  assert.equal(rows[2].explanation, null);
+  assert.deepEqual(rows[2].suggestedActions, []);
+  assert.deepEqual(aiOrderRows(order, scoreRows, { byScore: true }).map((r) => r.taskId), [42, 29, 77]);
+
+  assert.equal(scoreRankText(rows[0]), "Score rank 2");
+  assert.equal(scoreRankText(rows[2]), "");
+  assert.equal(aiOrderFallbackText(order), "");
+  assert.equal(aiOrderFallbackText({ source: "SCORE", fallback: "BUDGET" }), "This month's Rin budget is used up.");
+  assert.equal(aiOrderFallbackText({ source: "SCORE", fallback: null }), "");
 });

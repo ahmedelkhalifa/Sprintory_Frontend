@@ -14,6 +14,7 @@ import { useProjectAccess, useWorkspaceAccess } from "../../hooks/useResourceAcc
 import { PERMISSIONS } from "../../constants/projects";
 import { TASK_ERROR_MESSAGES } from "../../constants/tasks";
 import { can, isProjectReadOnly, projectPath } from "../../utils/project";
+import { inEndedSprint } from "../../utils/sprint";
 import { projectLabels } from "../../utils/task";
 import { isWorkspaceArchived } from "../../utils/workspace";
 import { LOADING_DELAY_SX } from "../../theme/motion";
@@ -37,7 +38,9 @@ const TaskPage = () => {
     async (signal) => {
       const [task, work] = await Promise.all([getTask(project.id, taskId, signal), loadWork(project, "board", signal)]);
       const parent = task.parentTaskId == null ? null : await getTask(project.id, task.parentTaskId, signal);
-      return { task, parent, columns: work.columns, members: work.members, labels: projectLabels(work.tasks) };
+      // a task an ended sprint keeps is read-only (only comments, files and time): known from the sprints loadWork has
+      const sprintEnded = project.template === "SCRUM" && inEndedSprint(task, work.sprints, parent);
+      return { task, parent, columns: work.columns, members: work.members, labels: projectLabels(work.tasks), sprintEnded };
     },
     [project.id, taskId],
     { enabled: canView, fallback: "Couldn't load the task. Please try again.", messages: TASK_ERROR_MESSAGES },
@@ -72,6 +75,7 @@ const TaskPage = () => {
           columns={state.data.columns}
           members={state.data.members}
           canEdit={canEdit}
+          sprintEnded={state.data.sprintEnded}
         />
       ) : state.data ? (
         <TaskView
@@ -83,6 +87,7 @@ const TaskPage = () => {
           members={state.data.members}
           labels={state.data.labels}
           canEdit={canEdit}
+          sprintEnded={state.data.sprintEnded}
           onDeleted={leave}
         />
       ) : (

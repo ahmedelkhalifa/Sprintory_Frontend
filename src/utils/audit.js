@@ -123,6 +123,18 @@ export const filtersToSearchParams = (filters) => {
 
 // ---- what changed ----
 
+const GOAL_ANSWERS = { YES: "Yes", PARTIALLY: "Partially", NO: "No" };
+
+// "12 tasks", "1 subtask": a count the entry stores as text; "" without one
+const counted = (change, noun) => {
+  const text = change?.newText;
+  if (!text) return "";
+  return `${text} ${noun}${text === "1" ? "" : "s"}`;
+};
+
+// "a, b and c"
+const listed = (parts) => (parts.length < 2 ? parts.join("") : `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}`);
+
 // one old or new value as text. Only the fields that hold API names get labels (a description that happens to
 // contain "MEMBER" stays as written). A set of project roles is one "A, B" string; MEMBER is "Member" here,
 // the entry doesn't say whether the project is Scrum
@@ -135,6 +147,8 @@ const VALUE_FORMATS = {
   // assistant settings (PMP-196)
   enabled: (value) => (value === "true" ? "On" : value === "false" ? "Off" : value),
   monthlyTokenLimit: (value) => (/^\d+$/.test(value) ? formatTokens(value) : value),
+  // a closed sprint's goal answer (PMP-41)
+  goalAchieved: (value) => GOAL_ANSWERS[value] ?? value,
 };
 
 const formatValue = (field, value) => {
@@ -183,6 +197,8 @@ const SENTENCES = {
   MEMBER_LEFT: ({ target }) => `${target} left the workspace`,
   WORKSPACE_ROLE_CHANGED: ({ actor, target, c }) => `${actor} changed ${target}'s workspace role${fromTo(c.role)}`,
   // `enabled` and the limit are each in the entry only when they changed; no new limit means back to the maximum
+  WORKSPACE_ARCHIVED: ({ actor }) => `${actor} archived the workspace`,
+  WORKSPACE_RESTORED: ({ actor }) => `${actor} restored the workspace`,
   AI_SETTINGS_UPDATED: ({ actor, c }) => {
     const parts = [];
     if (c.enabled) parts.push(`turned Rin ${c.enabled.newText === "On" ? "on" : "off"}`);
@@ -210,6 +226,18 @@ const SENTENCES = {
     const details = [c.key?.newText, c.template?.newText].filter(Boolean).join(", ");
     return `${actor} created the project "${target}"${details ? ` (${details})` : ""}`;
   },
+  // the target is the sprint, by its name at the time
+  SPRINT_STARTED: ({ actor, target, project }) => `${actor} started "${target}" in "${project}"`,
+  SPRINT_COMPLETED: ({ actor, target, project, c }) => {
+    const parts = [
+      c.completedPoints?.newText && `${c.completedPoints.newText} points done`,
+      c.goalAchieved?.newText && `goal achieved: ${c.goalAchieved.newText.toLowerCase()}`,
+    ].filter(Boolean);
+    return `${actor} completed "${target}" in "${project}"${parts.length > 0 ? `: ${parts.join(", ")}` : ""}`;
+  },
+  SPRINT_CANCELLED: ({ actor, target, project, c }) =>
+    `${actor} cancelled "${target}" in "${project}"${c.reason?.newText ? `: "${c.reason.newText}"` : ""}`,
+  SPRINT_DELETED: ({ actor, target, project }) => `${actor} deleted "${target}" in "${project}"`,
   RETRO_CLOSED: ({ actor, target, project }) => `${actor} closed the retrospective of "${target}" in "${project}"`,
   MILESTONE_CREATED: ({ actor, target, project }) => `${actor} created the milestone "${target}" in "${project}"`,
   MILESTONE_UPDATED: ({ actor, target, project }) => `${actor} updated the milestone "${target}" in "${project}"`,
@@ -223,6 +251,20 @@ const SENTENCES = {
     `${actor} removed ${target}'s allocation${c.percent?.oldText ? ` of ${c.percent.oldText}` : ""} in "${project}"`,
   // the target is the file, by its name at the time (R25); it also left every task it was on
   PROJECT_FILE_DELETED: ({ actor, target, project }) => `${actor} deleted the project file "${target}" in "${project}"`,
+  // the target is the project; the column is in the changes, with where its tasks went when it held any
+  BOARD_COLUMN_DELETED: ({ actor, project, c }) => {
+    const column = c.column?.oldText ? `the column "${c.column.oldText}"` : "a board column";
+    const moved = c.tasksMoved?.newText && c.tasksMovedTo?.newText
+      ? `; ${counted(c.tasksMoved, "task")} moved to "${c.tasksMovedTo.newText}"`
+      : "";
+    return `${actor} deleted ${column} in "${project}"${moved}`;
+  },
+  // only the counts the import made are in the entry
+  JIRA_IMPORTED: ({ actor, project, c }) => {
+    const parts = [counted(c.tasks, "task"), counted(c.subtasks, "subtask"), counted(c.sprints, "sprint"), counted(c.comments, "comment")]
+      .filter(Boolean);
+    return `${actor} imported ${parts.length > 0 ? listed(parts) : "work"} from Jira into "${project}"`;
+  },
   PROJECT_SETTINGS_CHANGED: ({ actor, project }) => `${actor} changed the settings of "${project}"`,
   PROJECT_MEMBER_ADDED: ({ actor, target, project, c }) =>
     `${actor} added ${target} to "${project}"${c.viaTeam?.newText ? ` (via team "${c.viaTeam.newText}")` : ""}`,
