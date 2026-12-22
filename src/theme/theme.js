@@ -76,6 +76,13 @@ const PALETTES = {
       background: "#F7F8F9",
       border: "#DFE1E6",
     },
+    // Rin's mark (RinMark): a rounded tile from a light blue through the blue to a deep one, with two white eyes
+    rin: {
+      light: "#6FA8FF",
+      main: "#0C66E4",
+      deep: "#1D3B6E",
+      eye: "#FFFFFF",
+    },
     topBar: {
       background: "#FFFFFF", // the app's top bar, with a hairline under it
       text: "#44546F", // its icons
@@ -139,6 +146,13 @@ const PALETTES = {
     ai: {
       background: "#22272B",
       border: "#38414A",
+    },
+    // on the dark page the tile is a little brighter, so it doesn't sink into the gray
+    rin: {
+      light: "#85B8FF",
+      main: "#388BFF",
+      deep: "#09326C",
+      eye: "#FFFFFF",
     },
     topBar: {
       background: "#1D2125",

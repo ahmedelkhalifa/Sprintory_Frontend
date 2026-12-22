@@ -6,6 +6,7 @@ import {
   canSeeAssistant,
   closedProjectText,
   factorContribution,
+  factorShare,
   factorValue,
   factorWeight,
   insightScore,
@@ -35,7 +36,7 @@ const keys = (insights) => insights.map((insight) => insight.key);
 test("the card shows the first three in the server's order and says how many are left", () => {
   const data = list("BOTTLENECK", "PRIORITY", "DELAY_RISK", "PRIORITY", "PRIORITY");
   assert.deepEqual(keys(topInsights(data)), ["k0", "k1", "k2"]);
-  assert.equal(moreInsightsText(data), "2 more on the Assistant page");
+  assert.equal(moreInsightsText(data), "2 more on Rin's page");
   assert.equal(moreInsightsText(list("PRIORITY", "PRIORITY", "PRIORITY")), "");
   assert.deepEqual(topInsights(null), []);
   assert.equal(moreInsightsText(null), "");
@@ -215,4 +216,15 @@ test("a subject name is not repeated when the title holds it, and an empty one a
   assert.equal(insightSubjectLabel({ type: "BOTTLENECK", title: "Stuck" }), null);
   assert.equal(insightSubjectLabel(null), null);
   assert.equal(insightSpokenName({ type: "BOTTLENECK", title: "Stuck" }), "Stuck");
+});
+
+test("factorShare draws a contribution against the largest one, either sign", () => {
+  const factors = [{ contribution: 40 }, { contribution: -10 }, { contribution: 20 }, { contribution: "n/a" }];
+  assert.equal(factorShare(40, factors), 1);
+  assert.equal(factorShare(20, factors), 0.5);
+  assert.equal(factorShare(-10, factors), 0.25);
+  assert.equal(factorShare(0, factors), 0);
+  assert.equal(factorShare("n/a", factors), 0);
+  assert.equal(factorShare(0, [{ contribution: 0 }]), 0);
+  assert.equal(factorShare(5, []), 0);
 });

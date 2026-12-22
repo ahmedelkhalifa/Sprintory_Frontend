@@ -38,16 +38,16 @@ export const canSeeAssistant = (project) => canOpenProjectChat(project) && can(p
 
 // a completed or archived project has no insights, which isn't the same as "no issues"
 export const closedProjectText = (project) =>
-  isProjectActive(project) ? "" : "The Assistant only looks at active projects.";
+  isProjectActive(project) ? "" : "Rin only looks at active projects.";
 
 // the Overview card's rows: the first three as the server sorted them
 export const INSIGHTS_ON_CARD = 3;
 export const topInsights = (data) => (data?.insights ?? []).slice(0, INSIGHTS_ON_CARD);
 
-// "2 more on the Assistant page", "" when the card shows them all
+// "2 more on Rin's page", "" when the card shows them all
 export const moreInsightsText = (data) => {
   const more = (data?.insights?.length ?? 0) - INSIGHTS_ON_CARD;
-  return more > 0 ? `${more} more on the Assistant page` : "";
+  return more > 0 ? `${more} more on Rin's page` : "";
 };
 
 // the Assistant page's two lists, in the server's order. Each story adds its rules, the sections stay
@@ -84,6 +84,18 @@ export const factorWeight = (weight) => number.format(weight);
 
 // points added to or taken from the score: "+60", "-10", "0"
 export const factorContribution = (contribution) => signedNumber.format(contribution);
+
+// How long a factor's bar is in the Why? window, 0 to 1: its contribution against the largest one of the same insight,
+// either sign. Only a drawing of the numbers as sent: nothing is added up, and the number beside the bar is the
+// backend's. 0 when it isn't a number or no factor contributes anything
+export const factorShare = (contribution, factors) => {
+  if (typeof contribution !== "number" || !Number.isFinite(contribution)) return 0;
+  const largest = Math.max(
+    0,
+    ...(factors ?? []).map((factor) => (Number.isFinite(factor?.contribution) ? Math.abs(factor.contribution) : 0)),
+  );
+  return largest > 0 ? Math.min(1, Math.abs(contribution) / largest) : 0;
+};
 
 // Only a path inside the app may become a link. The backend checks it too; anything else shows as plain text
 export const sourceLink = (source) => {

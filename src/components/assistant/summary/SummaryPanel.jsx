@@ -123,7 +123,7 @@ const SummaryPanel = ({ state, kind, projectName, px = { xs: 2, sm: 2.5 }, waiti
                 </span>
               </Tooltip>
             )}
-            <Button size="small" startIcon={<ContentCopyIcon />} onClick={copy}>
+            <Button variant="outlined" size="small" startIcon={<ContentCopyIcon />} onClick={copy}>
               Copy
             </Button>
             {generateButton}

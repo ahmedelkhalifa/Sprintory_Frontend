@@ -1,8 +1,7 @@
 import { Link as RouterLink } from "react-router-dom";
 import { Box, Link, Typography } from "@mui/material";
-import ArrowForwardRoundedIcon from "@mui/icons-material/ArrowForwardRounded";
-import WarningAmberRoundedIcon from "@mui/icons-material/WarningAmberRounded";
 import ClampedContent from "../general/ClampedContent";
+import { ChangeRow, ItemTitle, NoteLine, PlainValue, WasNow } from "./ProposalParts";
 import { sourceLink } from "../../utils/insight";
 import {
   MANAGEMENT_ACTIONS,
@@ -14,23 +13,6 @@ import {
   resultWarning,
 } from "../../utils/managementProposal";
 import { proposalItems } from "../../utils/proposal";
-
-const Text = ({ children, muted = false }) => (
-  <Typography
-    component="span"
-    variant="body2"
-    sx={{ display: "block", overflowWrap: "anywhere", whiteSpace: "pre-wrap", ...(muted && { color: "text.secondary" }) }}
-  >
-    {children ?? "None"}
-  </Typography>
-);
-
-const Warning = ({ children }) => (
-  <Box sx={{ display: "flex", alignItems: "flex-start", gap: 0.5 }}>
-    <WarningAmberRoundedIcon aria-hidden sx={{ fontSize: 16, color: "warning.main", mt: "2px" }} />
-    <Text>{children}</Text>
-  </Box>
-);
 
 const Value = ({ row }) => {
   if (row.list) {
@@ -44,36 +26,18 @@ const Value = ({ row }) => {
       </Box>
     );
   }
-  if (row.warning) return <Warning>{row.proposed}</Warning>;
-  if (!row.arrow) return <Text>{row.proposed}</Text>;
-  return (
-    <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", columnGap: 0.75 }}>
-      <Text muted>{row.current}</Text>
-      <ArrowForwardRoundedIcon aria-label="changes to" sx={{ fontSize: 14, color: "text.secondary", alignSelf: "center" }} />
-      <Text>{row.proposed}</Text>
-    </Box>
-  );
+  if (row.warning) return <NoteLine>{row.proposed}</NoteLine>;
+  if (!row.arrow) return <PlainValue>{row.proposed}</PlainValue>;
+  return <WasNow was={row.current} now={row.proposed} />;
 };
 
+// a field row whose long value folds
 const Row = ({ label, children }) => (
-  <Box
-    sx={{
-      display: "grid",
-      gridTemplateColumns: { xs: "1fr", sm: "136px minmax(0, 1fr)" },
-      columnGap: 1.5,
-      rowGap: 0.25,
-      py: 0.5,
-    }}
-  >
-    <Typography variant="caption" sx={{ color: "text.secondary", pt: { sm: 0.25 } }}>
-      {label}
-    </Typography>
-    <Box sx={{ minWidth: 0 }}>
-      <ClampedContent maxHeight={180} moreLabel="Show all" lessLabel="Show less">
-        {children}
-      </ClampedContent>
-    </Box>
-  </Box>
+  <ChangeRow label={label}>
+    <ClampedContent maxHeight={180} moreLabel="Show all" lessLabel="Show less">
+      {children}
+    </ClampedContent>
+  </ChangeRow>
 );
 
 /**
@@ -88,9 +52,7 @@ export const ManagementChanges = ({ proposal, index, template, title }) => (
         {MANAGEMENT_ACTIONS[itemAction(proposal, index).type] ?? itemAction(proposal, index).type}
       </Typography>
     )}
-    <Typography variant="body2" sx={{ fontWeight: 500, overflowWrap: "anywhere" }}>
-      {title ?? proposalItems(proposal)[index]?.label}
-    </Typography>
+    <ItemTitle label={proposalItems(proposal)[index]?.label}>{title}</ItemTitle>
     {managementRows(proposal, index, template).map((row, i) => (
       <Row key={`${row.field}:${i}`} label={row.label}>
         <Value row={row} />
@@ -138,10 +100,10 @@ export const ManagementResults = ({ proposal, template, onLeave }) => (
           />
           {resultInputs(proposal, result).map((input) => (
             <Row key={input.name} label={input.label}>
-              <Text>{input.value}</Text>
+              <PlainValue>{input.value}</PlainValue>
             </Row>
           ))}
-          {result.warning && <Warning>{resultWarning(result.warning)}</Warning>}
+          {result.warning && <NoteLine>{resultWarning(result.warning)}</NoteLine>}
         </Box>
       );
     })}

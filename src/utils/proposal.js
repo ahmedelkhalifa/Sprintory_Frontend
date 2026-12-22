@@ -3,7 +3,7 @@
 // destructive actions (PMP-201, §16) have their own words in managementProposal.js.
 import { TASK_PRIORITIES, TASK_TYPES } from "../constants/tasks.js";
 import { formatDate, formatMinutes } from "./format.js";
-import { isManagement, managementPage } from "./managementProposal.js";
+import { MANAGEMENT_ACTIONS, isManagement, isMixedBatch, managementPage } from "./managementProposal.js";
 import { taskPath } from "./task.js";
 
 export const PROPOSAL_STATUS = {
@@ -68,6 +68,53 @@ export const proposalItems = (proposal) => proposal?.preview?.items ?? [];
 export const isBatch = (proposal) => proposalItems(proposal).length > 1;
 // a management batch is applied whole (`allItemsRequired`), so its items have no checkboxes
 export const canPickItems = (proposal) => isBatch(proposal) && !proposal.allItemsRequired;
+
+// ---- the card's header and its Apply button ----
+
+// what a task proposal does, by its action: the header's words for one item and for several, and what one item is
+const TASK_ACTION_KINDS = {
+  CREATE_TASKS: { one: "New task", many: "New tasks", noun: "task" },
+  UPDATE_TASKS: { one: "Task change", many: "Task changes", noun: "task" },
+  CREATE_SUBTASKS: { one: "New subtask", many: "New subtasks", noun: "subtask" },
+  ADD_COMMENT: { one: "New comment", many: "New comments", noun: "comment" },
+};
+
+// the kind of change, first in the card's header: "Task changes", "Close sprint", "Several changes" for a mixed batch
+export const proposalKindLabel = (proposal) => {
+  const type = proposal?.actionType;
+  if (isMixedBatch(proposal)) return "Several changes";
+  if (Object.hasOwn(MANAGEMENT_ACTIONS, type ?? "")) return MANAGEMENT_ACTIONS[type];
+  const kind = TASK_ACTION_KINDS[type];
+  if (!kind) return "Proposed change";
+  return isBatch(proposal) ? kind.many : kind.one;
+};
+
+// how big it is, at the header's other end: "3 tasks", "2 of 3 tasks" while some are unticked; "" for one item
+export const proposalScope = (proposal, tickedCount) => {
+  const total = proposalItems(proposal).length;
+  if (total < 2) return "";
+  const nouns = `${TASK_ACTION_KINDS[proposal?.actionType]?.noun ?? "change"}s`;
+  if (canPickItems(proposal) && tickedCount != null && tickedCount < total) return `${tickedCount} of ${total} ${nouns}`;
+  return `${total} ${nouns}`;
+};
+
+// Apply's words: a destructive one is named after what it does ("Delete task"), a batch with items left out says how
+// many go ("Apply 2 of 3"), everything else is "Apply"
+export const applyButtonText = (proposal, tickedCount) => {
+  if (proposal?.destructive) return MANAGEMENT_ACTIONS[proposal.actionType] ?? "Apply";
+  const total = proposalItems(proposal).length;
+  if (canPickItems(proposal) && tickedCount != null && tickedCount > 0 && tickedCount < total) {
+    return `Apply ${tickedCount} of ${total}`;
+  }
+  return "Apply";
+};
+
+// an item's name split into its task key and the rest ("MOB-12 Login crash"), so the key can be gray; no key: key null
+export const labelParts = (label) => {
+  const text = String(label ?? "");
+  const key = keyOf(text);
+  return key ? { key, rest: text.trim().slice(key.length).trim() } : { key: null, rest: text };
+};
 
 // ---- the preview ----
 
@@ -274,5 +321,5 @@ export const openInFormTarget = (proposal, workspace, project) => {
 };
 
 // a change the assistant made for a user (task history and audit log `source`, R35)
-export const VIA_ASSISTANT_TEXT = "via assistant";
+export const VIA_ASSISTANT_TEXT = "via Rin";
 export const isViaAssistant = (entry) => entry?.source === "ASSISTANT";

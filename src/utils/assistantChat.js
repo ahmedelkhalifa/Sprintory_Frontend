@@ -5,6 +5,20 @@ import { errorMessage } from "./apiError.js";
 
 const NUMBER = new Intl.NumberFormat("en-US");
 
+// ---- Rin ----
+
+// the assistant's name wherever people meet it (the chat, its page, the floating button)
+export const RIN_NAME = "Rin";
+
+// questions an empty conversation offers to start from
+export const RIN_EXAMPLES = ["What is blocking this sprint?", "Which tasks are overdue?", "Who has the most open work?"];
+
+// "Hi Ada, I'm Rin." (the first name when the backend sent one)
+export const rinGreeting = (user) => {
+  const first = String(user?.firstName ?? "").trim();
+  return first ? `Hi ${first}, I'm ${RIN_NAME}.` : `Hi, I'm ${RIN_NAME}.`;
+};
+
 // ---- asking ----
 
 export const QUESTION_MAX = 2000;
@@ -36,7 +50,7 @@ export const CHAT_ERROR_MESSAGES = {
 
 // a request that ran past the client's 70-second wait gets no answer at all, which isn't "can't reach the server"
 export const isTimeout = (err) => err?.code === "ECONNABORTED" || err?.code === "ETIMEDOUT";
-export const TIMEOUT_TEXT = "The assistant took too long to answer. Try again.";
+export const TIMEOUT_TEXT = "Rin took too long to answer. Try again.";
 
 // the text shown next to the input or the Generate button; the draft stays where it was
 export const assistantErrorText = (err, fallback, overrides = CHAT_ERROR_MESSAGES) =>
@@ -116,5 +130,5 @@ export const stepFailed = (step) => step?.status !== "OK";
 // someone who may do that, and not in an archived workspace
 export const readOnlyChatText = ({ canReopen = false } = {}) =>
   canReopen
-    ? "This project is read-only. The assistant answers questions, and the only change it can propose is reopening the project."
-    : "This project is read-only. The assistant answers questions, but won't propose changes.";
+    ? `This project is read-only. ${RIN_NAME} answers questions, and the only change it can propose is reopening the project.`
+    : `This project is read-only. ${RIN_NAME} answers questions, but won't propose changes.`;

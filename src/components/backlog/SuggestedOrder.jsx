@@ -34,7 +34,7 @@ export const SuggestedOrderNote = ({ order }) => (
     ) : (
       <Typography variant="body2" role="status" sx={{ color: "text.secondary" }}>
         {order.data
-          ? "Sorted by the Assistant's suggested order, on your screen only. The saved order hasn't changed, and dragging is off."
+          ? "Sorted by Rin's suggested order, on your screen only. The saved order hasn't changed, and dragging is off."
           : "Loading the suggested order…"}
       </Typography>
     )}
