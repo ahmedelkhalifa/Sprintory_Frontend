@@ -1,7 +1,9 @@
 // The assistant's proposals (R35, PMP-200, backend ai-docs.md §7 and §15): pure helpers for the ProposalCard. The backend
-// validates, previews and applies; these only word, arrange and decide which buttons work.
+// validates, previews and applies; these only word, arrange and decide which buttons work. The planning, management and
+// destructive actions (PMP-201, §16) have their own words in managementProposal.js.
 import { TASK_PRIORITIES, TASK_TYPES } from "../constants/tasks.js";
 import { formatDate, formatMinutes } from "./format.js";
+import { isManagement, managementPage } from "./managementProposal.js";
 import { taskPath } from "./task.js";
 
 export const PROPOSAL_STATUS = {
@@ -20,9 +22,12 @@ export const PROPOSAL_STATUS_LABEL = {
   EXPIRED: "Expired",
 };
 
-// the suggested actions of an insight that can become a proposal (§15.6); every other type keeps opening its page
+// the suggested actions of an insight that can become a proposal (§15.6, §16.5); every other type keeps opening its page.
+// A move in the backlog can only be "to the top"
 export const APPLYABLE_ACTION_TYPES = ["SET_PRIORITY", "RAISE_TASK_PRIORITY", "REASSIGN_TASK"];
-export const canApplyAction = (action) => APPLYABLE_ACTION_TYPES.includes(action?.type);
+export const canApplyAction = (action) =>
+  APPLYABLE_ACTION_TYPES.includes(action?.type) ||
+  (action?.type === "REPRIORITIZE_TASK" && action.parameters?.position === "TOP");
 
 // ---- the Apply button of a suggested action ----
 
@@ -37,16 +42,13 @@ const keyOf = (label) => (typeof label === "string" ? /^[A-Z][A-Z0-9]+-\d+/.exec
 export const applyActionText = (action, { sources = [], subjectId = null, several = false } = {}) => {
   const { taskId, priority } = action?.parameters ?? {};
   const level = TASK_PRIORITIES[priority]?.label;
-  const base =
-    action?.type === "SET_PRIORITY"
-      ? level
-        ? `Set priority to ${level}`
-        : "Set priority"
-      : action?.type === "RAISE_TASK_PRIORITY"
-        ? "Raise priority"
-        : action?.type === "REASSIGN_TASK"
-          ? "Reassign task"
-          : String(action?.label ?? "Apply");
+  const names = {
+    SET_PRIORITY: level ? `Set priority to ${level}` : "Set priority",
+    RAISE_TASK_PRIORITY: "Raise priority",
+    REASSIGN_TASK: "Reassign task",
+    REPRIORITIZE_TASK: "Move to top of backlog",
+  };
+  const base = names[action?.type] ?? String(action?.label ?? "Apply");
   // a stuck column's only source is the column, so the key falls back to the one in the action's own label
   const key =
     keyOf(sources.find((source) => source?.type === "TASK" && source.id === taskId)?.label) ?? keyIn(action?.label);
@@ -64,6 +66,8 @@ export const effectiveStatus = (proposal, now = Date.now()) => {
 
 export const proposalItems = (proposal) => proposal?.preview?.items ?? [];
 export const isBatch = (proposal) => proposalItems(proposal).length > 1;
+// a management batch is applied whole (`allItemsRequired`), so its items have no checkboxes
+export const canPickItems = (proposal) => isBatch(proposal) && !proposal.allItemsRequired;
 
 // ---- the preview ----
 
@@ -85,7 +89,7 @@ const FIELD_LABELS = {
   comment: "Comment",
 };
 
-// an action this version doesn't know (PMP-201) still gets a readable name
+// a field this version doesn't know still gets a readable name
 export const fieldLabel = (field) =>
   FIELD_LABELS[field] ?? String(field ?? "").replace(/([A-Z])/g, " $1").replace(/^./, (c) => c.toUpperCase());
 
@@ -108,6 +112,7 @@ export const showsCurrent = (proposal, change) => UPDATING_ACTIONS.includes(prop
 // The preview cuts long texts at 500 characters; what the user applies must be readable whole (§15.9), so a description
 // or comment comes from `parameters.items` (rich text). undefined: the item has no such text
 export const fullRichText = (proposal, index, field) => {
+  if (isManagement(proposal)) return undefined; // its texts are plain
   const key = field === "comment" ? "body" : field === "description" ? "description" : null;
   const value = key ? proposal.parameters?.items?.[index]?.[key] : undefined;
   return typeof value === "string" && value ? value : undefined;
@@ -118,9 +123,29 @@ export const fullRichText = (proposal, index, field) => {
 // every position of the preview, all ticked to start with
 export const allPositions = (proposal) => proposalItems(proposal).map((_, index) => index);
 
+// ---- what the card asks for (§16.2) ----
+
+// the required fields of the preview: [{ name, label, kind: SELECT | TEXT, choices, maxLength }]. Only a card with one
+// item has them; older stored cards have none
+export const proposalInputs = (proposal) => proposalItems(proposal).flatMap((item) => item.inputs ?? []);
+
+// a choice has to be one of the offered ones, a text not blank and not too long
+const isInputComplete = (field, value) => {
+  const text = String(value ?? "").trim();
+  if (!text) return false;
+  if (field.kind === "SELECT") return (field.choices ?? []).some((choice) => choice.value === text);
+  return field.maxLength == null || text.length <= field.maxLength;
+};
+export const areInputsComplete = (proposal, inputs = {}) =>
+  proposalInputs(proposal).every((field) => isInputComplete(field, inputs[field.name]));
+
 // ---- confirmations (§15.3) ----
 
 const CONFIRMATION_BY_CODE = {
+  EARLY_CLOSE_CONFIRMATION_REQUIRED: {
+    type: "EARLY_SPRINT_CLOSE",
+    message: "The sprint has not reached its end date. Close it early anyway.",
+  },
   OPEN_SUBTASKS_CONFIRMATION_REQUIRED: {
     type: "OPEN_SUBTASKS",
     message: "This task still has open subtasks. Move it to Done anyway.",
@@ -150,24 +175,35 @@ export const allConfirmations = (proposal, extra = []) => {
 
 export const normalizedText = (text) => String(text ?? "").trim().toLowerCase();
 
-// Apply is possible when something is ticked, every confirmation is, and a destructive proposal's text matches
-export const canApply = ({ proposal, ticked, confirmed, extra = [], typedText = "" }) => {
+// the text a destructive proposal asks to type, ignoring case and the spaces around it like the backend. Without a
+// `confirmationText` nothing matches: a destructive card never applies unconfirmed
+export const typedTextMatches = (proposal, typedText) =>
+  !proposal.destructive ||
+  (normalizedText(proposal.confirmationText) !== "" && normalizedText(typedText) === normalizedText(proposal.confirmationText));
+
+// Apply is possible when something is ticked, every confirmation is, everything the card asks for is there and a
+// destructive proposal's text matches
+export const canApply = ({ proposal, ticked, confirmed, extra = [], typedText = "", inputs = {} }) => {
   if (effectiveStatus(proposal) !== PROPOSAL_STATUS.PENDING) return false;
   if (ticked.length === 0) return false;
   if (!allConfirmations(proposal, extra).every((c) => confirmed.includes(c.type))) return false;
-  if (proposal.destructive && normalizedText(typedText) !== normalizedText(proposal.confirmationText)) return false;
-  return true;
+  return areInputsComplete(proposal, inputs) && typedTextMatches(proposal, typedText);
 };
 
-// The body of `POST …/apply`. A single item needs no `items`; a batch sends the ticked positions in order
-export const applyBody = ({ proposal, ticked, confirmed, extra = [], typedText = "" }) => {
+// The body of `POST …/apply`. A single item and a management batch need no `items` (all of them); a batch of task changes
+// sends the ticked positions in order. `inputs` has exactly the names the preview asks for, the backend refuses others
+export const applyBody = ({ proposal, ticked, confirmed, extra = [], typedText = "", inputs = {} }) => {
+  const fields = proposalInputs(proposal);
   const confirmations = allConfirmations(proposal, extra)
     .map((c) => c.type)
     .filter((type) => confirmed.includes(type));
   return {
-    ...(isBatch(proposal) && { items: [...ticked].sort((a, b) => a - b) }),
+    ...(canPickItems(proposal) && { items: [...ticked].sort((a, b) => a - b) }),
     confirmations,
     ...(proposal.destructive && { confirmationText: typedText }),
+    ...(fields.length > 0 && {
+      inputs: Object.fromEntries(fields.map((field) => [field.name, String(inputs[field.name] ?? "").trim()])),
+    }),
   };
 };
 
@@ -229,8 +265,11 @@ export const openInFormTarget = (proposal, workspace, project) => {
       const id = positive(item.parentTaskId);
       return id ? { kind: "page", label: "Open task", to: taskPath(workspace, project, id), note: "" } : null;
     }
-    default:
-      return null;
+    default: {
+      // planning and management have no prefilled form, so the page where it's done by hand (§15.9, 5)
+      const page = managementPage(proposal, workspace, project);
+      return page ? { kind: "page", ...page, note: "" } : null;
+    }
   }
 };
 

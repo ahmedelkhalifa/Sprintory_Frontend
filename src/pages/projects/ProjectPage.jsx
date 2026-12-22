@@ -16,6 +16,7 @@ import { tabsFor } from "../../components/projects/overview/tabList";
 const OVERVIEW_PAGES = ["milestones", "allocations", "workload", "closure", "assistant"];
 import { canOpenProjectChat } from "../../utils/chat";
 import { listProjectMembers } from "../../api/projectsApi";
+import { useChatUnread } from "../../hooks/useChatUnread";
 import { useAsync } from "../../hooks/useAsync";
 import { slideIn } from "../../theme/motion";
 import { useProjectAccess, useWorkspaceAccess } from "../../hooks/useResourceAccess";
@@ -81,6 +82,7 @@ const ProjectPage = () => {
   // where a new task shows up: last in the backlog (Scrum), the board's first column (Kanban)
   const workTab = scrum ? "backlog" : "board";
   const tabs = tabsFor(project.template, canOpenProjectChat(project));
+  const chatUnread = useChatUnread(workspace.id, canOpenProjectChat(project) ? [project.id] : []);
   const tab = projectTabOf(pathname, projectPath(workspace, project));
   const tabPath = (id) => projectTabPath(workspace, project, id);
   // which way the last tab change went (+1 right, -1 left, 0 none), so the content comes in from that side
@@ -169,7 +171,7 @@ const ProjectPage = () => {
         }
       />
 
-      <ProjectTabs value={OVERVIEW_PAGES.includes(tab) ? "overview" : tab} tabs={tabs} pathFor={tabPath} />
+      <ProjectTabs value={OVERVIEW_PAGES.includes(tab) ? "overview" : tab} tabs={tabs} pathFor={tabPath} chatUnread={chatUnread[project.id] ?? 0} />
 
       {/* under the tabs, so the header and its tabs stay one block */}
       <ProjectStateBanner workspace={workspace} project={project} />

@@ -15,14 +15,14 @@ const loadSummarySprints = async (projectId, signal) => {
 
 // Rin's page's Summaries (PMP-199 §14.10), in the side panel beside the chat: Project, Sprint (Scrum) and Weekly as
 // tabs over one panel. The same latest summary for every member; reading one costs nothing, only Generate asks the
-// model
-const SummariesSection = ({ project }) => {
+// model. A new `version` loads the sprints again (Rin started or closed one)
+const SummariesSection = ({ project, version = 0 }) => {
   const kinds = summaryKindsFor(project.template);
   const [kindId, setKindId] = useState(kinds[0].id);
   const kind = kinds.find((k) => k.id === kindId) ?? kinds[0];
   const isSprint = kind.id === "SPRINT";
 
-  const sprints = useAsync((signal) => loadSummarySprints(project.id, signal), [project.id], {
+  const sprints = useAsync((signal) => loadSummarySprints(project.id, signal), [project.id, version], {
     enabled: isSprint,
     fallback: "Couldn't load the sprints.",
   });

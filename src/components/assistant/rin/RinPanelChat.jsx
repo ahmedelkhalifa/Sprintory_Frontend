@@ -14,9 +14,13 @@ import { useChatThread } from "../chat/useChatThread";
 import { TASKS_CHANGED } from "../../../api/tasksApi";
 import { fromNow } from "../../../utils/format";
 import { assistantPath } from "../../../utils/insight";
-import { isProjectReadOnly } from "../../../utils/project";
+import { can, isProjectReadOnly } from "../../../utils/project";
 import { isWorkspaceArchived } from "../../../utils/workspace";
-import { READ_ONLY_CHAT_TEXT, RIN_NAME, conversationTime } from "../../../utils/assistantChat";
+import { RIN_NAME, conversationTime, readOnlyChatText } from "../../../utils/assistantChat";
+import { changesProject } from "../../../utils/managementProposal";
+import { PROPOSAL_STATUS } from "../../../utils/proposal";
+import { PERMISSIONS } from "../../../constants/projects";
+import { PROJECT_STATE_STALE_EVENT } from "../../../api/client";
 
 const HEADER_ICON_SX = { width: 32, height: 32, borderRadius: "8px", color: "text.secondary" };
 
@@ -68,8 +72,14 @@ const RinPanelChat = ({
     navigate(conversationId ? `${path}?conversation=${conversationId}` : path);
     onClose();
   };
-  // an applied proposal changed tasks: an open Board or Backlog of this project loads again
-  const applied = () => window.dispatchEvent(new CustomEvent(TASKS_CHANGED, { detail: { projectId: project.id } }));
+  // an applied proposal changed tasks: an open Board or Backlog of this project loads again; one that changed the
+  // project itself (PMP-201: closed, reopened, renamed, its people) also reloads the open project page
+  const applied = (proposal) => {
+    window.dispatchEvent(new CustomEvent(TASKS_CHANGED, { detail: { projectId: project.id } }));
+    if (proposal?.status === PROPOSAL_STATUS.APPLIED && changesProject(proposal)) {
+      window.dispatchEvent(new Event(PROJECT_STATE_STALE_EVENT));
+    }
+  };
 
   return (
     <Box sx={{ display: "flex", flexDirection: "column", height: "100%", minHeight: 0 }}>
@@ -137,7 +147,11 @@ const RinPanelChat = ({
       <ChatThread
         compact
         thread={thread}
-        readOnly={readOnly ? READ_ONLY_CHAT_TEXT : ""}
+        readOnly={
+          readOnly
+            ? readOnlyChatText({ canReopen: can(project, PERMISSIONS.ARCHIVE_PROJECT) && !isWorkspaceArchived(workspace) })
+            : ""
+        }
         project={project}
         workspace={workspace}
         onApplied={applied}

@@ -49,7 +49,7 @@ export const chatSocketUrl = (apiUrl, browserOrigin = "http://localhost:5173") =
 
 // which action a refused frame on /user/queue/errors was: its `path` is the STOMP destination,
 // e.g. "/app/projects/42/chat.send" → "send"
-export const chatErrorAction = (path) => /\/chat\.(send|edit|delete)$/.exec(path ?? "")?.[1] ?? null;
+export const chatErrorAction = (path) => /\/chat(?:\/channels\/[1-9][0-9]*)?\.(send|edit|delete)$/.exec(path ?? "")?.[1] ?? null;
 
 // the projects whose chat the caller can open, from every page of the project list, by name
 export const chatProjectsFromPages = (pages) => {
@@ -65,3 +65,41 @@ export const chatProjectsFromPages = (pages) => {
 // the workspace's Chats page, and one project's conversation on it
 export const chatsPath = (workspace) => `${workspacePath(workspace)}/chats`;
 export const chatConversationPath = (workspace, project) => `${chatsPath(workspace)}/${project.id}`;
+
+export const CHAT_READ_CHANGED = "chat-read-state-changed";
+
+// A late frame or page from another channel must never populate the current list.
+export const isChannelEvent = (event, projectId, channelId) =>
+  Number(event?.projectId) === Number(projectId) &&
+  Number(event?.channelId) === Number(channelId) &&
+  Number(event?.message?.projectId) === Number(projectId) &&
+  Number(event?.message?.channelId) === Number(channelId) &&
+  CHAT_EVENTS.includes(event.type);
+
+export const parseChatId = (value) => {
+  if (typeof value !== "string" || !/^[1-9][0-9]*$/.test(value)) return null;
+  const id = Number(value);
+  return Number.isSafeInteger(id) ? id : null;
+};
+
+export const chatChannelSelection = (data, params) => {
+  const requested = params.get("channelId");
+  const anchor = params.get("messageId");
+  const id = requested === null ? data?.defaultChannelId : parseChatId(requested);
+  return {
+    channel: data?.channels?.find((row) => row.id === id) ?? null,
+    anchor: anchor === null ? null : parseChatId(anchor),
+    invalid: (requested !== null && id === null) || (anchor !== null && parseChatId(anchor) === null),
+  };
+};
+
+export const channelNameError = (name) => {
+  const value = name.trim();
+  const invalid = [...name].some((char) => {
+    const code = char.codePointAt(0);
+    return code < 32 || (code >= 127 && code <= 159) || code === 0x2028 || code === 0x2029;
+  });
+  if (!value || invalid) return "Enter a single-line channel name.";
+  if ([...value].length > 60) return "Channel names can have at most 60 characters.";
+  return "";
+};

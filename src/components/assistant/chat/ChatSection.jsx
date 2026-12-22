@@ -8,7 +8,10 @@ import { useConversations } from "./useConversations";
 import { useChatThread } from "./useChatThread";
 import { useLatched } from "../../../hooks/useLatched";
 import { useFillViewport } from "../../../hooks/useFillViewport";
-import { READ_ONLY_CHAT_TEXT } from "../../../utils/assistantChat";
+import { PERMISSIONS } from "../../../constants/projects";
+import { readOnlyChatText } from "../../../utils/assistantChat";
+import { can } from "../../../utils/project";
+import { isWorkspaceArchived } from "../../../utils/workspace";
 
 // the open conversation lives in the url (?conversation=<id>), so a reload or a shared tab opens it again
 const PARAM = "conversation";
@@ -16,7 +19,7 @@ const PARAM = "conversation";
 // Rin's page's chat (PMP-199 §14.5): the caller's conversations on the left, the open one in the middle and, on a wide
 // screen, Rin's side panel (`aside`: Needs attention and Summaries) on the right, in one bordered surface that fills
 // the rest of the screen, so the page itself never scrolls. A completed or archived project still answers, read-only:
-// the backend proposes nothing there.
+// the backend proposes nothing there but reopening it.
 // `workspace` builds the links of a proposal card; `onApplied` runs when one is applied, cancelled or fails, so the
 // page can reload what the change touched; `onBusyChange(busy)` follows the question being answered
 const ChatSection = ({ project, workspace, readOnly, onApplied, onBusyChange, aside }) => {
@@ -107,7 +110,11 @@ const ChatSection = ({ project, workspace, readOnly, onApplied, onBusyChange, as
         </Box>
         <ChatThread
           thread={thread}
-          readOnly={readOnly ? READ_ONLY_CHAT_TEXT : ""}
+          readOnly={
+            readOnly
+              ? readOnlyChatText({ canReopen: can(project, PERMISSIONS.ARCHIVE_PROJECT) && !isWorkspaceArchived(workspace) })
+              : ""
+          }
           project={project}
           workspace={workspace}
           onApplied={onApplied}
