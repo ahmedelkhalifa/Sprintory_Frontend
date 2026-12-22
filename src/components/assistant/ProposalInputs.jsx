@@ -8,7 +8,7 @@ const ProposalInputs = ({ card }) => {
   const fields = proposalInputs(card.proposal);
   if (fields.length === 0) return null;
   return (
-    <Box sx={{ mt: 1.5, display: "flex", flexDirection: "column", gap: 1.5 }}>
+    <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
       {fields.map((field) => {
         const value = card.inputs[field.name] ?? "";
         const select = field.kind === "SELECT";

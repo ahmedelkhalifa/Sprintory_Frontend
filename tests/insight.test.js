@@ -6,6 +6,7 @@ import {
   canSeeAssistant,
   closedProjectText,
   factorContribution,
+  factorShare,
   factorValue,
   factorWeight,
   insightScore,
@@ -215,4 +216,15 @@ test("a subject name is not repeated when the title holds it, and an empty one a
   assert.equal(insightSubjectLabel({ type: "BOTTLENECK", title: "Stuck" }), null);
   assert.equal(insightSubjectLabel(null), null);
   assert.equal(insightSpokenName({ type: "BOTTLENECK", title: "Stuck" }), "Stuck");
+});
+
+test("factorShare draws a contribution against the largest one, either sign", () => {
+  const factors = [{ contribution: 40 }, { contribution: -10 }, { contribution: 20 }, { contribution: "n/a" }];
+  assert.equal(factorShare(40, factors), 1);
+  assert.equal(factorShare(20, factors), 0.5);
+  assert.equal(factorShare(-10, factors), 0.25);
+  assert.equal(factorShare(0, factors), 0);
+  assert.equal(factorShare("n/a", factors), 0);
+  assert.equal(factorShare(0, [{ contribution: 0 }]), 0);
+  assert.equal(factorShare(5, []), 0);
 });

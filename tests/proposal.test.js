@@ -5,6 +5,10 @@ import {
   canApply,
   canApplyAction,
   applyActionText,
+  applyButtonText,
+  labelParts,
+  proposalKindLabel,
+  proposalScope,
   confirmationFromError,
   droppedByForm,
   createTaskPrefill,
@@ -220,4 +224,42 @@ test("isViaAssistant: only source ASSISTANT", () => {
   assert.equal(isViaAssistant({ source: null }), false);
   assert.equal(isViaAssistant({}), false);
   assert.equal(isViaAssistant(null), false);
+});
+
+const batchOf = (actionType, count, extra = {}) => ({
+  actionType,
+  status: "PENDING",
+  preview: { items: Array.from({ length: count }, (_, i) => ({ label: `APL-${i + 1} Task ${i + 1}` })) },
+  ...extra,
+});
+
+test("proposalKindLabel names the change, for one item and for several", () => {
+  assert.equal(proposalKindLabel(batchOf("UPDATE_TASKS", 1)), "Task change");
+  assert.equal(proposalKindLabel(batchOf("UPDATE_TASKS", 3)), "Task changes");
+  assert.equal(proposalKindLabel(batchOf("CREATE_TASKS", 2)), "New tasks");
+  assert.equal(proposalKindLabel(batchOf("CLOSE_SPRINT", 1)), "Close sprint");
+  assert.equal(proposalKindLabel(batchOf("MANAGEMENT_BATCH", 2)), "Several changes");
+  assert.equal(proposalKindLabel(batchOf("SOMETHING_NEW", 1)), "Proposed change");
+});
+
+test("proposalScope counts the items, and the ticked ones of a batch that can be picked", () => {
+  assert.equal(proposalScope(batchOf("UPDATE_TASKS", 1), 1), "");
+  assert.equal(proposalScope(batchOf("UPDATE_TASKS", 3), 3), "3 tasks");
+  assert.equal(proposalScope(batchOf("UPDATE_TASKS", 3), 2), "2 of 3 tasks");
+  // a batch applied whole has no checkboxes, so nothing is left out
+  assert.equal(proposalScope(batchOf("CLOSE_SPRINT", 2, { allItemsRequired: true }), 1), "2 changes");
+});
+
+test("applyButtonText names a destructive change and says how many of a batch go", () => {
+  assert.equal(applyButtonText(batchOf("UPDATE_TASKS", 3), 3), "Apply");
+  assert.equal(applyButtonText(batchOf("UPDATE_TASKS", 3), 2), "Apply 2 of 3");
+  assert.equal(applyButtonText(batchOf("UPDATE_TASKS", 3), 0), "Apply");
+  assert.equal(applyButtonText(batchOf("DELETE_TASK", 1, { destructive: true }), 1), "Delete task");
+  assert.equal(applyButtonText(batchOf("UNKNOWN", 1, { destructive: true }), 1), "Apply");
+});
+
+test("labelParts splits a task key off an item's name", () => {
+  assert.deepEqual(labelParts("APL-7 Fix login timeout"), { key: "APL-7", rest: "Fix login timeout" });
+  assert.deepEqual(labelParts("Sprint 14"), { key: null, rest: "Sprint 14" });
+  assert.deepEqual(labelParts(null), { key: null, rest: "" });
 });
