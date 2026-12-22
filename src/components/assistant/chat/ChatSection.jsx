@@ -8,13 +8,16 @@ import { DeleteConversationDialog, RenameConversationDialog } from "./Conversati
 import { useConversations } from "./useConversations";
 import { useChatThread } from "./useChatThread";
 import { useLatched } from "../../../hooks/useLatched";
-import { READ_ONLY_CHAT_TEXT } from "../../../utils/assistantChat";
+import { PERMISSIONS } from "../../../constants/projects";
+import { readOnlyChatText } from "../../../utils/assistantChat";
+import { can } from "../../../utils/project";
+import { isWorkspaceArchived } from "../../../utils/workspace";
 
 // the open conversation lives in the url (?conversation=<id>), so a reload or a shared tab opens it again
 const PARAM = "conversation";
 
 // The Assistant page's chat (PMP-199 §14.5): the caller's conversations on the left, the open one on the right.
-// A completed or archived project still answers, read-only: the backend proposes nothing there.
+// A completed or archived project still answers, read-only: the backend proposes nothing there but reopening it.
 // `workspace` builds the links of a proposal card; `onApplied` runs when one is applied, cancelled or fails, so the
 // page can reload what the change touched
 const ChatSection = ({ project, workspace, readOnly, onApplied }) => {
@@ -95,7 +98,11 @@ const ChatSection = ({ project, workspace, readOnly, onApplied }) => {
         </Box>
         <ChatThread
           thread={thread}
-          readOnly={readOnly ? READ_ONLY_CHAT_TEXT : ""}
+          readOnly={
+            readOnly
+              ? readOnlyChatText({ canReopen: can(project, PERMISSIONS.ARCHIVE_PROJECT) && !isWorkspaceArchived(workspace) })
+              : ""
+          }
           project={project}
           workspace={workspace}
           onApplied={onApplied}

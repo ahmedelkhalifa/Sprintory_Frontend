@@ -14,7 +14,7 @@ import {
 const SERVER_FAULT = "Something went wrong on the server. Nothing was changed, you can try again.";
 
 // What one ProposalCard keeps (PMP-200, ai-docs.md §15.9): the proposal as the backend last sent it, the ticked items and
-// confirmations, the typed text, and one request at a time. The backend decides everything: `200` always carries the
+// confirmations, what was chosen or typed in its required fields, the typed text, and one request at a time. The backend decides everything: `200` always carries the
 // proposal, FAILED included, so the card has one path for results. `onSettled(proposal)` runs when it reaches a final
 // status (the page reloads what the change touched).
 export const useProposal = ({ initial, projectId, onSettled }) => {
@@ -25,6 +25,8 @@ export const useProposal = ({ initial, projectId, onSettled }) => {
   const [extra, setExtra] = useState([]);
   const [highlighted, setHighlighted] = useState(null);
   const [typedText, setTypedText] = useState("");
+  // the card's required fields by name (PMP-201 §16.2); a refused Apply keeps them
+  const [inputs, setInputs] = useState({});
   const [busy, setBusy] = useState(null); // "apply" | "cancel" | "reload"
   const [error, setError] = useState("");
   // the last request got no answer, so the change may have been made: the card offers to check
@@ -76,7 +78,7 @@ export const useProposal = ({ initial, projectId, onSettled }) => {
 
   const apply = () =>
     run("apply", async () => {
-      const state = { proposal, ticked, confirmed, extra, typedText };
+      const state = { proposal, ticked, confirmed, extra, typedText, inputs };
       try {
         settle(await applyProposal(projectId, proposal.id, applyBody(state)));
       } catch (err) {
@@ -115,7 +117,7 @@ export const useProposal = ({ initial, projectId, onSettled }) => {
   const toggle = (list, setList) => (value) =>
     setList((prev) => (prev.includes(value) ? prev.filter((v) => v !== value) : [...prev, value]));
 
-  const state = { proposal, ticked, confirmed, extra, typedText };
+  const state = { proposal, ticked, confirmed, extra, typedText, inputs };
   const status = effectiveStatus(proposal);
   return {
     proposal,
@@ -123,6 +125,7 @@ export const useProposal = ({ initial, projectId, onSettled }) => {
     ticked,
     confirmed,
     typedText,
+    inputs,
     confirmations: allConfirmations(proposal, extra),
     highlighted,
     busy,
@@ -136,6 +139,10 @@ export const useProposal = ({ initial, projectId, onSettled }) => {
     },
     setTypedText: (text) => {
       setTypedText(text);
+      setError("");
+    },
+    setInput: (name, value) => {
+      setInputs((prev) => ({ ...prev, [name]: value }));
       setError("");
     },
     apply,

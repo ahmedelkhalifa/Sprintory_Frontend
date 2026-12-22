@@ -24,6 +24,8 @@ import {
   rowApplyActions,
   sectionInsights,
 } from "../../utils/insight";
+import { changesProject, changesSprints } from "../../utils/managementProposal";
+import { PROPOSAL_STATUS } from "../../utils/proposal";
 import { priorityInsight } from "../../utils/priority";
 
 const ROW_PX = { xs: 2, sm: 2.5 };
@@ -113,7 +115,7 @@ const TabbedSection = ({ title, tabs, state, ...list }) => {
 // only, by everyone who sees the work, Viewers too; "Show dismissed" lists those with Undo. Read-only projects can't
 // change that. Not a tab: the Overview stays selected (ProjectPage's OVERVIEW_PAGES) and its card is the way in.
 // Priorities (PMP-197) has its own endpoint, which also knows the suggested order and the tasks that need no change.
-const AssistantPage = ({ workspace, project, writable, onBack }) => {
+const AssistantPage = ({ workspace, project, writable, onBack, onProjectChanged }) => {
   const canView = canSeeAssistant(project);
   const closed = closedProjectText(project);
   const [showDismissed, setShowDismissed] = useState(false);
@@ -134,12 +136,21 @@ const AssistantPage = ({ workspace, project, writable, onBack }) => {
   // the text stays while the snackbar leaves
 
   // Apply (PMP-200): a suggested action becomes a proposal and its card opens; the lists reload once it is applied,
-  // because the facts they were worked out from have changed
+  // because the facts they were worked out from have changed. A management action (PMP-201) can also change what stays on
+  // screen around the card: the project itself (its state, the caller's permissions, the members in the header) and the
+  // sprints a summary can be about. Every other page loads again when it is opened
   const proposals = useInsightProposal(project.id);
   const reloadAll = () => {
     active.reload();
     dismissed.reload();
     priorities.reload();
+  };
+  const [sprintVersion, setSprintVersion] = useState(0);
+  const onSettled = (proposal) => {
+    reloadAll();
+    if (proposal.status !== PROPOSAL_STATUS.APPLIED) return;
+    if (changesProject(proposal)) onProjectChanged();
+    if (changesSprints(proposal)) setSprintVersion((version) => version + 1);
   };
   // a refusal to prepare the change shows in the same snackbar as a dismissal's result
   const toast = notice ?? (proposals.error ? { severity: "error", text: proposals.error } : null);
@@ -267,8 +278,8 @@ const AssistantPage = ({ workspace, project, writable, onBack }) => {
           </Stack>
         )}
         {/* closed projects keep their summaries and chat, read-only (PMP-199) */}
-        <SummariesSection project={project} />
-        <ChatSection project={project} workspace={workspace} readOnly={Boolean(closed) || !writable} onApplied={reloadAll} />
+        <SummariesSection project={project} version={sprintVersion} />
+        <ChatSection project={project} workspace={workspace} readOnly={Boolean(closed) || !writable} onApplied={onSettled} />
       </Stack>
 
       <WhyPanel
@@ -283,7 +294,7 @@ const AssistantPage = ({ workspace, project, writable, onBack }) => {
         workspace={workspace}
         project={project}
         onClose={proposals.close}
-        onSettled={reloadAll}
+        onSettled={onSettled}
       />
 
       <Snackbar
