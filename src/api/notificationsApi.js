@@ -1,6 +1,6 @@
 import api from "./client";
 
-// The notifications API (notifications-docs.md, summary in dev-docs/notifications.md). Everything is the caller's
+// The notifications API (notifications-docs.md, summary in docs/archive/dev-docs/notifications.md). Everything is the caller's
 // own: one bell across all workspaces. There is no endpoint to create or delete a notification; the backend writes
 // them as a side effect of other actions. The live stream is not here: see useNotificationStream.
 

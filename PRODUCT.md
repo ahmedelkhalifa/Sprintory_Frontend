@@ -30,9 +30,9 @@ Workspaces with admin / member roles; projects with template-specific roles and 
 
 ## Capabilities and Constraints
 
-- Frontend: React 19 + Vite, MUI v9, plain JavaScript; Spring backend owns every `/api/v1` contract (summaries in `dev-docs/`).
+- Frontend: React 19 + Vite, MUI v9, plain JavaScript; Spring backend owns every `/api/v1` contract (frontend documentation in `docs/`, old contract summaries in `docs/archive/dev-docs/`).
 - Light and dark mode on every page; all colours come from theme tokens.
-- Attachments backend not built yet (PMP-141); some project status endpoints are assumed (`dev-docs/projects.md`).
+- The backend endpoints the frontend uses are all in backend `main` (checked 23 Dec 2026); feature statuses and gaps are in `docs/README.md`.
 - No activity feed or "my work" endpoint yet; cross-project views must be assembled from per-project calls.
 
 ## Brand Commitments

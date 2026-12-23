@@ -1,6 +1,6 @@
 import api from "./client";
 
-// Allocations (R20, PMP-52), see the backend's docs/allocations-docs.md (summary in dev-docs/allocations.md).
+// Allocations (R20, PMP-52), see the backend's docs/allocations-docs.md (summary in docs/archive/dev-docs/allocations.md).
 // An allocation is a planned share (1–100% of full time) of a person for a project, or for a top-level task inside
 // it, over a period. Writes need ALLOCATION_MANAGE; reading follows the response's `scope` (ALL or the caller's OWN).
 

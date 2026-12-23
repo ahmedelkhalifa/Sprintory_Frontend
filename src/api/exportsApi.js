@@ -2,7 +2,7 @@ import api from "./client";
 import { exportFileName, exportParams, isErrorBody } from "../utils/reportExport";
 import { localIsoDate } from "../utils/timeLog";
 
-// Report exports (PMP-56, frontend PMP-181; backend PMP-180, contract in dev-docs/report-exports.md).
+// Report exports (PMP-56, frontend PMP-181; backend PMP-180, contract in docs/archive/dev-docs/report-exports.md).
 // The file comes back as a Blob through the shared client, so an expired login is refreshed and a JSON error inside a
 // Blob is read back (client.js). Answers { blob, fileName }; the caller saves it. Nothing is stored on the server.
 

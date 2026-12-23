@@ -1,6 +1,6 @@
 import api from "./client";
 
-// The assistant's proposals (R35, PMP-200), see the backend's docs/ai-docs.md §15 (summary in dev-docs/proposals.md).
+// The assistant's proposals (R35, PMP-200), see the backend's docs/ai-docs.md §15 (summary in docs/archive/dev-docs/proposals.md).
 // A proposal is a stored draft of a change that nothing has applied yet. It belongs to one user in one project: anyone
 // else, and an unknown id, gets 404. None of these calls uses the LLM, so they work with the assistant turned off.
 // Every success answers the proposal itself.
