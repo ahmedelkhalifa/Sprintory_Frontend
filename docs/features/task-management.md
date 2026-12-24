@@ -2,7 +2,7 @@
 
 Tasks and subtasks, the task page and its windows, assignees, the filter bar, comments, mentions, history, dependencies, delete and Undo, and watching.
 
-**Requirements:** R09 tasks, R10 subtasks, comments and history, R11 dependencies, R26 @mentions. **Backend:** [tasks-docs.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/tasks-docs.md), [multiple-assignees-docs.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/multiple-assignees-docs.md), [comments-docs.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/comments-docs.md), [mentions-docs.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/mentions-docs.md), [task-history-docs.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/task-history-docs.md), [dependencies-docs.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/dependencies-docs.md).
+**Backend:** [tasks-docs.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/tasks-docs.md), [multiple-assignees-docs.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/multiple-assignees-docs.md), [comments-docs.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/comments-docs.md), [mentions-docs.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/mentions-docs.md), [task-history-docs.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/task-history-docs.md), [dependencies-docs.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/dependencies-docs.md).
 **Related:** [boards-and-sprints.md](boards-and-sprints.md) · [scheduling-and-time.md](scheduling-and-time.md) (dates, time, allocations) · [files-and-images.md](files-and-images.md) (attachments) · [ui-and-design-system.md §7](../ui-and-design-system.md#7-rich-text) (editor)
 
 ## 1. At a glance
@@ -17,7 +17,6 @@ Tasks and subtasks, the task page and its windows, assignees, the filter bar, co
 | API | [tasksApi.js](../../src/api/tasksApi.js), [commentsApi.js](../../src/api/commentsApi.js), [mentionsApi.js](../../src/api/mentionsApi.js), [dependenciesApi.js](../../src/api/dependenciesApi.js) |
 | Helpers | [utils/task.js](../../src/utils/task.js) (`taskChanges`, `subtaskChanges`, `describeTasks`, `historyLine`, `statusFill`, `scheduleSummary`, `taskAssigneeIds`, `movePermission`, …), [utils/taskFilters.js](../../src/utils/taskFilters.js), [utils/comment.js](../../src/utils/comment.js), [utils/dependency.js](../../src/utils/dependency.js), [utils/richText.js](../../src/utils/richText.js), [utils/validation.js](../../src/utils/validation.js) (`validateTask`), [constants/tasks.js](../../src/constants/tasks.js) |
 | Tests | `tests/task.test.js`, `tests/taskFilters.test.js`, `tests/dependency.test.js`, `tests/richText.test.js` |
-| Status | Implemented; the backend is in `main`. |
 
 ## 2. Tasks and the task page
 
@@ -118,9 +117,8 @@ The task page's Activity ([TaskActivity](../../src/components/tasks/TaskActivity
 - **Save failures** show under the field, which keeps the typed value.
 - **Real-time.** The task page itself is not live. The Board and Backlog reload on `work-changed` (see [boards-and-sprints.md](boards-and-sprints.md#7-real-time-updates)).
 
-## 10. Known limitations
+## 10. Limitations
 
 - **Stale mention names in descriptions.** A description's mentions show the label stored in the text, which can be out of date after a rename. The task response has no `mentions` list; comments and chat messages do.
-- **Restoring is Undo only.** A deleted task can be restored only right after the delete, from the Undo snackbar. The backend has no list of deleted tasks.
+- **No list of deleted tasks.** On the task screens a deleted task can be restored only right after the delete, from the Undo snackbar. Rin can find a deleted task and propose restoring it (`RESTORE_TASK`).
 - **No Watch toggle on a subtask's page.**
-- **No component tests.** The views and dialogs have no automated tests.

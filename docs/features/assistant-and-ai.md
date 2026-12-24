@@ -2,7 +2,7 @@
 
 The project assistant, **Rin**. It covers rule-based insights (suggested priorities, delay risks, bottlenecks), the chat, progress summaries, proposals that change data only after the user applies them, the floating Ask Rin panel, and the workspace's AI settings.
 
-**Requirements:** R32 AI prioritization, R33 delay risks, R34 bottlenecks, R35 corrective actions, R36 progress summaries, R37 explainability. **Backend:** [ai-docs.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/ai-docs.md): insights §1–5, codes §6–7 and §11, priorities §12, chat and summaries §14, proposals §7, §15 and §16.
+**Backend:** [ai-docs.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/ai-docs.md) (how it works); exact details in [reference/api/assistant.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/reference/api/assistant.md) (endpoints and fields) and [reference/assistant-tools.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/reference/assistant-tools.md) (tools and actions).
 **Related:** [task-management.md](task-management.md) · [boards-and-sprints.md](boards-and-sprints.md) · [ui-and-design-system.md §7](../ui-and-design-system.md#7-rich-text) (Markdown)
 
 ## 1. Ground rules
@@ -188,9 +188,7 @@ The card is built like a code review's diff:
   | `AI_RATE_LIMIT` | 429 | too many questions |
   | `AI_BUDGET_EXCEEDED` | 429 | this month's budget is used up |
 
-## 7. Status and limitations
+## 7. Limitations
 
-- **Status:** implemented; the backend is in `main`. Rule-based insights work without an AI provider, and summaries fall back to the Basic template without one.
-- **No streaming.** Answers arrive whole after up to 70 s.
-- **Real-provider check not recorded.** No check with a real LLM provider (`AI_PROVIDER=openai`) is recorded in this repository. Rule-based parts were checked with local data and test rules.
-- **No component tests** for the page, the panel or the card; only their helpers are tested.
+- **No streaming.** An answer arrives whole, after up to 70 s.
+- **Without an AI provider, only the rule-based parts work.** Insights and suggested priorities still work, the chat is unavailable, and summaries use the Basic template.

@@ -2,7 +2,7 @@
 
 How the frontend talks to the Spring Boot backend: the client, the API modules, errors, pagination, files, real-time and compatibility.
 
-**Authoritative contracts:** the backend repository's [docs/](https://github.com/ahmedelkhalifa/Sprintory_Backend/tree/main/docs), especially [api-conventions.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/api-conventions.md) (URLs, DTOs, validation, error responses, access control). This page does not repeat them. It explains how the frontend uses them and links each module to its backend document.
+**Backend documentation:** the backend repository's [docs/](https://github.com/ahmedelkhalifa/Sprintory_Backend/tree/main/docs). Its guides explain how each feature works, and [api-conventions.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/api-conventions.md) gives the rules every endpoint follows. Exact endpoints and fields are in [reference/api/](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/reference/README.md), error codes in [reference/errors.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/reference/errors.md), and settings in [reference/configuration.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/reference/configuration.md). This page explains how the frontend uses them.
 **Related:** [authentication.md](authentication.md) · [architecture.md](architecture.md#6-backend-boundary) · [configuration-and-deployment.md](configuration-and-deployment.md)
 
 ## 1. Who does what
@@ -34,35 +34,35 @@ No request interceptor exists. There is no auth header, CSRF token or tracing he
 
 One file per backend area in [src/api/](../src/api/), named `<area>Api.js`. Each imports the shared `api`, returns `res.data`, and takes an optional `AbortSignal` as the last argument of list and get functions. **Don't define an endpoint in another area's file.** Mutations that other screens depend on dispatch a window event (`WORKSPACES_CHANGED`, `TIME_LOGGED`, `TASKS_CHANGED`).
 
-The backend documents below are in the backend repository's `docs/` folder.
+The backend guides below are in the backend repository's `docs/` folder and explain how each area works. The reference pages, in `docs/reference/`, have the exact endpoints and fields.
 
-| Module | Backend area | Backend document | Feature page |
-| --- | --- | --- | --- |
-| [authApi.js](../src/api/authApi.js) | `/auth/**`, Google OAuth | `auth-endpoints.md` | [authentication.md](authentication.md) |
-| [workspacesApi.js](../src/api/workspacesApi.js) | workspaces, members, invitations | `workspaces-docs.md`, `roles-docs.md` | [workspaces-and-teams](features/workspaces-and-teams.md) |
-| [teamsApi.js](../src/api/teamsApi.js) | teams | `teams-docs.md` | [workspaces-and-teams](features/workspaces-and-teams.md) |
-| [projectsApi.js](../src/api/projectsApi.js) | projects, members, roles, board, columns, lifecycle | `projects-docs.md`, `roles-docs.md`, `board-docs.md`, `project-lifecycle-docs.md` | [projects-and-permissions](features/projects-and-permissions.md), [boards-and-sprints](features/boards-and-sprints.md) |
-| [closureApi.js](../src/api/closureApi.js), [handoverApi.js](../src/api/handoverApi.js) | closure summary, handover export | `project-lifecycle-docs.md` | [reporting-and-analytics](features/reporting-and-analytics.md#7-project-lifecycle-closure-and-handover) |
-| [tasksApi.js](../src/api/tasksApi.js) | tasks, subtasks, history, watch, assignees | `tasks-docs.md`, `task-history-docs.md`, `multiple-assignees-docs.md` | [task-management](features/task-management.md) |
-| [commentsApi.js](../src/api/commentsApi.js), [mentionsApi.js](../src/api/mentionsApi.js) | comments, mentionables | `comments-docs.md`, `mentions-docs.md` | [task-management](features/task-management.md#5-comments-mentions-and-history) |
-| [dependenciesApi.js](../src/api/dependenciesApi.js) | task dependencies | `dependencies-docs.md` | [task-management](features/task-management.md#6-dependencies) |
-| [attachmentsApi.js](../src/api/attachmentsApi.js) | task attachments | `attachments-docs.md` | [files-and-images](features/files-and-images.md) |
-| [projectFilesApi.js](../src/api/projectFilesApi.js), [imagesApi.js](../src/api/imagesApi.js) | project files; avatars and logos | `project-files-docs.md`, `images-docs.md`, `s3-storage-docs.md` | [files-and-images](features/files-and-images.md) |
-| [sprintsApi.js](../src/api/sprintsApi.js) | sprints, capacity, close / cancel | `sprints-docs.md` | [boards-and-sprints](features/boards-and-sprints.md) |
-| [retrosApi.js](../src/api/retrosApi.js) | retrospectives | `retrospectives-docs.md` | [boards-and-sprints](features/boards-and-sprints.md#6-retrospectives) |
-| [charterApi.js](../src/api/charterApi.js) | project charter | `project-charter-docs.md` | [projects-and-permissions](features/projects-and-permissions.md#6-project-charter) |
-| [milestonesApi.js](../src/api/milestonesApi.js) | milestones | `milestones-docs.md` | [scheduling-and-time](features/scheduling-and-time.md#2-milestones) |
-| [scheduleApi.js](../src/api/scheduleApi.js) | timeline | `schedule-docs.md` | [scheduling-and-time](features/scheduling-and-time.md#1-timeline-gantt-and-task-dates) |
-| [timeEntriesApi.js](../src/api/timeEntriesApi.js) | time logging, time reports | `time-logging-docs.md`, `time-reporting-docs.md` | [scheduling-and-time](features/scheduling-and-time.md#3-time-logging) |
-| [allocationsApi.js](../src/api/allocationsApi.js) | allocations, workload | `allocations-docs.md`, `workload-docs.md` | [scheduling-and-time](features/scheduling-and-time.md#5-allocations) |
-| [reportsApi.js](../src/api/reportsApi.js), [burndownApi.js](../src/api/burndownApi.js), [velocityApi.js](../src/api/velocityApi.js), [exportsApi.js](../src/api/exportsApi.js) | reports, burndown, velocity, exports | `reports-docs.md`, `burndown-docs.md`, `report-exports-docs.md` | [reporting-and-analytics](features/reporting-and-analytics.md) |
-| [projectHealthApi.js](../src/api/projectHealthApi.js) | project health | `project-health-docs.md` | [reporting-and-analytics](features/reporting-and-analytics.md#6-project-health) |
-| [chatApi.js](../src/api/chatApi.js) | chat history, channels, read state, socket token | `project-chat-docs.md` | [collaboration-and-notifications](features/collaboration-and-notifications.md#1-project-chat-and-workspace-chats) |
-| [notificationsApi.js](../src/api/notificationsApi.js) | notifications, preferences, stream | `notifications-docs.md` | [collaboration-and-notifications](features/collaboration-and-notifications.md#2-notifications) |
-| [auditApi.js](../src/api/auditApi.js) | audit log | `audit-log-docs.md` | [collaboration-and-notifications](features/collaboration-and-notifications.md#4-audit-log) |
-| [searchApi.js](../src/api/searchApi.js) | universal search | `search-docs.md` | [collaboration-and-notifications](features/collaboration-and-notifications.md#5-universal-search) |
-| [integrationsApi.js](../src/api/integrationsApi.js), [calendarFeedsApi.js](../src/api/calendarFeedsApi.js), [slackApi.js](../src/api/slackApi.js), [jiraImportApi.js](../src/api/jiraImportApi.js) | GitHub, iCal, Slack, Jira import | `integrations-docs.md`, `slack-docs.md`, `jira-import-docs.md`, `jira-format-repair-docs.md` | [integrations](features/integrations.md) |
-| [assistantApi.js](../src/api/assistantApi.js), [insightsApi.js](../src/api/insightsApi.js), [assistantChatApi.js](../src/api/assistantChatApi.js), [summariesApi.js](../src/api/summariesApi.js), [proposalsApi.js](../src/api/proposalsApi.js) | AI settings, insights and priorities, chat, summaries, proposals | `ai-docs.md` | [assistant-and-ai](features/assistant-and-ai.md) |
+| Module | Backend area | Backend guide | Reference (`reference/…`) | Feature page |
+| --- | --- | --- | --- | --- |
+| [authApi.js](../src/api/authApi.js) | `/auth/**`, Google OAuth | `auth-endpoints.md` | `api/authentication.md` | [authentication.md](authentication.md) |
+| [workspacesApi.js](../src/api/workspacesApi.js) | workspaces, members, invitations | `workspaces-docs.md`, `roles-docs.md` | `api/workspaces.md` | [workspaces-and-teams](features/workspaces-and-teams.md) |
+| [teamsApi.js](../src/api/teamsApi.js) | teams | `teams-docs.md` | `api/teams.md` | [workspaces-and-teams](features/workspaces-and-teams.md) |
+| [projectsApi.js](../src/api/projectsApi.js) | projects, members, roles, board, columns, lifecycle | `projects-docs.md`, `roles-docs.md`, `board-docs.md`, `project-lifecycle-docs.md` | `api/projects.md`, `api/board-columns.md`, `api/project-lifecycle.md` | [projects-and-permissions](features/projects-and-permissions.md), [boards-and-sprints](features/boards-and-sprints.md) |
+| [closureApi.js](../src/api/closureApi.js), [handoverApi.js](../src/api/handoverApi.js) | closure summary, handover export | `project-lifecycle-docs.md` | `api/project-lifecycle.md` | [reporting-and-analytics](features/reporting-and-analytics.md#7-project-lifecycle-closure-and-handover) |
+| [tasksApi.js](../src/api/tasksApi.js) | tasks, subtasks, history, watch, assignees | `tasks-docs.md`, `task-history-docs.md`, `multiple-assignees-docs.md` | `api/tasks.md` | [task-management](features/task-management.md) |
+| [commentsApi.js](../src/api/commentsApi.js), [mentionsApi.js](../src/api/mentionsApi.js) | comments, mentionables | `comments-docs.md`, `mentions-docs.md` | `api/comments.md`, `api/mentions.md` | [task-management](features/task-management.md#5-comments-mentions-and-history) |
+| [dependenciesApi.js](../src/api/dependenciesApi.js) | task dependencies | `dependencies-docs.md` | `api/dependencies.md` | [task-management](features/task-management.md#6-dependencies) |
+| [attachmentsApi.js](../src/api/attachmentsApi.js) | task attachments | `attachments-docs.md` | `api/attachments.md` | [files-and-images](features/files-and-images.md) |
+| [projectFilesApi.js](../src/api/projectFilesApi.js), [imagesApi.js](../src/api/imagesApi.js) | project files; avatars and logos | `project-files-docs.md`, `images-docs.md`, `s3-storage-docs.md` | `api/project-files.md`, `api/avatars-and-logos.md` | [files-and-images](features/files-and-images.md) |
+| [sprintsApi.js](../src/api/sprintsApi.js) | sprints, capacity, close / cancel | `sprints-docs.md` | `api/sprints.md` | [boards-and-sprints](features/boards-and-sprints.md) |
+| [retrosApi.js](../src/api/retrosApi.js) | retrospectives | `retrospectives-docs.md` | `api/retrospectives.md` | [boards-and-sprints](features/boards-and-sprints.md#6-retrospectives) |
+| [charterApi.js](../src/api/charterApi.js) | project charter | `project-charter-docs.md` | `api/project-charter.md` | [projects-and-permissions](features/projects-and-permissions.md#6-project-charter) |
+| [milestonesApi.js](../src/api/milestonesApi.js) | milestones | `milestones-docs.md` | `api/milestones.md` | [scheduling-and-time](features/scheduling-and-time.md#2-milestones) |
+| [scheduleApi.js](../src/api/scheduleApi.js) | timeline | `schedule-docs.md` | `api/schedule.md` | [scheduling-and-time](features/scheduling-and-time.md#1-timeline-gantt-and-task-dates) |
+| [timeEntriesApi.js](../src/api/timeEntriesApi.js) | time logging, time reports | `time-logging-docs.md`, `time-reporting-docs.md` | `api/time-logging.md` | [scheduling-and-time](features/scheduling-and-time.md#3-time-logging) |
+| [allocationsApi.js](../src/api/allocationsApi.js) | allocations, workload | `allocations-docs.md`, `workload-docs.md` | `api/allocations-and-workload.md` | [scheduling-and-time](features/scheduling-and-time.md#5-allocations) |
+| [reportsApi.js](../src/api/reportsApi.js), [burndownApi.js](../src/api/burndownApi.js), [velocityApi.js](../src/api/velocityApi.js), [exportsApi.js](../src/api/exportsApi.js) | reports, burndown, velocity, exports | `reports-docs.md`, `burndown-docs.md`, `report-exports-docs.md` | `api/reports.md` | [reporting-and-analytics](features/reporting-and-analytics.md) |
+| [projectHealthApi.js](../src/api/projectHealthApi.js) | project health | `project-health-docs.md` | `api/project-health.md` | [reporting-and-analytics](features/reporting-and-analytics.md#6-project-health) |
+| [chatApi.js](../src/api/chatApi.js) | chat history, channels, read state, socket token | `project-chat-docs.md` | `api/chat.md` | [collaboration-and-notifications](features/collaboration-and-notifications.md#1-project-chat-and-workspace-chats) |
+| [notificationsApi.js](../src/api/notificationsApi.js) | notifications, preferences, stream | `notifications-docs.md` | `api/notifications.md` | [collaboration-and-notifications](features/collaboration-and-notifications.md#2-notifications) |
+| [auditApi.js](../src/api/auditApi.js) | audit log | `audit-log-docs.md` | `api/audit-log.md` | [collaboration-and-notifications](features/collaboration-and-notifications.md#4-audit-log) |
+| [searchApi.js](../src/api/searchApi.js) | universal search | `search-docs.md` | `api/search.md` | [collaboration-and-notifications](features/collaboration-and-notifications.md#5-universal-search) |
+| [integrationsApi.js](../src/api/integrationsApi.js), [calendarFeedsApi.js](../src/api/calendarFeedsApi.js), [slackApi.js](../src/api/slackApi.js), [jiraImportApi.js](../src/api/jiraImportApi.js) | GitHub, iCal, Slack, Jira import | `integrations-docs.md`, `slack-docs.md`, `jira-import-docs.md`, `jira-format-repair-docs.md` | `api/github-integration.md`, `api/calendar-feeds.md`, `api/slack-integration.md`, `api/jira-import.md` | [integrations](features/integrations.md) |
+| [assistantApi.js](../src/api/assistantApi.js), [insightsApi.js](../src/api/insightsApi.js), [assistantChatApi.js](../src/api/assistantChatApi.js), [summariesApi.js](../src/api/summariesApi.js), [proposalsApi.js](../src/api/proposalsApi.js) | AI settings, insights and priorities, chat, summaries, proposals | `ai-docs.md` | `api/assistant.md`, `assistant-tools.md` | [assistant-and-ai](features/assistant-and-ai.md) |
 
 The project's real-time Board and Backlog stream (`realtime-work-docs.md`) has no API module; [useProjectWorkStream](../src/hooks/useProjectWorkStream.js) opens it directly (§8).
 
@@ -76,7 +76,7 @@ The project's real-time Board and Backlog stream (`realtime-work-docs.md`) has n
 
 ## 5. Errors
 
-Every error body has this shape (backend `api-conventions.md` §4):
+Every error body has this shape (backend `api-conventions.md`):
 
 ```jsonc
 { "timestamp": "…", "status": 409, "code": "WORKSPACE_ARCHIVED", "message": "…", "path": "/api/v1/…", "fieldErrors": { "name": "must not be blank" } }
@@ -109,7 +109,7 @@ Common codes:
 | `SERVICE_UNAVAILABLE` | 503 | email or a provider failed |
 | `INTERNAL_ERROR` | 500 | anything unexpected |
 
-Each feature document lists its own codes; the backend documents have the complete lists.
+The backend guides explain the codes of each feature; the full list of error codes is in [reference/errors.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/reference/errors.md).
 
 ## 6. Pagination
 

@@ -2,7 +2,7 @@
 
 The Reports tab (Progress, Sprint, Burndown, Velocity, Time, Workload history), report exports, project health, and the project lifecycle with closure and handover.
 
-**Requirements:** R17 burndown and velocity, R22 reports, R23 export, R24 dashboards (project health), R30 completion, archiving and handover. **Backend:** [reports-docs.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/reports-docs.md), [burndown-docs.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/burndown-docs.md) (burndown §3, velocity §4), [report-exports-docs.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/report-exports-docs.md), [project-health-docs.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/project-health-docs.md), [project-lifecycle-docs.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/project-lifecycle-docs.md).
+**Backend:** [reports-docs.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/reports-docs.md), [burndown-docs.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/burndown-docs.md), [report-exports-docs.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/report-exports-docs.md), [project-health-docs.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/project-health-docs.md), [project-lifecycle-docs.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/project-lifecycle-docs.md).
 **Related:** [scheduling-and-time.md](scheduling-and-time.md) (Time report, workload) · [boards-and-sprints.md](boards-and-sprints.md) · [projects-and-permissions.md](projects-and-permissions.md)
 
 ## 1. Reports tab
@@ -14,7 +14,6 @@ The Reports tab (Progress, Sprint, Burndown, Velocity, Time, Workload history), 
 | API | [reportsApi.js](../../src/api/reportsApi.js), [burndownApi.js](../../src/api/burndownApi.js), [velocityApi.js](../../src/api/velocityApi.js), [timeEntriesApi.js](../../src/api/timeEntriesApi.js), [exportsApi.js](../../src/api/exportsApi.js) |
 | Charts | Recharts, with colours and sizes from the theme |
 | Tests | `tests/reports.test.js`, `tests/burndown.test.js`, `tests/velocity.test.js`, `tests/timeReport.test.js`, `tests/workload.test.js`, `tests/reportExport.test.js` |
-| Status | Implemented; the backend is in `main`. |
 
 - **Which reports each project gets** comes from `reportsFor(template, project)`:
 
@@ -91,7 +90,6 @@ Helpers: [utils/progressReport.js](../../src/utils/progressReport.js), [utils/sp
 | Hooks | [useProjectsHealth](../../src/hooks/useProjectsHealth.js) (one batch request after a list loads, `healthBatchIds`: 1–100 ids) |
 | Helpers | [utils/projectHealth.js](../../src/utils/projectHealth.js) (`healthHeadline`, `healthSignalRows`) |
 | Tests | `tests/projectHealth.test.js` |
-| Status | Implemented; the backend is in `main`. |
 
 **The backend decides and counts everything.**
 
@@ -143,9 +141,6 @@ Helpers: [utils/progressReport.js](../../src/utils/progressReport.js), [utils/sp
 
 **Stale state.** A `409 "Project is read-only."`, or a lifecycle notification, fires `PROJECT_STATE_STALE_EVENT`, and the project reloads.
 
-## 8. Known limitations
+## 8. Limitations
 
-- **Performance not measured.** The health contract's "1,000 tasks in under 1 s" check has not been measured on the integrated page.
 - **No project-level retrospective.** The closure summary includes lessons learned, but there is no separate retrospective for the whole project.
-- **Lifecycle not checked in a browser.** No browser check of the lifecycle, or of the handover export on S3 storage, is recorded in this repository.
-- **No component tests for the charts.**

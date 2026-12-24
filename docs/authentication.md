@@ -2,10 +2,8 @@
 
 How users sign up, sign in and stay signed in, and how the frontend protects its routes.
 
-**Backend contract:** [auth-endpoints.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/auth-endpoints.md) (endpoints, cookies, every error code), [workspaces-docs.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/workspaces-docs.md) (invitations).
+**Backend:** [auth-endpoints.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/auth-endpoints.md) (how sign-in works) and [workspaces-docs.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/workspaces-docs.md) (invitations). Exact endpoints and fields: [reference/api/authentication.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/reference/api/authentication.md); error codes: [reference/errors.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/reference/errors.md).
 **Related:** [architecture.md](architecture.md) · [api-integration.md](api-integration.md) · [configuration-and-deployment.md](configuration-and-deployment.md#4-cookies-cors-and-the-two-origins)
-
-**Status:** implemented. The backend auth flows are in backend `main`. The frontend has no automated tests for the forms or for the client's refresh logic; `validateResetPassword`, `invitePath` and `sameEmail` have unit tests in `tests/utils.test.js` (see [development-and-testing.md](development-and-testing.md)).
 
 ## 1. Key decisions
 
@@ -129,7 +127,7 @@ After sign-in, permission checks happen per workspace and project in the access 
 
 ## 5. Development bypass
 
-`VITE_SKIP_AUTH=true` in `.env.local` makes `AuthProvider` skip `/auth/me` and use a fake user (`Dev User`). It is a temporary development aid from before the backend existed. API calls still fail without a backend. **Never set it in a deployed build.**
+`VITE_SKIP_AUTH=true` in `.env.local` makes `AuthProvider` skip `/auth/me` and use a fake user (`Dev User`). API calls still fail without a backend. **Never set it in a deployed build.**
 
 ## 6. Error codes used in auth screens
 
@@ -143,11 +141,10 @@ After sign-in, permission checks happen per workspace and project in the access 
 | `CONFLICT` | 409 | email already registered and verified |
 | `SERVICE_UNAVAILABLE` | 503 | the verification email could not be sent; nothing was saved |
 
-The backend document has the full list with exact statuses.
+The full list of error codes, with exact statuses, is in [reference/errors.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/reference/errors.md).
 
 ## 7. Limitations
 
 - The login page shows no error after a failed Google sign-in (§3.4).
 - There is no screen for changing the password while signed in, and no screen for active sessions.
 - The language menu on the auth pages offers only English.
-- No automated tests cover the interceptor, `AuthProvider` or `ProtectedRoute`. Check them by hand in a browser against the real backend (see [development-and-testing.md](development-and-testing.md#6-manual-verification)).

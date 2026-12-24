@@ -2,7 +2,7 @@
 
 GitHub, iCal calendar feeds, Slack and the one-time Jira import.
 
-**Requirement:** R28 external integrations (GitHub, calendar, Slack). The Jira import has no requirement ID of its own. **Backend:** [integrations-docs.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/integrations-docs.md), [slack-docs.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/slack-docs.md), [jira-import-docs.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/jira-import-docs.md), [jira-format-repair-docs.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/jira-format-repair-docs.md).
+**Backend:** [integrations-docs.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/integrations-docs.md), [slack-docs.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/slack-docs.md), [jira-import-docs.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/jira-import-docs.md), [jira-format-repair-docs.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/jira-format-repair-docs.md).
 **Related:** [projects-and-permissions.md §4](projects-and-permissions.md#4-settings-tab) (Settings) · [api-integration.md §9](../api-integration.md#9-frontend-routes-the-backend-depends-on) (callback routes)
 
 ## 1. Where integrations live
@@ -23,7 +23,6 @@ GitHub, iCal calendar feeds, Slack and the one-time Jira import.
 | API | [integrationsApi.js](../../src/api/integrationsApi.js) |
 | Helpers | [utils/github.js](../../src/utils/github.js): `saveConnectAttempt`, `withState`, `connectAll`, `safeGitHubUrl`, `isGitHubActor`, `pullRequestBadge`, `MAX_REPOSITORIES` |
 | Components | `GitHubSettingsCard`, [TaskGitHubLinks](../../src/components/integrations/TaskGitHubLinks.jsx), [PullRequestBadge](../../src/components/integrations/PullRequestBadge.jsx) |
-| Status | Implemented. The backend, including its webhook, is in `main`. |
 
 **The backend does the work.** It finds task keys in branches, commits and PRs, stores the links, and moves a merged PR's tasks. The frontend counts and parses nothing.
 
@@ -51,7 +50,6 @@ GitHub, iCal calendar feeds, Slack and the one-time Jira import.
 | API | [slackApi.js](../../src/api/slackApi.js) |
 | Helpers | [utils/slack.js](../../src/utils/slack.js): `slackSwitchRequest`, `canTurnOnFileSync`, `fileSyncNotice`, `SLACK_TEXTS`, `SLACK_MESSAGES`, `saveSlackAttempt`, `MAX_SLACK_CHANNELS` |
 | Components | `SlackSettingsCard`, [SlackChannelRow](../../src/components/integrations/SlackChannelRow.jsx), [SlackFilesNotice](../../src/components/integrations/SlackFilesNotice.jsx) |
-| Status | Implemented; the backend is in `main`. The pages were checked against a stand-in only. |
 
 **What Slack gets:** one-way project updates, and copies of new project files, sent to up to five channels per project. Each channel has its own five event switches and a file sync switch.
 
@@ -95,7 +93,6 @@ GitHub, iCal calendar feeds, Slack and the one-time Jira import.
 | API | [jiraImportApi.js](../../src/api/jiraImportApi.js) |
 | Helpers | [utils/jiraSprintExport.js](../../src/utils/jiraSprintExport.js) (`jiraSprintExportUrl`: builds a Jira Cloud sprint export URL, never contacts Jira); [tableNodes.js](../../src/components/editor/tableNodes.js) (the editor's table nodes for imported Jira tables) |
 | Visibility | `VITE_ENABLE_JIRA_IMPORT=true` **and** a writable Scrum project **and** `EDIT_SETTINGS` + `EDIT_TASKS` + `CONFIGURE_BOARD` + `VIEW_WORK` **and** an active workspace (`settingsSectionsFor`). The backend checks again and needs `SPRINTORY_JIRA_IMPORT_ENABLED`. |
-| Status | Implemented behind a build flag; for an approved migration window only. |
 
 - **What it is.** A **one-time migration**, not a sync. It imports a Jira CSV export, plus an optional sprint JSON, into a new, empty Scrum project.
 - **The steps:**
@@ -106,9 +103,8 @@ GitHub, iCal calendar feeds, Slack and the one-time Jira import.
 - **Descriptions.** Jira descriptions, tables included, are converted on the backend.
 - **The guide.** [JiraExportGuide](../../src/components/jiraimport/JiraExportGuide.jsx) shows how to export from Jira, with screenshots from [src/assets/jira-import-guide/](../../src/assets/jira-import-guide/).
 
-## 6. Known limitations
+## 6. Limitations
 
-- **Slack and GitHub not checked end to end.** No check against the real providers is recorded in this repository; Slack was checked against a stand-in. Real Slack sign-in needs https.
-- **GitHub connection limit.** A project can have at most 5 GitHub repositories and 5 Slack channels; the backend enforces both limits.
+- **Connecting Slack needs https.** Slack sign-in does not return to a plain http address.
+- **Connection limits.** A project can have at most 5 GitHub repositories and 5 Slack channels; the backend enforces both limits.
 - **Jira import is single-assignee.** An imported task gets at most one assignee.
-- **No component tests.** The settings cards and the callback pages have none.

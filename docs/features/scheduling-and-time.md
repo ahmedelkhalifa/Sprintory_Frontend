@@ -2,7 +2,7 @@
 
 The Timeline (Gantt), task dates, milestones, time logging, time reporting, allocations and workload.
 
-**Requirements:** R12 milestones, R18 timeline, R19 time tracking, R20 allocations, R21 workload. **Backend:** [schedule-docs.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/schedule-docs.md), [milestones-docs.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/milestones-docs.md), [time-logging-docs.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/time-logging-docs.md), [time-reporting-docs.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/time-reporting-docs.md), [allocations-docs.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/allocations-docs.md), [workload-docs.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/workload-docs.md).
+**Backend:** [schedule-docs.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/schedule-docs.md), [milestones-docs.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/milestones-docs.md), [time-logging-docs.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/time-logging-docs.md), [time-reporting-docs.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/time-reporting-docs.md), [allocations-docs.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/allocations-docs.md), [workload-docs.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/workload-docs.md).
 **Related:** [task-management.md](task-management.md) · [reporting-and-analytics.md](reporting-and-analytics.md) (Time report, Workload history)
 
 ## 1. Timeline (Gantt) and task dates
@@ -142,8 +142,7 @@ The Timeline (Gantt), task dates, milestones, time logging, time reporting, allo
 - **Warnings** sit behind a "2 over 100%" button.
 - **Rebalancing.** With `canManage`, a warning's Rebalance, the names and an empty row's Allocate open the Allocations page for that person, which then offers "Back to Workload".
 
-## 7. Known limitations
+## 7. Limitations
 
-- **Performance targets not measured.** The backend contracts set timing targets: 5,000 time entries in under 2 s; 30 members over 8 weeks in under 2 s; 62 days in under 3 s. They have not been measured on the integrated pages.
 - **No timer.** There is no start/stop timer for time logging; time is entered by hand.
 - **Workload counts allocations only.** It does not use task estimates or logged time.

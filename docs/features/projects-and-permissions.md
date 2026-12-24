@@ -1,6 +1,6 @@
 # Projects, roles, permissions, settings and the charter
 
-**Requirements:** R03 roles, R04 access control, R06 projects and templates, R07 goals, scope and stakeholders, R08 charter, R30 completion and archiving. **Backend:** [projects-docs.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/projects-docs.md), [roles-docs.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/roles-docs.md), [project-charter-docs.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/project-charter-docs.md), [project-lifecycle-docs.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/project-lifecycle-docs.md).
+**Backend:** [projects-docs.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/projects-docs.md), [roles-docs.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/roles-docs.md), [project-charter-docs.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/project-charter-docs.md), [project-lifecycle-docs.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/project-lifecycle-docs.md).
 **Related:** [boards-and-sprints.md](boards-and-sprints.md) · [reporting-and-analytics.md §7](reporting-and-analytics.md#7-project-lifecycle-closure-and-handover) (complete, archive, handover) · [integrations.md](integrations.md) (Settings → Integrations)
 
 ## 1. Projects list
@@ -92,7 +92,7 @@ Some responses also carry their own flags, which **take precedence for that obje
 | Board columns (`board`) | the columns and WIP limits; only `GET /board`, so it works without an active sprint | `CONFIGURE_BOARD` |
 | Integrations (`integrations`) | GitHub, Slack, the project calendar feed | everyone who can open the project; changes need `INTEGRATION_MANAGE` |
 | Complete or archive (`archive`) | complete / reopen / archive / restore (`projectActionsFor`) | `ARCHIVE_PROJECT` |
-| Import from Jira (`jira-import`) | see [integrations.md §4](integrations.md#5-jira-import) | build flag + several permissions |
+| Import from Jira (`jira-import`) | see [integrations.md §5](integrations.md#5-jira-import) | build flag + several permissions |
 
 The header's Edit project window uses the same form as General.
 
@@ -130,13 +130,12 @@ A project is `ACTIVE`, `COMPLETED` or `ARCHIVED`. There is **no project delete**
 | A write refused as read-only | the client fires `PROJECT_STATE_STALE_EVENT`, and the project reloads |
 | Empty Overview section (no goals, no milestones, …) | [OverviewEmpty](../../src/components/projects/overview/OverviewEmpty.jsx) |
 
-## 8. Tests and status
+## 8. Tests
 
-- **Tests:** `tests/project.test.js`, `tests/roles.test.js`, `tests/charter.test.js`, `tests/closure.test.js`. Pages and dialogs have no automated tests.
-- **Status:** implemented; the backend is in `main`.
+Unit tests: `tests/project.test.js`, `tests/roles.test.js`, `tests/charter.test.js`, `tests/closure.test.js`.
 
-## 9. Known limitations
+## 9. Limitations
 
-- **No "remove from workspace" or "leave" action.** See [workspaces-and-teams.md](workspaces-and-teams.md#4-known-limitations).
+- **No "remove from workspace" or "leave" action.** See [workspaces-and-teams.md](workspaces-and-teams.md#4-limitations).
 - **No project delete.** This is by design; archive instead.
 - **Unused code.** [ComingSoonPanel](../../src/components/projects/overview/ComingSoonPanel.jsx) is not imported anywhere.

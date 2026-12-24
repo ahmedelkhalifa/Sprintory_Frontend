@@ -1,6 +1,6 @@
 # Boards, backlog, sprints and retrospectives
 
-**Requirements:** R13 backlog, R14 sprint planning, R15 Scrum board and sprint lifecycle, R16 Kanban board, R31 retrospectives, R39 large boards (real-time). **Backend:** [board-docs.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/board-docs.md), [sprints-docs.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/sprints-docs.md), [retrospectives-docs.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/retrospectives-docs.md), [realtime-work-docs.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/realtime-work-docs.md).
+**Backend:** [board-docs.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/board-docs.md), [sprints-docs.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/sprints-docs.md), [retrospectives-docs.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/retrospectives-docs.md), [realtime-work-docs.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/realtime-work-docs.md).
 **Related:** [task-management.md](task-management.md) · [reporting-and-analytics.md](reporting-and-analytics.md) (burndown, velocity, sprint report) · [assistant-and-ai.md](assistant-and-ai.md) (suggested priorities, sprint risk)
 
 ## 1. At a glance
@@ -14,7 +14,6 @@
 | Helpers | [utils/board.js](../../src/utils/board.js), [utils/task.js](../../src/utils/task.js) (`backlogView`, `moveInBacklog`, `movePermission`), [utils/sprint.js](../../src/utils/sprint.js) (`sprintRequest`, `validateSprint`, `completeSprintRequest`, `sprintFacts`), [utils/retro.js](../../src/utils/retro.js), [constants/retro.js](../../src/constants/retro.js), [tasks/dnd.js](../../src/components/tasks/dnd.js) |
 | Libraries | `@dnd-kit/core`, `@dnd-kit/sortable`, `@dnd-kit/utilities` for drag and drop |
 | Tests | `tests/board.test.js`, `tests/task.test.js`, `tests/sprint.test.js`, `tests/retro.test.js` |
-| Status | Implemented; the backend is in `main`, including retrospectives and the work stream. |
 
 ## 2. Board
 
@@ -141,8 +140,7 @@ The Sprints tab, the sprint pages and retros are not on the stream (retros poll)
 | Ended-sprint task | locked fields (see [task-management.md](task-management.md#2-tasks-and-the-task-page)) |
 | Load error | `LoadState` with Try again |
 
-## 9. Known limitations
+## 9. Limitations
 
-- **Real-time is not covered by automated tests.** The backend document asks for a two-browser acceptance check and a proxy-buffering check on the real deployment. Neither is recorded in this repository.
 - **A retro edit can be lost.** If someone deletes a retro card while its author is editing it, the card disappears with the next load, and the edit is lost.
 - **Retros are not live.** They update by polling.

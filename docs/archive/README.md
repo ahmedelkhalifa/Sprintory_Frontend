@@ -16,8 +16,6 @@ These files are the frontend's **old notes on the backend API contracts**. Each 
 | [dev-docs/](dev-docs/) | All 37 files from the old `dev-docs/` folder, moved with `git mv`. Names and contents are unchanged. [dev-docs/README.md](dev-docs/README.md) is the old index, with its "Frontend status and gaps" table. |
 | [teams-frontend-integration.md](teams-frontend-integration.md) | An early note on the Teams contract. It was the only file in `docs/` before this change. |
 
-## Known problems with these files
+## Known problems
 
-- **Links to source code are broken.** The files link to code with paths like `../src/...` and `../CLAUDE.md`. Those paths were relative to the old `dev-docs/` folder, so from `docs/archive/dev-docs/` they no longer resolve. Links between the archived files still work. The links were left unchanged so the files stay exactly as written.
-- **Some statuses are out of date.** As of 23 Dec 2026, backend `main` has the endpoints that the old index lists as missing or "on its branch". This covers attachments, retrospectives, project health, GitHub and calendar integrations, and suggested priorities. Each page in [docs/features/](../features/) gives the current status.
-- **Dates are 2026 sprint dates.** Each summary matched its backend document only as of the date given in the old index.
+The files are historical and not maintained: their code links, statuses and dates are not kept up to date.

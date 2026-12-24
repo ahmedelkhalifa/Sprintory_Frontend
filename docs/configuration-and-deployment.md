@@ -32,7 +32,7 @@ Vite reads `.env`, `.env.local`, `.env.[mode]` and `.env.[mode].local`. Only var
 - one JavaScript bundle and one CSS file with hashed names in `dist/assets/`;
 - the contents of `public/`, copied as they are.
 
-The app is **not code-split**. The bundle is large: about 2.7 MB before compression (about 0.8 MB gzip) in December 2026, and Vite prints a chunk-size warning. This is a known limitation.
+The app is **not code-split**. The bundle is large: about 2.7 MB before compression (about 0.8 MB gzip), and Vite prints a chunk-size warning.
 
 ## 4. Cookies, CORS and the two origins
 
@@ -63,10 +63,11 @@ The landing page's working files (`.taste-skill/`) are gitignored.
 
 | Fact | Source |
 | --- | --- |
-| The backend runs on one VPS with Docker Compose and Nginx Proxy Manager. | backend `deployment.md` |
-| The frontend must be served from `app.<domain>`, the API from `api.<domain>`. | backend `deployment.md` §7 |
-| A frontend container would join the external `sprintory` Docker network. | backend `deployment.md` §7 |
-| Frontend routes must match `VERIFY_EMAIL_PATH`, `RESET_PASSWORD_PATH`, `INVITE_PATH`, `OAUTH2_SUCCESS_PATH` and `OAUTH2_FAILURE_PATH`. | backend `deployment.md` §7; see [api-integration.md §9](api-integration.md#9-frontend-routes-the-backend-depends-on) |
+| The backend runs on one VPS with Docker Compose and Nginx Proxy Manager. | backend [deployment.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/deployment.md) |
+| The frontend and the API sit on one domain: the frontend on `app.example.com`, the API on `api.example.com`. Otherwise the browser doesn't send the login cookies. | backend [deployment.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/deployment.md) |
+| The backend's `FRONTEND_URL` is the exact https address of the frontend, for example `https://app.example.com`. | backend [deployment.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/deployment.md) |
+| The proxy has WebSockets turned on for the chat, accepts uploads of at least 101 MB, and waits at least 60 s for an answer, because Rin can take about 50 s. | backend [deployment.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/deployment.md) |
+| Frontend routes must match `VERIFY_EMAIL_PATH`, `RESET_PASSWORD_PATH`, `INVITE_PATH`, `OAUTH2_SUCCESS_PATH` and `OAUTH2_FAILURE_PATH`. | backend [reference/configuration.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/reference/configuration.md); see [api-integration.md §9](api-integration.md#9-frontend-routes-the-backend-depends-on) |
 | Pull requests show a Cloudflare Pages check. | GitHub PR checks |
 
 **Not in this repository:** a Dockerfile, an Nginx config, a CD workflow, the production `VITE_API_URL` value, and the Cloudflare Pages project settings (build command, output folder, environment variables, SPA fallback). Ask the team before you assume any of them.

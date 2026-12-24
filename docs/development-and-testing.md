@@ -74,30 +74,17 @@ The size of the suite changes with every feature. Run `npm test` to get the curr
 
 Request bodies, which must match the backend contract exactly (`taskChanges`, `sprintRequest`, `slackSwitchRequest`, `completeSprintRequest`). Anything that turns untrusted text into links or markup (`safeHref`, `safeGitHubUrl`, `utils/markdown.js`). Date maths (`localIsoDate`, `timelineRange`). Permission-based visibility (`settingsSectionsFor`, `reportsFor`, `canSeeAssistant`).
 
-## 6. Manual verification
+## 6. How to verify a change
 
-The automated checks prove that the code lints, its helpers behave and it builds. They do not prove that a screen works. Before a PR that changes a screen:
+Lint, the unit tests and the build show that the code is sound and its helpers behave. To see that a screen works, open it against a running backend:
 
-1. Run the backend locally from its `main` branch, or from the branch the feature needs, with a fresh database and its dev seed.
-2. Sign in, open the screen, and check the main flow, the empty state, an error (for example, stop the backend) and a user without the permission (a Viewer, or a workspace admin outside the project).
+1. Run the backend locally with a fresh database and its dev seed.
+2. Open the screen and check the main flow, the empty state, an error (for example, stop the backend) and a user without the permission (a Viewer, or a workspace admin outside the project).
 3. For real-time features, use two browser windows with different users.
-4. For read-only states, check a completed or archived project and an archived workspace.
-5. Check both light and dark mode, and a narrow window.
+4. For read-only states, use a completed or archived project and an archived workspace.
+5. Check light and dark mode, and a narrow window.
 
-## 7. Kinds of verification
-
-When you document or report a feature, say which kind of check it had:
-
-| Kind | Meaning |
-| --- | --- |
-| **Automated (CI)** | lint, unit tests of the helpers, build |
-| **Manual, real backend** | clicked through in a browser against the real backend from its `main` branch |
-| **Manual, stand-in** | checked against a mock or a temporary backend (a fake server, a local test rule); the real backend was missing at the time |
-| **Backend integration tests** | the backend's own Testcontainers suite ([integration-tests.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/integration-tests.md)). It tests the API, not this frontend. |
-
-The status line on each feature page uses these words. There is no end-to-end test that runs the frontend against the backend.
-
-## 8. Contributor workflow
+## 7. Contributor workflow
 
 - **Branches.** Never commit to `main`. Use one branch per task, named like `features/<name>-pmp-123`, `UI/<name>`, `fix/<name>` or `docs/<name>`, and open a PR into `main`.
 - **Commits and PRs** are written in English.

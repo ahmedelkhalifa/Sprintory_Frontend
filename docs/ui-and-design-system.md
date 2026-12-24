@@ -173,7 +173,7 @@ What the code does today:
 - Reduced motion is respected (§4).
 - Tables keep header cells; on phones some become one sentence per row (the audit log).
 
-No automated accessibility audit (axe, Lighthouse) is part of CI, and no WCAG conformance level has been verified.
+CI runs no automated accessibility audit (axe, Lighthouse), and the app claims no WCAG conformance level.
 
 ## 10. Shared components
 

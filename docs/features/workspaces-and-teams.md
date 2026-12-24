@@ -1,6 +1,6 @@
 # Workspaces, members, invitations and teams
 
-**Requirements:** R02 workspaces, teams and membership; R03 roles; R04 access control. **Backend:** [workspaces-docs.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/workspaces-docs.md), [teams-docs.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/teams-docs.md), [roles-docs.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/roles-docs.md).
+**Backend:** [workspaces-docs.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/workspaces-docs.md), [teams-docs.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/teams-docs.md), [roles-docs.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/roles-docs.md).
 **Related:** [authentication.md §3.5](../authentication.md#35-invitations) (invitation flow) · [projects-and-permissions.md](projects-and-permissions.md) · [files-and-images.md](files-and-images.md#3-avatars-and-logos) (workspace logo)
 
 ## 1. Workspaces
@@ -20,7 +20,6 @@ A workspace is the top-level container: it holds members, teams, projects and ch
 | API | [workspacesApi.js](../../src/api/workspacesApi.js) |
 | Helpers | [utils/workspace.js](../../src/utils/workspace.js) (`isWorkspaceAdmin`, `isWorkspaceArchived`, `workspacePath`, `findWorkspace`, `parseWorkspaceId`, `ROLE_LABEL`), [utils/myWork.js](../../src/utils/myWork.js), [utils/people.js](../../src/utils/people.js), [utils/page.js](../../src/utils/page.js), [constants/workspaces.js](../../src/constants/workspaces.js) |
 | Tests | `tests/utils.test.js`, `tests/myWork.test.js`, `tests/roles.test.js`, `tests/page.test.js` |
-| Status | Implemented; the backend is in `main`. |
 
 ### How it works
 
@@ -68,7 +67,6 @@ Named groups of workspace members, managed by workspace admins. A team can be ad
 | API | [teamsApi.js](../../src/api/teamsApi.js) |
 | Permissions | workspace admins create, rename, delete and change members; members can look |
 | Tests | none specific to teams; shared helpers in `tests/utils.test.js` |
-| Status | Implemented; the backend is in `main`. |
 
 ### How it works
 
@@ -90,9 +88,8 @@ Named groups of workspace members, managed by workspace admins. A team can be ad
 | Archived workspace | read-only; change controls hidden |
 | Error | `LoadState` with Try again |
 
-## 4. Known limitations
+## 4. Limitations
 
-- **No UI for removing a workspace member or leaving a workspace.** The backend supports both (`DELETE /workspaces/{id}/members/{userId}`); the frontend has no function or button for it.
-- **No pending-invitation list in the frontend.** Sent invitations are not shown or revoked here.
+- **No way to remove a workspace member or leave a workspace.** The backend supports both (`DELETE /workspaces/{id}/members/{userId}`); the frontend has no function or button for it.
+- **No pending-invitation list.** Sent invitations are not shown or revoked here.
 - **Home is assembled per project.** It loads each active project's board, because there is no cross-project "my work" endpoint.
-- **No component tests.** The behaviour above was checked by hand, not by automated tests.

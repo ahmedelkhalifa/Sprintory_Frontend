@@ -2,7 +2,7 @@
 
 Project chat and the workspace Chats page, notifications and preferences, the audit log, and universal search. Comments and mentions on tasks are described in [task-management.md §5](task-management.md#5-comments-mentions-and-history).
 
-**Requirements:** R05 audit log, R26 communication (mentions, chat), R27 notifications. Universal search has no requirement ID of its own. **Backend:** [project-chat-docs.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/project-chat-docs.md), [notifications-docs.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/notifications-docs.md), [audit-log-docs.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/audit-log-docs.md), [search-docs.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/search-docs.md), [mentions-docs.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/mentions-docs.md).
+**Backend:** [project-chat-docs.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/project-chat-docs.md), [notifications-docs.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/notifications-docs.md), [audit-log-docs.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/audit-log-docs.md), [search-docs.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/search-docs.md), [mentions-docs.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/mentions-docs.md).
 **Related:** [architecture.md §9](../architecture.md#9-real-time) (real-time) · [ui-and-design-system.md §7](../ui-and-design-system.md#7-rich-text) (editor)
 
 ## 1. Project chat and workspace Chats
@@ -16,7 +16,6 @@ Project chat and the workspace Chats page, notifications and preferences, the au
 | Helpers | [utils/chat.js](../../src/utils/chat.js) (`chatSocketUrl`, `canOpenProjectChat`, `canWriteChat`, `channelNameError`, channel selection, `CHAT_READ_CHANGED`) |
 | Library | `@stomp/stompjs` |
 | Tests | `tests/chat.test.js`, `tests/notification.test.js` (deep links) |
-| Status | Implemented; the backend is in `main`. |
 
 ### Channels
 
@@ -57,7 +56,6 @@ A 403 or 404 on the project means the caller is no longer a member. A read-only 
 | API | [notificationsApi.js](../../src/api/notificationsApi.js): `listNotifications`, `getUnreadCount`, `openNotification`, `markAllRead`, preferences, watch |
 | Helpers | [utils/notification.js](../../src/utils/notification.js) (`notificationTargetPath`, `isGitHubNotification`), [constants/notifications.js](../../src/constants/notifications.js) |
 | Tests | `tests/notification.test.js` |
-| Status | Implemented; the backend is in `main`. |
 
 ### The bell and the live count
 
@@ -135,8 +133,7 @@ A 403 or 404 on the project means the caller is no longer a member. A read-only 
 - Build a hit's route with `searchResultPath`, **never** from the response's `path`, which is an API path.
 - A team hit opens `…/teams?team=<id>`.
 
-## 6. Known limitations
+## 6. Limitations
 
 - **No full notifications page.** There is no full page and no workspace filter in the bell; the bell has "Load more" only.
-- **Chat sends go over STOMP only.** There is no REST send, so while the socket is down nothing can be sent; the draft stays in the composer. The two-user, multi-channel check from the old notes is manual and not automated.
-- **No component tests.** The bell, chat panel, audit and search pages have no automated tests.
+- **Chat sends go over the live connection only.** There is no REST send, so while the socket is down nothing can be sent; the draft stays in the composer.

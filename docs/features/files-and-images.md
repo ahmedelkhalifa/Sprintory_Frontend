@@ -2,7 +2,7 @@
 
 Task attachments, the project's Files tab, and user avatars with project and workspace logos.
 
-**Requirements:** R25 file attachments and sharing (avatars and logos are an R25 extension in the backend), R38 secure file handling. **Backend:** [attachments-docs.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/attachments-docs.md), [project-files-docs.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/project-files-docs.md), [images-docs.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/images-docs.md), [s3-storage-docs.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/s3-storage-docs.md).
+**Backend:** [attachments-docs.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/attachments-docs.md), [project-files-docs.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/project-files-docs.md), [images-docs.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/images-docs.md), [s3-storage-docs.md](https://github.com/ahmedelkhalifa/Sprintory_Backend/blob/main/docs/s3-storage-docs.md).
 **Related:** [api-integration.md §7](../api-integration.md#7-files) (uploads and downloads) · [integrations.md §3](integrations.md#3-slack) (Slack file copies)
 
 ## 1. Task attachments
@@ -15,7 +15,6 @@ Task attachments, the project's Files tab, and user avatars with project and wor
 | Helpers | [utils/attachment.js](../../src/utils/attachment.js) (`MAX_ATTACHMENT_FILES`, `MAX_ATTACHMENT_MB`, `attachmentKey`, `isProjectFile`, `formatFileSize`), `validateAttachments` in [utils/validation.js](../../src/utils/validation.js) |
 | Permissions | upload with the task's `canEdit`; delete needs `canEdit` and the file's own `canDelete` |
 | Tests | `tests/attachment.test.js` |
-| Status | Implemented; the backend is in `main`. |
 
 ### Upload, download and delete
 
@@ -40,7 +39,6 @@ Task attachments, the project's Files tab, and user avatars with project and wor
 | Helpers | [utils/projectFile.js](../../src/utils/projectFile.js), `validateAttachments` |
 | Permissions | `EDIT_TASKS` uploads and attaches; a file's own `canEdit` renames, describes and deletes |
 | Tests | `tests/projectFile.test.js` |
-| Status | Implemented; the backend is in `main`. |
 
 ### What the tab shows
 
@@ -67,7 +65,6 @@ Task attachments, the project's Files tab, and user avatars with project and wor
 | Components | [PictureField](../../src/components/general/PictureField.jsx), [PictureCropDialog](../../src/components/general/PictureCropDialog.jsx), [UserAvatar](../../src/components/general/UserAvatar.jsx), [ProjectAvatar](../../src/components/projects/ProjectAvatar.jsx), [WorkspaceAvatar](../../src/components/workspace/WorkspaceAvatar.jsx) |
 | Helpers | [utils/picture.js](../../src/utils/picture.js) |
 | Tests | `tests/picture.test.js` |
-| Status | Implemented; the backend is in `main`. |
 
 - **Never put a picture in a bare `<img src>`.** `usePicture` loads it through the client, so an expired login is refreshed first.
   - It makes one request per picture for the whole page.
@@ -82,8 +79,6 @@ Task attachments, the project's Files tab, and user avatars with project and wor
   - project logos: `ProjectAvatar` (Projects list, Home's project rows, Chats list; not the project header);
   - workspace logos: `WorkspaceAvatar` (the sidebar's switcher, the Workspaces page).
 
-## 4. Known limitations
+## 4. Limitations
 
-- **No browser check against S3.** None is recorded in this repository for uploads and downloads with the backend's S3 storage.
-- **Old history entries.** Which history value holds the file name was assumed when attachments were built. Check the history lines for uploads against the backend document.
-- **No component tests.** The tables and dialogs have no automated tests.
+- **Only images are previewed.** Other files are downloaded; there is no in-app viewer for PDFs or documents.
