@@ -8,7 +8,7 @@ import KeyboardArrowDownIcon from "@mui/icons-material/KeyboardArrowDown";
 import KeyboardDoubleArrowDownIcon from "@mui/icons-material/KeyboardDoubleArrowDown";
 
 // Task values as the backend sends them (backend docs/tasks-docs.md).
-// Sprint values are still ASSUMED until the backend has sprints (R14/R15): see docs/archive/dev-docs/tasks.md
+// Sprint values are still ASSUMED until the backend has sprints (R14/R15): see docs/features/task-management.md
 
 export const TASK_TYPES = {
   STORY: { value: "STORY", label: "Story", Icon: BookmarkBorderOutlinedIcon, tone: "success.main" },

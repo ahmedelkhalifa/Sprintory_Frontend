@@ -1,6 +1,6 @@
 import api from "./client";
 
-// The audit log API (audit-log-docs.md, summary in docs/archive/dev-docs/audit-log.md). Read-only: there is no endpoint to
+// The audit log API (audit-log-docs.md, see docs/features/collaboration-and-notifications.md). Read-only: there is no endpoint to
 // create, edit or delete an entry, so none exists here. Both calls are for workspace admins only
 // (403 ACCESS_DENIED for members, 404 for people outside the workspace).
 

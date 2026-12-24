@@ -1,4 +1,4 @@
-// Audit log values as the backend sends them (audit-log-docs.md §4, summary in docs/archive/dev-docs/audit-log.md)
+// Audit log values as the backend sends them (audit-log-docs.md, see docs/features/collaboration-and-notifications.md)
 
 export const AUDIT_AREAS = {
   WORKSPACE: "Workspace",

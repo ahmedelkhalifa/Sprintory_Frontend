@@ -1,4 +1,4 @@
-// Pure helpers for the workspace's Assistant settings (docs/archive/dev-docs/ai.md)
+// Pure helpers for the workspace's Assistant settings (docs/features/assistant-and-ai.md)
 
 const NUMBER = new Intl.NumberFormat("en-US");
 
