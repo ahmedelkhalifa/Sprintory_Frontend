@@ -163,7 +163,7 @@ Short reminders. The feature pages explain each one.
 - **Confirmations** use [ConfirmDialog](src/components/general/ConfirmDialog.jsx): `tone="danger"` to delete or remove, `tone="warning"` for allowed-but-careful (archive), none for an ordinary confirmation. Hand-built dialogs use `ToneDialogTitle`.
 - **Snackbars:** `severity="error"` for a refusal, `"warning"` only for something the user may not do.
 - **Layout constants:** `SHORT_SCREEN` ([media.js](src/theme/media.js)) for short viewports, `HEADER_HEIGHT` for full-height content, `useFillViewport` for surfaces that fill the screen.
-- **Landing page.** [public/welcome/index.html](public/welcome/index.html) is static, with its own CSS and scripts, so the MUI rules don't apply there. It is served at `/welcome/index.html` (the full name; Vite dev answers `/welcome/` with the app). Its working files are in the gitignored `.taste-skill/`.
+- **Landing page.** [public/welcome/index.html](public/welcome/index.html) is static, with its own CSS and scripts, so the MUI rules don't apply there. It is served at `/welcome/index.html` (the full name; Vite dev answers `/welcome/` with the app). The help page [how-to-use.html](public/welcome/how-to-use.html) beside it (tutorial videos and the user guide) uses the same kit; how to add a video is in [docs/configuration-and-deployment.md](docs/configuration-and-deployment.md#6-static-assets-and-the-landing-page). Their addresses are in [utils/landing.js](src/utils/landing.js). Its working files are in the gitignored `.taste-skill/`.
 - **Product and direction records:** [PRODUCT.md](PRODUCT.md) and `.impeccable/` (the old guide also named a DESIGN.md, which is not in the repository).
 
 ## Conventions

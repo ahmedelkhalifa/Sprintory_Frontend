@@ -53,11 +53,21 @@ The app uses `BrowserRouter`, so **every unknown path must serve `index.html`**.
 | Path | What it is |
 | --- | --- |
 | [public/welcome/index.html](../public/welcome/index.html) + `public/welcome/assets/` | The public marketing page. It is static, with its own CSS and scripts and no React. It ships with the app at `/welcome/index.html`. Use the full file name: in development Vite answers `/welcome/` with the app. A signed-out visitor at `/` is sent there with a full page load. Its buttons go to `/register` and `/login`. |
+| [public/welcome/how-to-use.html](../public/welcome/how-to-use.html) + `public/welcome/guide/` | The help page, in the landing page's design: the tutorial videos and the written user guide, with the guide as a PDF. It is linked from the landing page and from the app's account menu, where it opens in a new tab. |
 | `public/welcome/favicon.svg`, `share.jpg` | The landing page's icon and social preview |
 | `public/images/` | Pictures used on the auth pages |
 | [src/assets/jira-import-guide/](../src/assets/jira-import-guide/) | Screenshots for the Jira export guide, bundled by Vite |
 
 The landing page's working files (`.taste-skill/`) are gitignored.
+
+The app takes both addresses from [utils/landing.js](../src/utils/landing.js).
+
+**The help page's files** are in `public/welcome/guide/`: `videos/`, `img/` (screenshots, also the videos' preview pictures) and `sprintory-user-guide.pdf`. The PDF has the same text as the page, so change both.
+
+- **To add a video:** put the file in `videos/`, add a row to the list in the page, and add its text and moments under the same number in the script at the end of the page.
+- **Links into the page:** `#video-03` opens a video, `#backlog` a section of the guide.
+- **To serve the videos from somewhere else:** replace `guide/videos/` in the rows and in the player.
+- **The host** must serve `/welcome/...` as real files before its fallback to the app, and support range requests, so people can skip within a video.
 
 ## 7. Deployment
 

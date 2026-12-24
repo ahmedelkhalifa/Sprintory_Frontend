@@ -94,7 +94,7 @@ In `sx` the theme's spacing unit is 4px, so `borderRadius` 1 / 1.5 / 2 / 3 means
 - **Top bar.** Quiet:
   - the name at 17px semibold;
   - a white search field with `Ctrl` `K` as [Key](../src/components/general/Key.jsx) caps;
-  - the colour mode switch, the bell ([NotificationBell](../src/components/layouts/NotificationBell.jsx)) and the user's 32px avatar (its menu has the name, email and Log out).
+  - the colour mode switch, the bell ([NotificationBell](../src/components/layouts/NotificationBell.jsx)) and the user's 32px avatar (its menu has the name, email, How to use and Log out).
 - **Ask Rin.** The floating button in the bottom-right corner (see [features/assistant-and-ai.md](features/assistant-and-ai.md#5-ask-rin-floating-panel)).
 
 [AuthLayout](../src/components/layouts/AuthLayout.jsx) is exactly one screen tall, and only its form column scrolls. [PageLayout](../src/components/layouts/PageLayout.jsx) and [PageHeader](../src/components/general/PageHeader.jsx) frame ordinary pages.
@@ -191,4 +191,4 @@ CI runs no automated accessibility audit (axe, Lighthouse), and the app claims n
 
 ## 11. The landing page
 
-[public/welcome/index.html](../public/welcome/index.html) is a static marketing page with its own CSS and scripts in `public/welcome/assets/`. **The MUI rules above don't apply to it**, and the app never loads its files. See [configuration-and-deployment.md](configuration-and-deployment.md#6-static-assets-and-the-landing-page).
+[public/welcome/index.html](../public/welcome/index.html) is a static marketing page with its own CSS and scripts in `public/welcome/assets/`. The help page [how-to-use.html](../public/welcome/how-to-use.html) shares them. **The MUI rules above don't apply to these pages**, and the app never loads their files. See [configuration-and-deployment.md](configuration-and-deployment.md#6-static-assets-and-the-landing-page).

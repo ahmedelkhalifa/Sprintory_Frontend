@@ -1,0 +1,789 @@
+<!doctype html>
+<html lang="en" data-type="software" data-radius="soft" data-ground="sand" data-buttons="arrow" data-motion>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>How to use Sprintory: video tutorials and user guide</title>
+<meta name="description" content="13 short videos and a written guide to projects, sprints, boards, reports and workspaces in Sprintory.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="How to use Sprintory: video tutorials and user guide">
+<meta property="og:description" content="13 short videos and a written guide to projects, sprints, boards, reports and workspaces.">
+<meta property="og:image" content="share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#eef0f3">
+<meta name="site-kind" content="software">
+<meta name="page-type" content="software">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Funnel+Display:wght@400..700&family=Funnel+Sans:wght@400..600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/system.css">
+<link rel="stylesheet" href="assets/ui/cards.css">
+<link rel="stylesheet" href="assets/motion/motion.css">
+<link rel="stylesheet" href="assets/backgrounds/backgrounds.css">
+<link rel="stylesheet" href="assets/layout/layout.css">
+<link rel="stylesheet" href="assets/icons/icon.css">
+<style>
+:root {
+  --p-bg: #eef0f3; --p-surface: #e2e5ea; --p-ink: #0b0c0e; --p-muted: #5d6470;
+  --p-accent: #1f2de6; --p-accent-ink: #ffffff; --p-action: #1f2de6; --p-action-ink: #ffffff;
+  --p-inv-bg: #0b0c0e; --p-inv-surface: #17181a; --p-inv-ink: #eef0f3; --p-inv-muted: #8e8f92;
+  --p-inv-accent: #eef0f3; --p-inv-accent-ink: #0b0c0e; --p-inv-action: #eef0f3; --p-inv-action-ink: #0b0c0e;
+  --font-display: "Funnel Display", system-ui, sans-serif;
+  --font-text: "Funnel Sans", system-ui, sans-serif;
+  --font-mono: "DM Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --display-weight: 400;
+  --display-tracking: -0.03em;
+  --display-tracking-xl: -0.04em;
+  --ly-scale: 0.98;
+}
+</style>
+<link rel="stylesheet" href="assets/ui/base.css">
+<link rel="stylesheet" href="assets/ui/window/fragment.css">
+<link rel="stylesheet" href="assets/ui/doc/fragment.css">
+<link rel="stylesheet" href="assets/ui/stat/fragment.css">
+<link rel="stylesheet" href="assets/ui/checklist/fragment.css">
+<link rel="stylesheet" href="assets/ui/toggles/fragment.css">
+<link rel="stylesheet" href="assets/ui/notify/fragment.css">
+<link rel="stylesheet" href="assets/ui/chat/fragment.css">
+<link rel="stylesheet" href="assets/diagrams/diagram.css">
+<!-- page CSS: the player, its list and the guide's text; everything else is the landing page's system -->
+<style>
+.mark.sp-mark { background: var(--p-action); -webkit-mask: url("favicon.svg") center / contain no-repeat; mask: url("favicon.svg") center / contain no-repeat; }
+  @media (max-width: 379px) { .closing__cta .btn--xl { padding-inline: var(--s-4); font-size: var(--t-body); } }
+  .sp-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+  /* a section as tall as its content */
+  main > .section.sp-flow { height: auto; min-height: 0; }
+  main > .section.sp-flow > .wrap { display: block; height: auto; }
+  main > .section.sp-guide { padding-top: var(--s-8); }
+  .sp-top { margin-bottom: var(--s-6); }
+  .section-head .sp-top__links { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-6); font-size: var(--t-body); }
+  .sp-top__links .link { min-height: 44px; }
+  /* a phone's bar has room for the name and the menu; the menu holds the buttons */
+  @media (max-width: 639px) { .nav:not(.is-open) .nav__actions { display: none; } .nav:not(.is-open) .nav__actions + .nav__toggle { margin-left: auto; } }
+
+  /* ---- the player beside its list */
+  .sp-watchroom { display: grid; gap: var(--s-6); }
+  @media (min-width: 1024px) { .sp-watchroom { grid-template-columns: minmax(0, 8fr) minmax(0, 4fr); align-items: start; } }
+  .sp-player { min-width: 0; scroll-margin-top: calc(var(--nav) + var(--s-5)); }
+  .sp-player video { width: 100%; height: auto; aspect-ratio: 16 / 10; background: #fff; border-radius: var(--r-lg);
+                     box-shadow: 0 0 0 1px var(--line), 0 24px 60px -36px rgb(0 0 0 / .45); }
+  .sp-now { display: flex; justify-content: space-between; align-items: start; gap: var(--s-3) var(--s-6); margin-top: var(--s-5); }
+  .sp-now__text { display: grid; gap: var(--s-1); }
+  .sp-now > p { flex: none; }
+  @media (max-width: 767px) { .sp-now { display: grid; } }
+  .sp-moments { margin-top: var(--s-5); padding-top: var(--s-4); border-top: 1px solid var(--line); }
+  .sp-moments ol { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); column-gap: var(--s-5); margin-top: var(--s-2); }
+  .sp-moments button { display: flex; align-items: center; gap: var(--s-3); width: 100%; min-height: 44px; padding: 0; border: 0; background: none; text-align: left; cursor: pointer; }
+  .sp-moments button span { font: 400 var(--t-label)/1 var(--font-mono); color: var(--action); min-width: 4ch; }
+  .sp-moments button:hover { text-decoration: underline; text-underline-offset: 4px; }
+
+  .sp-list { display: grid; }
+  .sp-list h3 { font-family: var(--font-text); font-size: var(--t-label); letter-spacing: .01em; padding: 0 var(--s-3); margin: var(--s-4) 0 var(--s-1); }
+  .sp-list h3:first-child { margin-top: 0; }
+  .sp-list li { scroll-margin-top: calc(var(--nav) + var(--s-5)); }
+  .sp-list a { display: flex; align-items: center; gap: var(--s-3); min-height: 44px; padding: var(--s-1) var(--s-3); border-radius: var(--r-btn); transition: background-color var(--dur) var(--ease); }
+  .sp-list a > span { flex: 1; line-height: 1.3; }
+  .sp-list i { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--p-surface); }
+  .sp-list i svg, .sp-watch svg { width: 10px; height: 10px; }
+  .sp-list time { font: 400 var(--t-label)/1 var(--font-mono); color: var(--muted); }
+  .sp-list a:hover { background: var(--p-surface); }
+  .sp-list a[aria-current] { background: var(--ink); color: var(--bg); }
+  .sp-list a[aria-current] i { background: var(--bg); color: var(--ink); }
+  .sp-list a[aria-current] time { color: inherit; }
+
+  /* ---- the guide: contents beside the text */
+  .sp-toc summary, .sp-moments summary { font-weight: 500; cursor: pointer; min-height: 44px; display: flex; align-items: center; justify-content: space-between; list-style: none; }
+  .sp-moments summary { min-height: 32px; }
+  .sp-toc summary::-webkit-details-marker, .sp-moments summary::-webkit-details-marker { display: none; }
+  .sp-toc summary::after, .sp-moments summary::after { content: "+"; font: 400 20px/1 var(--font-text); }
+  .sp-toc[open] summary::after, .sp-moments[open] summary::after { content: "\2212"; }
+  .sp-toc { border-block: 1px solid var(--line); margin-bottom: var(--s-7); }
+  .sp-toc ol { padding-bottom: var(--s-3); }
+  .sp-toc a { display: flex; align-items: center; min-height: 44px; color: var(--muted); }
+  .sp-toc a:hover, .sp-toc a[aria-current] { color: var(--ink); }
+  .sp-toc a[aria-current] { font-weight: 500; }
+  @media (min-width: 1024px) {
+    .sp-doc { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 8fr); column-gap: calc(100% / 12); }
+    .sp-toc { position: sticky; top: calc(var(--nav) + var(--s-5)); align-self: start; margin: 0; border: 0; max-height: calc(100vh - var(--nav) - var(--s-7)); overflow-y: auto; }
+    .sp-toc summary { display: none; }
+    .sp-toc a { min-height: 34px; line-height: 1.3; }
+  }
+  .sp-doc__body { min-width: 0; }
+  .sp-doc__part { scroll-margin-top: calc(var(--nav) + var(--s-5)); }
+  .sp-doc__part + .sp-doc__part { margin-top: var(--s-8); padding-top: var(--s-7); border-top: 1px solid var(--line); }
+  .sp-doc__part > * + * { margin-top: var(--s-4); }
+  .sp-doc__part > h4 { margin-top: var(--s-7); }
+  .sp-doc__part > h4 + * { margin-top: var(--s-3); }
+  .sp-doc__part > :is(p, ul, ol) { max-width: 68ch; }
+  .sp-doc__part :is(ul, ol) { padding-left: 1.3em; }
+  .sp-doc__part ul { list-style: disc; }
+  .sp-doc__part ul ul { list-style: circle; margin-top: var(--s-2); }
+  .sp-doc__part ol { list-style: decimal; }
+  .sp-doc__part li + li { margin-top: var(--s-2); }
+  .sp-doc__part li::marker { color: var(--muted); }
+  .sp-doc__part b { font-weight: 600; }
+  .sp-doc__part :is(p, li) a:not(.link) { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line-strong); }
+  .sp-doc__part :is(p, li) a:not(.link):hover { text-decoration-color: currentColor; }
+  .sp-doc__part :is(kbd, code) { font: 400 .88em/1 var(--font-mono); padding: 2px 6px; border-radius: 4px; background: var(--p-surface); }
+  .sp-watch { min-height: 44px; }
+  .sp-watch::after { content: none; }
+  .sp-watch svg { flex: none; }
+  .sp-tip { padding-left: var(--s-4); border-left: 2px solid var(--action); }
+  .sp-tip b { display: block; }
+  .sp-shot { display: block; max-width: 760px; margin-block: var(--s-5) var(--s-6); border-radius: var(--r-md); overflow: hidden; box-shadow: 0 0 0 1px var(--line); }
+  .sp-shot img { width: 100%; background: #fff; }
+  .sp-table { position: relative; overflow-x: auto; }
+  .sp-table table { width: 100%; border-collapse: collapse; font-size: var(--t-small); line-height: 1.45; }
+  .sp-table :is(th, td) { padding: var(--s-3) var(--s-4) var(--s-3) 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+  .sp-table th { font-weight: 500; color: var(--muted); }
+  .sp-table .c { text-align: center; }
+  @media (max-width: 767px) { .sp-table table:has(th:nth-child(3)) { min-width: 640px; } }
+</style>
+</head>
+<body>
+<!-- The landing page's help page, in the same system (see index.html). It is read, not presented, so its
+     two sections are as tall as their content instead of one screen each. -->
+
+<header class="nav">
+  <div class="wrap nav__bar">
+    <a class="skip-link" href="#top">Skip to content</a>
+    <a class="nav__logo" href="index.html"><span class="mark sp-mark" aria-hidden="true"></span>Sprintory</a>
+    <nav class="nav__links" aria-label="Main">
+      <div class="nav__item">
+        <a class="nav__link" href="index.html#board">Product <svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <div class="nav__menu">
+          <div class="wrap grid">
+            <div class="menu-col span-3">
+              <p class="t-label">Plan</p>
+              <a href="index.html#board">Backlog<span>Rank the work for a sprint</span></a>
+              <a href="index.html#scrum">Sprints<span>Capacity, goal, completion</span></a>
+              <a href="index.html#tour">Charter<span>Goals, scope, stakeholders</span></a>
+            </div>
+            <div class="menu-col span-3">
+              <p class="t-label">Track</p>
+              <a href="index.html#scrum">Board<span>Columns with WIP limits</span></a>
+              <a href="index.html#tour">Reports<span>Burndown and velocity</span></a>
+              <a href="index.html#tour">Chat<span>Talk inside the project</span></a>
+            </div>
+            <a class="menu-card span-3 start-10" href="index.html#ai">
+              <div class="panel" style="--p-h: 160px">
+                <div class="stage stage--fade-br"><div class="at-corner" style="--ax: 24px; --ay: 24px">
+                  <div class="ui ui-notify" data-ui="notify" data-ui-still>
+                    <ul class="ui-notify__list" data-notify-list>
+                      <li class="ui-note"><span class="ui-agent ui-note__av" aria-hidden="true"></span><span class="ui-note__text"><span class="ui-note__title">Estimate for SHOP-57<time>now</time></span><span class="ui-note__body">5 points suggested</span></span><span class="ui-btn ui-btn--sm ui-note__btn">Accept</span></li>
+                    </ul>
+                  </div>
+                </div></div>
+              </div>
+              <span class="t-card">AI in the project</span>
+              <span class="t-small muted">Plans, estimates and catches up</span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="nav__item"><a class="nav__link" href="index.html#scrum">Scrum</a></div>
+      <div class="nav__item"><a class="nav__link" href="index.html#ai">AI</a></div>
+      <div class="nav__item"><a class="nav__link" href="how-to-use.html" aria-current="page">How to use</a></div>
+      <div class="nav__item"><a class="nav__link" href="index.html#faq">Questions</a></div>
+    </nav>
+    <div class="nav__actions">
+      <a class="nav__link" href="/login">Log in</a>
+      <a class="btn btn--primary" href="/register">Create your workspace</a>
+    </div>
+    <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Menu">
+      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+</header>
+
+<main id="top">
+  <!-- VIDEOS. A row is a plain link to its file, so the list also works without the script.
+       To add a video: a row here, and its text and moments in the script at the end of the page. -->
+  <section class="section sp-flow" id="videos" aria-labelledby="videos-h">
+    <div class="wrap">
+      <div class="section-head section-head--row sp-top">
+        <div>
+          <h1 class="t-h2" id="videos-h">How to use Sprintory</h1>
+          <p>13 short videos, 9 minutes in all, and a written guide with the steps.</p>
+        </div>
+        <p class="sp-top__links">
+          <a class="link" href="#guide">Read the guide</a>
+          <a class="link" href="guide/sprintory-user-guide.pdf" download>Download the PDF</a>
+        </p>
+      </div>
+      <div class="sp-watchroom">
+        <div class="sp-player" id="player">
+          <video controls playsinline preload="none" width="1440" height="900" poster="guide/img/home.png" src="guide/videos/01-getting-around.mp4" aria-labelledby="now-h"></video>
+          <div class="sp-now">
+            <div class="sp-now__text">
+              <h2 class="t-card" id="now-h" aria-live="polite">Getting around Sprintory</h2>
+              <p id="now-about">Sign in, then find your way through Home, the sidebar, search and notifications.</p>
+            </div>
+            <p id="now-next" hidden><a class="link" href="#video-02"></a></p>
+          </div>
+          <details class="sp-moments" id="now-moments" hidden>
+            <summary>In this video</summary>
+            <ol></ol>
+          </details>
+        </div>
+        <div class="sp-list" role="group" aria-label="All videos">
+          <h3 class="t-label muted">Start here</h3>
+          <ul>
+            <li id="video-01"><a href="guide/videos/01-getting-around.mp4" data-video="01" data-poster="guide/img/home.png" aria-current="true"><i><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.8v8.4L10 6z" fill="currentColor"/></svg></i><span>Getting around Sprintory</span><time>0:47</time></a></li>
+            <li id="video-02"><a href="guide/videos/02-projects-and-people.mp4" data-video="02" data-poster="guide/img/projects.png"><i><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.8v8.4L10 6z" fill="currentColor"/></svg></i><span>Create a project and add people</span><time>0:54</time></a></li>
+          </ul>
+          <h3 class="t-label muted">Plan and do the work</h3>
+          <ul>
+            <li id="video-03"><a href="guide/videos/03-backlog-and-sprints.mp4" data-video="03" data-poster="guide/img/backlog.png"><i><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.8v8.4L10 6z" fill="currentColor"/></svg></i><span>Backlog and sprint planning</span><time>1:01</time></a></li>
+            <li id="video-04"><a href="guide/videos/04-board-and-tasks.mp4" data-video="04" data-poster="guide/img/board.png"><i><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.8v8.4L10 6z" fill="currentColor"/></svg></i><span>The Board and working on a task</span><time>0:58</time></a></li>
+            <li id="video-09"><a href="guide/videos/09-kanban-and-files.mp4" data-video="09" data-poster="guide/img/kanban.png"><i><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.8v8.4L10 6z" fill="currentColor"/></svg></i><span>Kanban, WIP limits and files</span><time>0:34</time></a></li>
+            <li id="video-05"><a href="guide/videos/05-timeline-and-milestones.mp4" data-video="05" data-poster="guide/img/timeline.png"><i><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.8v8.4L10 6z" fill="currentColor"/></svg></i><span>Timeline and milestones</span><time>0:39</time></a></li>
+            <li id="video-10"><a href="guide/videos/10-chat-and-notifications.mp4" data-video="10" data-poster="guide/img/chat.png"><i><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.8v8.4L10 6z" fill="currentColor"/></svg></i><span>Chat and notifications</span><time>0:20</time></a></li>
+          </ul>
+          <h3 class="t-label muted">Follow progress</h3>
+          <ul>
+            <li id="video-06"><a href="guide/videos/06-reports.mp4" data-video="06" data-poster="guide/img/reports.png"><i><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.8v8.4L10 6z" fill="currentColor"/></svg></i><span>Reports and exports</span><time>0:45</time></a></li>
+            <li id="video-07"><a href="guide/videos/07-allocations-and-workload.mp4" data-video="07" data-poster="guide/img/workload.png"><i><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.8v8.4L10 6z" fill="currentColor"/></svg></i><span>Allocations and workload</span><time>0:35</time></a></li>
+            <li id="video-08"><a href="guide/videos/08-project-health.mp4" data-video="08" data-poster="guide/img/overview.png"><i><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.8v8.4L10 6z" fill="currentColor"/></svg></i><span>Project health</span><time>0:21</time></a></li>
+          </ul>
+          <h3 class="t-label muted">Run the project and workspace</h3>
+          <ul>
+            <li id="video-11"><a href="guide/videos/11-settings-and-integrations.mp4" data-video="11" data-poster="guide/img/integrations.png"><i><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.8v8.4L10 6z" fill="currentColor"/></svg></i><span>Settings and integrations</span><time>0:43</time></a></li>
+            <li id="video-12"><a href="guide/videos/12-complete-and-handover.mp4" data-video="12" data-poster="guide/img/closure.png"><i><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.8v8.4L10 6z" fill="currentColor"/></svg></i><span>Complete a project and hand it over</span><time>0:48</time></a></li>
+            <li id="video-13"><a href="guide/videos/13-workspace-admin.mp4" data-video="13" data-poster="guide/img/members.png"><i><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.8v8.4L10 6z" fill="currentColor"/></svg></i><span>Members, teams and the audit log</span><time>0:44</time></a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- THE GUIDE: the same text as the PDF -->
+  <section class="section sp-flow sp-guide" id="guide" aria-labelledby="guide-h">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="guide-h">The written guide</h2>
+        <p>The steps for each task, who can do them, and the video that shows it.</p>
+      </div>
+      <div class="sp-doc">
+        <details class="sp-toc" id="toc" open>
+          <summary>Contents</summary>
+          <nav aria-label="Guide contents"><ol><li><a href="#start">Getting started</a></li><li><a href="#concepts">Key ideas and roles</a></li><li><a href="#projects">Projects and people</a></li><li><a href="#backlog">Backlog and sprints (Scrum)</a></li><li><a href="#tasks">The Board and tasks</a></li><li><a href="#kanban">Kanban projects</a></li><li><a href="#timeline">Timeline and milestones</a></li><li><a href="#time">Logging time</a></li><li><a href="#reports">Reports and exports</a></li><li><a href="#capacity">Team capacity and project health</a></li><li><a href="#collab">Chat, files and notifications</a></li><li><a href="#settings">Settings and integrations</a></li><li><a href="#lifecycle">Completing a project</a></li><li><a href="#admin">Workspace administration</a></li><li><a href="#permissions">Who can do what</a></li><li><a href="#faq">Common questions</a></li></ol></nav>
+        </details>
+        <div class="sp-doc__body">
+        <section class="sp-doc__part" id="start" aria-labelledby="start-h">
+          <h3 id="start-h">Getting started</h3>
+          <p><a class="link sp-watch" href="#video-01"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.8v8.4L10 6z" fill="currentColor"/></svg><span>Watch: Getting around Sprintory</span><span class="muted">0:47</span></a></p>
+          
+          <h4>Signing in</h4>
+          <ol>
+            <li>Open Sprintory and enter your <b>email address</b> and <b>password</b>, or click <b>Continue with Google</b>.</li>
+            <li>Tick <b>Keep me signed in</b> on your own computer to stay signed in.</li>
+            <li>Forgot your password? Click <b>Forgot password?</b> and follow the link in the email.</li>
+          </ol>
+          <p>New users click <b>Create account</b>, fill in their name, email and password, and confirm the account with the link Sprintory emails them. If someone invited you, open the link in the invitation email: it takes you straight into their workspace.</p>
+          <a class="sp-shot" href="guide/img/login.png" target="_blank" rel="noopener" aria-label="Open the screenshot full size: The sign-in page"><img src="guide/img/login.png" alt="The sign-in page" width="1440" height="900" loading="lazy" decoding="async"></a>
+          
+          <h4>Finding your way around</h4>
+          <ul>
+            <li><b>Top bar:</b> the search field (<kbd>Ctrl</kbd> + <kbd>K</kbd>), light / dark mode, the notification bell and your account menu (profile, Log out).</li>
+            <li><b>Sidebar:</b> the <b>workspace switcher</b> at the top, then <b>Home</b>, <b>Projects</b>, <b>Chats</b>, <b>Teams</b>, <b>Audit log</b> (admins), and your personal <b>Settings</b> at the bottom. Collapse it with the menu button at the top left.</li>
+            <li><b>Home</b> shows your projects (with their health and the running sprint), the tasks <b>assigned to you</b> grouped by Due soon / In progress / To do, and <b>Recent updates</b>.</li>
+          </ul>
+          <a class="sp-shot" href="guide/img/home.png" target="_blank" rel="noopener" aria-label="Open the screenshot full size: Home: your projects, the work assigned to you and recent updates"><img src="guide/img/home.png" alt="Home: your projects, the work assigned to you and recent updates" width="1440" height="900" loading="lazy" decoding="async"></a>
+          
+          <h4>Searching</h4>
+          <p>Press <kbd>Ctrl</kbd> + <kbd>K</kbd> (or <kbd>/</kbd>) and type at least two characters. Results are grouped into tasks, projects, teams and people. Use the chips at the top to search <b>this workspace</b>, <b>all workspaces</b> or <b>this project</b>. Press <kbd>Enter</kbd> for the full results page.</p>
+          <a class="sp-shot" href="guide/img/search.png" target="_blank" rel="noopener" aria-label="Open the screenshot full size: Search with Ctrl + K"><img src="guide/img/search.png" alt="Search with Ctrl + K" width="1440" height="900" loading="lazy" decoding="async"></a>
+        </section>
+        <section class="sp-doc__part" id="concepts" aria-labelledby="concepts-h">
+          <h3 id="concepts-h">Key ideas and roles</h3>
+          <ul>
+            <li><b>Workspace</b>: your organisation. It holds people, teams and projects. You can belong to several workspaces and switch between them in the sidebar.</li>
+            <li><b>Project</b>: a body of work with its own key (for example <code>MBA</code>), so tasks are numbered <code>MBA-1</code>, <code>MBA-2</code>… A project is either:
+              <ul>
+                <li><b>Scrum</b>: work is planned in <b>sprints</b> (usually two weeks), with a backlog, burndown and velocity.</li>
+                <li><b>Kanban</b>: one continuous board with optional work-in-progress (WIP) limits, no sprints.</li>
+              </ul>
+            </li>
+            <li><b>Task</b>: a Story, Task or Bug, with a status (its board column), people, priority, story points, dates, labels, a milestone, subtasks, files and comments.</li>
+            <li><b>Milestone</b>: a target date that a group of tasks must reach.</li>
+            <li><b>Roles</b> are given per project:</li>
+          </ul>
+          <div class="sp-table" role="region" aria-label="Project roles" tabindex="0"><table>
+            <tr><th scope="col">Role</th><th scope="col">In short</th></tr>
+            <tr><td><b>Project Manager</b></td><td>Manages settings, members, roles, integrations, allocations, completing and archiving. Can also work on tasks.</td></tr>
+            <tr><td><b>Product Owner</b> (Scrum)</td><td>Owns and orders the backlog, milestones and the project charter. Can cancel a sprint.</td></tr>
+            <tr><td><b>Scrum Master</b> (Scrum)</td><td>Plans, starts and completes sprints and runs retrospectives.</td></tr>
+            <tr><td><b>Developer</b> (called Member in Kanban)</td><td>Creates and works on tasks, comments and logs time.</td></tr>
+            <tr><td><b>Viewer</b></td><td>Read-only access. Can't be combined with other roles.</td></tr>
+          </table></div>
+          <p>A person can hold several roles. The full list of rights is in <a href="#permissions">Who can do what</a>.</p>
+        </section>
+        <section class="sp-doc__part" id="projects" aria-labelledby="projects-h">
+          <h3 id="projects-h">Projects and people</h3>
+          <p><a class="link sp-watch" href="#video-02"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.8v8.4L10 6z" fill="currentColor"/></svg><span>Watch: Create a project and add people</span><span class="muted">0:54</span></a></p>
+          
+          <h4>The Projects page</h4>
+          <p><b>Projects</b> in the sidebar lists the workspace's projects with their members, <b>health</b> and <b>status</b>. Use the tabs (All, Active, Completed, Archived) and the search field to find one.</p>
+          <a class="sp-shot" href="guide/img/projects.png" target="_blank" rel="noopener" aria-label="Open the screenshot full size: The Projects page"><img src="guide/img/projects.png" alt="The Projects page" width="1440" height="900" loading="lazy" decoding="async"></a>
+          
+          <h4>Creating a project</h4>
+          <ol>
+            <li>Click <b>Create project</b>.</li>
+            <li>Type a <b>Project name</b>. A <b>Project key</b> (2–10 letters or digits) is suggested; change it if you like.</li>
+            <li>Choose <b>Scrum</b> or <b>Kanban</b> and add an optional description.</li>
+            <li>Click <b>Create project</b>. You become its Project Manager.</li>
+          </ol>
+          <p class="sp-tip"><b>Choose carefully</b> The key and the template can't be changed later. The name and description can.</p>
+          <a class="sp-shot" href="guide/img/create-project.png" target="_blank" rel="noopener" aria-label="Open the screenshot full size: Creating a project"><img src="guide/img/create-project.png" alt="Creating a project" width="1440" height="900" loading="lazy" decoding="async"></a>
+          
+          <h4>The project Overview</h4>
+          <p>Each project has tabs: <b>Overview</b>, Chat, Backlog (Scrum), Board, Timeline, Sprints (Scrum), Reports, Files and Settings. The Overview holds the description, <b>goals</b> with success measures, <b>scope</b>, <b>stakeholders</b>, and on the right the <b>Status</b> (health) card, <b>Team capacity</b>, <b>Milestones</b> and <b>Project members</b>.</p>
+          <a class="sp-shot" href="guide/img/overview.png" target="_blank" rel="noopener" aria-label="Open the screenshot full size: A project's Overview"><img src="guide/img/overview.png" alt="A project's Overview" width="1440" height="900" loading="lazy" decoding="async"></a>
+          
+          <h4>Adding people and changing roles</h4>
+          <ol>
+            <li>Click the members' faces in the project header, or go to <b>Settings → People and access</b>.</li>
+            <li>Click <b>Add people</b>, tick the people and click <b>Add N people</b>. They join as Developers / Members. <b>Add team</b> adds a whole team at once.</li>
+            <li>To change a role, click the roles icon next to the person, tick the roles and save.</li>
+            <li>To remove someone, click the remove icon next to them.</li>
+          </ol>
+          <a class="sp-shot" href="guide/img/people.png" target="_blank" rel="noopener" aria-label="Open the screenshot full size: Settings → People and access"><img src="guide/img/people.png" alt="Settings → People and access" width="1440" height="900" loading="lazy" decoding="async"></a>
+        </section>
+        <section class="sp-doc__part" id="backlog" aria-labelledby="backlog-h">
+          <h3 id="backlog-h">Backlog and sprints (Scrum)</h3>
+          <p><a class="link sp-watch" href="#video-03"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.8v8.4L10 6z" fill="currentColor"/></svg><span>Watch: Backlog and sprint planning</span><span class="muted">1:01</span></a></p>
+          
+          <h4>The Backlog</h4>
+          <p>The <b>Backlog</b> tab shows the running sprint, then planned sprints, then the backlog itself. Each sprint shows its dates, size, people and progress ("2 of 29 pts done"), and warns in amber about unestimated tasks, going over capacity or a passed end date. Click the arrow next to a heading to fold it.</p>
+          <a class="sp-shot" href="guide/img/backlog.png" target="_blank" rel="noopener" aria-label="Open the screenshot full size: The Backlog with the running and a planned sprint"><img src="guide/img/backlog.png" alt="The Backlog with the running and a planned sprint" width="1440" height="900" loading="lazy" decoding="async"></a>
+          <ul>
+            <li><b>Add a task:</b> type in the <b>Add a task…</b> row of the backlog and press <kbd>Enter</kbd>. Pick the type (Story, Task, Bug) with the icon in front.</li>
+            <li><b>Plan a sprint:</b> drag tasks by their handle (it appears on hover) into a planned sprint, or use a row's <b>⋯ → Move to …</b>.</li>
+            <li><b>Order the backlog:</b> drag rows up or down (Product Owner).</li>
+            <li><b>Open a task:</b> click its row. The task opens in a side panel.</li>
+            <li><b>Filter:</b> search by title or key, or use <b>Filter</b> (type, priority, people, labels, milestone, overdue, blocked).</li>
+          </ul>
+          
+          <h4>Creating and starting a sprint</h4>
+          <ol>
+            <li>The Scrum Master clicks <b>Create sprint</b>. Dates follow on from the last sprint (the project's sprint length, 14 days by default).</li>
+            <li>Open the sprint's <b>⋯ → Edit sprint</b> to set its name, goal, dates and <b>capacity</b>. Sprintory suggests a capacity from the team's average velocity and each person's available days.</li>
+            <li>Drag tasks in, then click <b>Start sprint</b>. A sprint needs a <b>goal</b> and at least one task. Only one sprint can run at a time.</li>
+          </ol>
+          
+          <h4>The Sprints tab</h4>
+          <p>Shows the running sprint (goal, a strip of its days, work done, scope changes since the start), then planned and ended sprints with their results. Click an ended sprint to see what it delivered.</p>
+          <a class="sp-shot" href="guide/img/sprints.png" target="_blank" rel="noopener" aria-label="Open the screenshot full size: The Sprints tab"><img src="guide/img/sprints.png" alt="The Sprints tab" width="1440" height="900" loading="lazy" decoding="async"></a>
+          
+          <h4>Completing a sprint</h4>
+          <ol>
+            <li>On the <b>Board</b>, click <b>Complete sprint</b> (Scrum Master).</li>
+            <li>Check the done and unfinished points and tasks.</li>
+            <li>Answer <b>Sprint Goal achieved?</b> (Yes / Partially / No) and add an optional note.</li>
+            <li>Choose where unfinished work goes: the <b>top of the backlog</b>, the <b>next planned sprint</b>, or a <b>new sprint</b>. Click <b>Complete sprint</b>.</li>
+          </ol>
+          <p>The Product Owner or Project Manager can instead <b>cancel</b> a sprint from the ⋯ menu, with a reason. A cancelled sprint doesn't count towards velocity.</p>
+          <a class="sp-shot" href="guide/img/complete-sprint.png" target="_blank" rel="noopener" aria-label="Open the screenshot full size: Completing a sprint"><img src="guide/img/complete-sprint.png" alt="Completing a sprint" width="1440" height="900" loading="lazy" decoding="async"></a>
+          
+          <h4>Retrospectives</h4>
+          <p>After a sprint ends, a manager clicks <b>Create retro</b> on the Sprints tab or the sprint's page. The retro board has three columns: <b>What went well?</b>, <b>What held us back?</b> and <b>What could we try next?</b>.</p>
+          <ul>
+            <li>Everyone except Viewers adds cards and has <b>3 votes</b> to pick what matters most. Sort by <b>Most votes</b>.</li>
+            <li>Turn a card into an <b>action</b>. Actions are real tasks with an owner, so they don't get lost.</li>
+            <li>A manager clicks <b>Close retro</b> when done; it becomes read-only.</li>
+          </ul>
+          <a class="sp-shot" href="guide/img/retro.png" target="_blank" rel="noopener" aria-label="Open the screenshot full size: A retrospective board"><img src="guide/img/retro.png" alt="A retrospective board" width="1440" height="900" loading="lazy" decoding="async"></a>
+        </section>
+        <section class="sp-doc__part" id="tasks" aria-labelledby="tasks-h">
+          <h3 id="tasks-h">The Board and tasks</h3>
+          <p><a class="link sp-watch" href="#video-04"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.8v8.4L10 6z" fill="currentColor"/></svg><span>Watch: The Board and working on a task</span><span class="muted">0:58</span></a></p>
+          
+          <h4>The Board</h4>
+          <p>In Scrum the Board shows the running sprint's tasks; in Kanban, all tasks. Columns are statuses (To Do, In Progress, In Review, Done by default). <b>Drag a card</b> to change its status. A card shows its type and key, marks (blocked, carried over, Won't do), the assignee, the title, then priority, points, subtasks, a linked pull request and the milestone.</p>
+          <a class="sp-shot" href="guide/img/board.png" target="_blank" rel="noopener" aria-label="Open the screenshot full size: The Board of a running sprint"><img src="guide/img/board.png" alt="The Board of a running sprint" width="1440" height="900" loading="lazy" decoding="async"></a>
+          <p class="sp-tip"><b>Blocked or unfinished subtasks?</b> Moving a task that is blocked by another one, or that still has open subtasks, to Done asks you to confirm first.</p>
+          
+          <h4>Working on a task</h4>
+          <p>Click a card to open the task in a window, or open its <b>full page</b> (<b>Open full page</b>). Every field saves on its own as soon as you change it.</p>
+          <ul>
+            <li><b>Status</b> (top right), <b>Assignees</b>, <b>Priority</b>, <b>Type</b>, <b>Labels</b>, <b>Story points</b>, <b>Milestone</b>, and the <b>Start / Due dates</b>.</li>
+            <li><b>Description</b>: rich text with formatting, links, lists and @mentions.</li>
+            <li><b>Attachments</b>: drop files (up to 5 at a time, 20 MB each) or <b>Add from project files</b>.</li>
+            <li><b>Subtasks</b>: smaller pieces with their own status and people. A parent shows "2/3 done".</li>
+            <li><b>Dependencies</b>: <b>Add blocker</b> / <b>Add blocked task</b>. A task with an unfinished blocker is marked <b>Blocked</b>.</li>
+            <li><b>Watch</b>: get notified about changes to the task.</li>
+            <li><b>⋯ → Delete</b>: you can undo it right after.</li>
+          </ul>
+          <a class="sp-shot" href="guide/img/task-page.png" target="_blank" rel="noopener" aria-label="Open the screenshot full size: A task's full page"><img src="guide/img/task-page.png" alt="A task's full page" width="1440" height="900" loading="lazy" decoding="async"></a>
+          
+          <h4>Comments, mentions and history</h4>
+          <p>Under <b>Activity</b>, the <b>Comments</b> tab lets you discuss the task; type <kbd>@</kbd> to mention a person or team, who gets notified. Press <kbd>Ctrl</kbd> + <kbd>Enter</kbd> to post. The <b>History</b> tab lists every change: who, what and when.</p>
+          <a class="sp-shot" href="guide/img/task-activity.png" target="_blank" rel="noopener" aria-label="Open the screenshot full size: Dependencies, time tracking and comments"><img src="guide/img/task-activity.png" alt="Dependencies, time tracking and comments" width="1440" height="900" loading="lazy" decoding="async"></a>
+        </section>
+        <section class="sp-doc__part" id="kanban" aria-labelledby="kanban-h">
+          <h3 id="kanban-h">Kanban projects</h3>
+          <p><a class="link sp-watch" href="#video-09"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.8v8.4L10 6z" fill="currentColor"/></svg><span>Watch: Kanban, WIP limits and files</span><span class="muted">0:34</span></a></p>
+          <p>A Kanban project has no sprints: work flows across one board. Add a task in the <b>Add a task…</b> card at the top of the first column.</p>
+          <ul>
+            <li><b>WIP limits:</b> set a column's work-in-progress limit from its <b>⋯</b> menu or in <b>Settings → Board columns</b>. When a column has more cards than its limit, its count turns red ("3 / 2"). The limit is a warning only; moves are never blocked.</li>
+            <li><b>Columns:</b> add one with the <b>+</b> after the last column; rename, reorder or delete from a column's ⋯ menu.</li>
+          </ul>
+          <a class="sp-shot" href="guide/img/kanban.png" target="_blank" rel="noopener" aria-label="Open the screenshot full size: A Kanban board; In Progress is over its WIP limit of 2"><img src="guide/img/kanban.png" alt="A Kanban board; In Progress is over its WIP limit of 2" width="1440" height="900" loading="lazy" decoding="async"></a>
+        </section>
+        <section class="sp-doc__part" id="timeline" aria-labelledby="timeline-h">
+          <h3 id="timeline-h">Timeline and milestones</h3>
+          <p><a class="link sp-watch" href="#video-05"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.8v8.4L10 6z" fill="currentColor"/></svg><span>Watch: Timeline and milestones</span><span class="muted">0:39</span></a></p>
+          
+          <h4>The Timeline</h4>
+          <p>The <b>Timeline</b> tab draws every task that has dates as a bar. <b>Arrows</b> are dependencies, <b>diamonds</b> are milestones, and a blue line marks today.</p>
+          <ul>
+            <li><b>Day / Week / Month</b> zoom the chart; <b>Today</b> scrolls back to now.</li>
+            <li>The <b>sprint</b> selector shows the running sprint, another one, or all sprints.</li>
+            <li><b>Conflicts</b> are shown in red: a task that starts before its blocker ends, or ends after its milestone. Click the <b>N conflicts</b> button to list and jump to them.</li>
+            <li><b>N unscheduled</b> lists tasks without dates. Click a bar to open its task.</li>
+          </ul>
+          <a class="sp-shot" href="guide/img/timeline.png" target="_blank" rel="noopener" aria-label="Open the screenshot full size: The Timeline with a dependency conflict"><img src="guide/img/timeline.png" alt="The Timeline with a dependency conflict" width="1440" height="900" loading="lazy" decoding="async"></a>
+          
+          <h4>Milestones</h4>
+          <p>Create milestones on the Overview (<b>Milestones → Add</b>, Project Manager or Product Owner): a name, a target date and an optional description. Link tasks from a milestone's page (<b>Add tasks</b>) or from a task's <b>Milestone</b> field. A milestone is <b>Reached</b> when all its tasks are done, <b>Overdue</b> when its date passed with open tasks, and <b>Upcoming</b> otherwise.</p>
+          <a class="sp-shot" href="guide/img/milestone.png" target="_blank" rel="noopener" aria-label="Open the screenshot full size: A milestone's page with its tasks by status"><img src="guide/img/milestone.png" alt="A milestone's page with its tasks by status" width="1440" height="900" loading="lazy" decoding="async"></a>
+        </section>
+        <section class="sp-doc__part" id="time" aria-labelledby="time-h">
+          <h3 id="time-h">Logging time</h3>
+          <p>Log the time you spend on a task or subtask from its <b>Time tracking</b> card (<b>Log time</b>), or from a backlog row's <b>⋯ → Log time</b>.</p>
+          <ol>
+            <li>Type the time spent, e.g. <code>1h 30m</code>, <code>90m</code>, <code>2h</code> or <code>1.5h</code>.</li>
+            <li>Pick the date (today by default; not in the future) and add an optional note.</li>
+            <li>Click <b>Log time</b>. You can edit or delete your own entries later.</li>
+          </ol>
+          <p>Everyone sees the totals; only you see your own entries, except managers (Project Manager, Product Owner, Scrum Master), who can see everyone's under <b>All entries</b> and in the <b>Time</b> report. At most 24 hours can be logged per day.</p>
+          <a class="sp-shot" href="guide/img/log-time.png" target="_blank" rel="noopener" aria-label="Open the screenshot full size: Logging time on a task"><img src="guide/img/log-time.png" alt="Logging time on a task" width="1440" height="900" loading="lazy" decoding="async"></a>
+        </section>
+        <section class="sp-doc__part" id="reports" aria-labelledby="reports-h">
+          <h3 id="reports-h">Reports and exports</h3>
+          <p><a class="link sp-watch" href="#video-06"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.8v8.4L10 6z" fill="currentColor"/></svg><span>Watch: Reports and exports</span><span class="muted">0:45</span></a></p>
+          <p>The <b>Reports</b> tab has a card per report; each opens in a new browser tab. All numbers are calculated by the server, and reports refresh when you come back to the window.</p>
+          <a class="sp-shot" href="guide/img/reports.png" target="_blank" rel="noopener" aria-label="Open the screenshot full size: The Reports tab"><img src="guide/img/reports.png" alt="The Reports tab" width="1440" height="900" loading="lazy" decoding="async"></a>
+          <div class="sp-table" role="region" aria-label="Reports" tabindex="0"><table>
+            <tr><th scope="col">Report</th><th scope="col">What it answers</th><th scope="col">Projects</th></tr>
+            <tr><td><b>Progress</b></td><td>How much is done (by points or tasks), breakdowns by type, priority and assignee, what needs attention (overdue, blocked, conflicts), milestones and the weekly created vs. completed trend. Filter by dates, sprint and milestone.</td><td>Scrum, Kanban</td></tr>
+            <tr><td><b>Sprint</b></td><td>What a sprint committed, added, removed, completed and carried over, and whether the goal was met.</td><td>Scrum</td></tr>
+            <tr><td><b>Burndown</b></td><td>Work left in a sprint against the ideal line, in points or tasks: On track, Ahead or Behind.</td><td>Scrum</td></tr>
+            <tr><td><b>Velocity</b></td><td>Points committed and completed in the last sprints, with the average. Used to suggest sprint capacity.</td><td>Scrum</td></tr>
+            <tr><td><b>Time</b></td><td>Logged hours per person, task or day, with filters. Managers see everyone; others see their own time.</td><td>Scrum, Kanban</td></tr>
+            <tr><td><b>Workload history</b></td><td>Who was over 100% allocated in past weeks.</td><td>Scrum, Kanban</td></tr>
+          </table></div>
+          <a class="sp-shot" href="guide/img/report-progress.png" target="_blank" rel="noopener" aria-label="Open the screenshot full size: The Progress report"><img src="guide/img/report-progress.png" alt="The Progress report" width="1440" height="900" loading="lazy" decoding="async"></a>
+          <a class="sp-shot" href="guide/img/report-burndown.png" target="_blank" rel="noopener" aria-label="Open the screenshot full size: Burndown of the running sprint"><img src="guide/img/report-burndown.png" alt="Burndown of the running sprint" width="1440" height="900" loading="lazy" decoding="async"></a>
+          
+          <h4>Exporting a report</h4>
+          <ol>
+            <li>Open a report and set its filters.</li>
+            <li>Click <b>Export</b> and choose <b>PDF</b> (for reading and printing, with charts) or <b>CSV</b> (raw numbers for Excel or Google Sheets; a report with several tables comes as a ZIP of CSV files).</li>
+            <li>The file is made on the server and downloads when it is ready.</li>
+          </ol>
+          <p class="sp-tip"><b>Same data as the screen</b> An export contains exactly what you can see on the screen, with your filters. You can export up to 10 reports a minute.</p>
+        </section>
+        <section class="sp-doc__part" id="capacity" aria-labelledby="capacity-h">
+          <h3 id="capacity-h">Team capacity and project health</h3>
+          <p><a class="link sp-watch" href="#video-07"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.8v8.4L10 6z" fill="currentColor"/></svg><span>Watch: Allocations and workload</span><span class="muted">0:35</span></a></p>
+          <p><a class="link sp-watch" href="#video-08"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.8v8.4L10 6z" fill="currentColor"/></svg><span>Watch: Project health</span><span class="muted">0:21</span></a></p>
+          
+          <h4>Allocations</h4>
+          <p>An <b>allocation</b> is a person's planned share of time on the project (1–100%) for a period, or on one task. The Project Manager manages them on the <b>Allocations</b> page (from the Overview's <b>Team capacity</b> card).</p>
+          <ol>
+            <li>Click <b>Allocate</b> (or the <b>Allocate</b> link next to a person).</li>
+            <li>Choose the <b>person</b>, the <b>percent</b> and the <b>dates</b> (or "Until further notice").</li>
+            <li>Before you save, the window shows the person's total across all projects, for example "This project 60% + other projects 50% = 110%". Going over 100% is allowed but flagged.</li>
+          </ol>
+          <a class="sp-shot" href="guide/img/allocate-dialog.png" target="_blank" rel="noopener" aria-label="Open the screenshot full size: Allocating a person, with the load check"><img src="guide/img/allocate-dialog.png" alt="Allocating a person, with the load check" width="1440" height="900" loading="lazy" decoding="async"></a>
+          
+          <h4>Workload</h4>
+          <p>The <b>Workload</b> page shows everyone's total share per <b>week</b> or <b>day</b>: blue up to 80%, amber up to 100%, red when overallocated. Use <b>Earlier / Today / Later</b> to move in time. Other projects are counted but never named. Managers see everyone; developers see "My workload"; Viewers don't see it.</p>
+          <a class="sp-shot" href="guide/img/workload.png" target="_blank" rel="noopener" aria-label="Open the screenshot full size: The Workload page"><img src="guide/img/workload.png" alt="The Workload page" width="1440" height="900" loading="lazy" decoding="async"></a>
+          
+          <h4>Project health</h4>
+          <p>The <b>Status</b> card at the top of the Overview gives one label: <b>At risk</b> (red), <b>Needs attention</b> (amber) or <b>Healthy</b> (green). Hover the label for the reasons. Below it, each signal links to where you fix it:</p>
+          <ul>
+            <li><b>Overdue milestones</b> and a sprint that is <b>Behind</b> make a project <b>At risk</b>.</li>
+            <li><b>Overdue tasks</b>, <b>schedule conflicts</b> and <b>overallocated people</b> make it <b>Needs attention</b>.</li>
+          </ul>
+          <p>The same label is shown on the Projects page and on Home. Overallocated people are only shown to the Project Manager, Product Owner and Scrum Master.</p>
+        </section>
+        <section class="sp-doc__part" id="collab" aria-labelledby="collab-h">
+          <h3 id="collab-h">Chat, files and notifications</h3>
+          <p><a class="link sp-watch" href="#video-10"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.8v8.4L10 6z" fill="currentColor"/></svg><span>Watch: Chat and notifications</span><span class="muted">0:20</span></a></p>
+          <ul>
+            <li><b>Chat:</b> every project has a chat for its members, in the project's <b>Chat</b> tab and on the <b>Chats</b> page. Messages arrive live; mention people with <kbd>@</kbd>.</li>
+            <li><b>Files:</b> the <b>Files</b> tab holds documents that belong to the project. Click <b>Upload</b> or drop files. From a file's <b>⋯</b> menu you can download it, <b>attach it to tasks</b> (or to all tasks of a sprint), rename it, or delete it.</li>
+            <li><b>Notifications:</b> the bell shows assignments, mentions, comments, status changes and sprint news, live. Click one to open it, or <b>Mark all as read</b>. Choose what reaches you in the app and by email in <b>Settings → Notifications</b>.</li>
+          </ul>
+          <a class="sp-shot" href="guide/img/chat.png" target="_blank" rel="noopener" aria-label="Open the screenshot full size: A project's chat"><img src="guide/img/chat.png" alt="A project's chat" width="1440" height="900" loading="lazy" decoding="async"></a>
+          <a class="sp-shot" href="guide/img/files.png" target="_blank" rel="noopener" aria-label="Open the screenshot full size: The Files tab"><img src="guide/img/files.png" alt="The Files tab" width="1440" height="900" loading="lazy" decoding="async"></a>
+        </section>
+        <section class="sp-doc__part" id="settings" aria-labelledby="settings-h">
+          <h3 id="settings-h">Settings and integrations</h3>
+          <p><a class="link sp-watch" href="#video-11"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.8v8.4L10 6z" fill="currentColor"/></svg><span>Watch: Settings and integrations</span><span class="muted">0:43</span></a></p>
+          
+          <h4>Project settings</h4>
+          <ul>
+            <li><b>General:</b> name, description and logo.</li>
+            <li><b>People and access:</b> members and roles (see <a href="#projects">Projects and people</a>).</li>
+            <li><b>Board columns:</b> rename, reorder, set WIP limits, add or delete columns. A column's category (To do, In progress, Done) decides what counts as done.</li>
+            <li><b>Integrations:</b> GitHub and calendar (below).</li>
+            <li><b>Complete or archive:</b> see <a href="#lifecycle">Completing a project</a>.</li>
+          </ul>
+          <a class="sp-shot" href="guide/img/board-columns.png" target="_blank" rel="noopener" aria-label="Open the screenshot full size: Settings → Board columns"><img src="guide/img/board-columns.png" alt="Settings → Board columns" width="1440" height="900" loading="lazy" decoding="async"></a>
+          
+          <h4>GitHub</h4>
+          <p>Connect up to 5 GitHub repositories (Project Manager or workspace admin): <b>Install the GitHub App</b> the first time, or <b>I already installed it</b>, then pick the repository. From then on, branches, commits and pull requests that mention a task key (for example <code>MBA-12</code>) appear on that task, and its board card shows the latest pull request's state. With <b>auto-move</b> on, merging a pull request moves its tasks to Done.</p>
+          
+          <h4>Calendar feeds</h4>
+          <p>Click <b>Create link</b> to get a private calendar link with the project's sprints, milestones and task due dates, or your personal one ("My tasks") in your own Settings. Add it in Google Calendar under <b>Other calendars → From URL</b> (or in Outlook / Apple Calendar).</p>
+          <p class="sp-tip"><b>Keep the link private</b> Anyone with the link can see these dates. It is shown only once; to see it again, <b>Regenerate</b> it (the old link stops working). Calendar apps refresh it on their own schedule, which can take several hours.</p>
+          <a class="sp-shot" href="guide/img/integrations.png" target="_blank" rel="noopener" aria-label="Open the screenshot full size: Settings → Integrations"><img src="guide/img/integrations.png" alt="Settings → Integrations" width="1440" height="900" loading="lazy" decoding="async"></a>
+          
+          <h4>Your own settings</h4>
+          <p><b>Settings</b> at the bottom of the sidebar: your <b>profile picture</b>, <b>appearance</b> (Light, Dark or System), <b>notifications</b> (in-app and email per category) and your <b>calendar feeds</b>.</p>
+          <a class="sp-shot" href="guide/img/user-settings.png" target="_blank" rel="noopener" aria-label="Open the screenshot full size: Your personal Settings"><img src="guide/img/user-settings.png" alt="Your personal Settings" width="1440" height="900" loading="lazy" decoding="async"></a>
+        </section>
+        <section class="sp-doc__part" id="lifecycle" aria-labelledby="lifecycle-h">
+          <h3 id="lifecycle-h">Completing, archiving and handing over a project</h3>
+          <p><a class="link sp-watch" href="#video-12"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.8v8.4L10 6z" fill="currentColor"/></svg><span>Watch: Complete a project and hand it over</span><span class="muted">0:48</span></a></p>
+          
+          <h4>Completing a project</h4>
+          <ol>
+            <li>Go to <b>Settings → Complete or archive</b> and click <b>Complete project</b> (no sprint may be running).</li>
+            <li>Choose what happens to open tasks: <b>leave them as they are</b> (listed as not delivered) or <b>close them all as Won't do</b>.</li>
+            <li>Add <b>Lessons learned</b> and confirm.</li>
+          </ol>
+          <p>The project becomes <b>read-only</b>: everyone can still view it and download files, but nothing can be changed. A <b>closure summary</b> is saved and never changes: dates, people, delivered and not delivered work, sprint statistics, velocity and lessons learned. Open it from the project's <b>⋯ → Closure summary</b>.</p>
+          <a class="sp-shot" href="guide/img/complete-dialog.png" target="_blank" rel="noopener" aria-label="Open the screenshot full size: Completing a project"><img src="guide/img/complete-dialog.png" alt="Completing a project" width="1440" height="900" loading="lazy" decoding="async"></a>
+          
+          <h4>Handover package</h4>
+          <p>On the closure summary, click <b>Request export</b>. Sprintory builds a ZIP in the background with the closure summary (HTML and JSON), the tasks (CSV and JSON), comments, history and all files. You get a notification when it is ready; click <b>Download ZIP</b>. The download link works for 7 days.</p>
+          <a class="sp-shot" href="guide/img/closure.png" target="_blank" rel="noopener" aria-label="Open the screenshot full size: The closure summary and the handover export"><img src="guide/img/closure.png" alt="The closure summary and the handover export" width="1440" height="900" loading="lazy" decoding="async"></a>
+          
+          <h4>Archive, restore and reopen</h4>
+          <ul>
+            <li><b>Archive</b> (with an optional reason) hides a project from the project lists; find it under the <b>Archived</b> tab. It is read-only.</li>
+            <li><b>Restore</b> brings an archived project back to how it was.</li>
+            <li><b>Reopen</b> makes a completed project active and editable again. Completing it again saves a new summary; the earlier ones stay.</li>
+          </ul>
+        </section>
+        <section class="sp-doc__part" id="admin" aria-labelledby="admin-h">
+          <h3 id="admin-h">Workspace administration</h3>
+          <p><a class="link sp-watch" href="#video-13"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.8v8.4L10 6z" fill="currentColor"/></svg><span>Watch: Members, teams and the audit log</span><span class="muted">0:44</span></a></p>
+          <ul>
+            <li><b>Members</b> (from Home's ⋯ menu or the member count): everyone in the workspace. Admins change a person's workspace role (<b>Admin</b> or <b>Member</b>) from the dropdown.</li>
+            <li><b>Invite people:</b> enter email addresses (separated by commas or new lines) and click <b>Send invitations</b>. Invitations are valid for 7 days.</li>
+            <li><b>Teams:</b> named groups of members. <b>Create team</b>, then <b>Add people</b>. Add a whole team to a project from <b>People and access → Add team</b>.</li>
+            <li><b>Audit log</b> (admins): who did what and when: projects, members, roles, sprints, exports and more. Filter by person, action, project and dates.</li>
+            <li><b>Workspace settings</b>: the workspace's name and logo; archive the workspace to make it read-only.</li>
+          </ul>
+          <a class="sp-shot" href="guide/img/members.png" target="_blank" rel="noopener" aria-label="Open the screenshot full size: The Members page"><img src="guide/img/members.png" alt="The Members page" width="1440" height="900" loading="lazy" decoding="async"></a>
+          <a class="sp-shot" href="guide/img/audit.png" target="_blank" rel="noopener" aria-label="Open the screenshot full size: The audit log"><img src="guide/img/audit.png" alt="The audit log" width="1440" height="900" loading="lazy" decoding="async"></a>
+        </section>
+        <section class="sp-doc__part" id="permissions" aria-labelledby="permissions-h">
+          <h3 id="permissions-h">Who can do what</h3>
+          <p>Rights per project role. A person with several roles has all of their rights. Workspace admins can also manage any project's settings, members, allocations and integrations.</p>
+          <div class="sp-table" role="region" aria-label="Rights per role" tabindex="0"><table>
+            <tr><th scope="col">Action</th><th scope="col" class="c">Project Manager</th><th scope="col" class="c">Product Owner</th><th scope="col" class="c">Scrum Master</th><th scope="col" class="c">Developer</th><th scope="col" class="c">Viewer</th></tr>
+            <tr><td>View the project, tasks, board, timeline, reports</td><td class="c">✓<span class="sp-sr"> yes</span></td><td class="c">✓<span class="sp-sr"> yes</span></td><td class="c">✓<span class="sp-sr"> yes</span></td><td class="c">✓<span class="sp-sr"> yes</span></td><td class="c">✓<span class="sp-sr"> yes</span></td></tr>
+            <tr><td>Create and edit tasks, move cards, comment</td><td class="c">✓<span class="sp-sr"> yes</span></td><td class="c">✓<span class="sp-sr"> yes</span></td><td class="c">✓<span class="sp-sr"> yes</span></td><td class="c">✓<span class="sp-sr"> yes</span></td><td class="c">–<span class="sp-sr"> no</span></td></tr>
+            <tr><td>Log time, add dependencies, link tasks to milestones</td><td class="c">✓<span class="sp-sr"> yes</span></td><td class="c">✓<span class="sp-sr"> yes</span></td><td class="c">✓<span class="sp-sr"> yes</span></td><td class="c">✓<span class="sp-sr"> yes</span></td><td class="c">–<span class="sp-sr"> no</span></td></tr>
+            <tr><td>Order the backlog</td><td class="c">–<span class="sp-sr"> no</span></td><td class="c">✓<span class="sp-sr"> yes</span></td><td class="c">–<span class="sp-sr"> no</span></td><td class="c">–<span class="sp-sr"> no</span></td><td class="c">–<span class="sp-sr"> no</span></td></tr>
+            <tr><td>Plan, start and complete sprints</td><td class="c">–<span class="sp-sr"> no</span></td><td class="c">–<span class="sp-sr"> no</span></td><td class="c">✓<span class="sp-sr"> yes</span></td><td class="c">–<span class="sp-sr"> no</span></td><td class="c">–<span class="sp-sr"> no</span></td></tr>
+            <tr><td>Cancel a sprint</td><td class="c">✓<span class="sp-sr"> yes</span></td><td class="c">✓<span class="sp-sr"> yes</span></td><td class="c">–<span class="sp-sr"> no</span></td><td class="c">–<span class="sp-sr"> no</span></td><td class="c">–<span class="sp-sr"> no</span></td></tr>
+            <tr><td>Create milestones, edit the charter</td><td class="c">✓<span class="sp-sr"> yes</span></td><td class="c">✓<span class="sp-sr"> yes</span></td><td class="c">–<span class="sp-sr"> no</span></td><td class="c">–<span class="sp-sr"> no</span></td><td class="c">–<span class="sp-sr"> no</span></td></tr>
+            <tr><td>Run retrospectives (create, close, actions)</td><td class="c">✓<span class="sp-sr"> yes</span></td><td class="c">✓<span class="sp-sr"> yes</span></td><td class="c">✓<span class="sp-sr"> yes</span></td><td class="c">add cards, vote</td><td class="c">–<span class="sp-sr"> no</span></td></tr>
+            <tr><td>See everyone's time and allocations</td><td class="c">✓<span class="sp-sr"> yes</span></td><td class="c">✓<span class="sp-sr"> yes</span></td><td class="c">✓<span class="sp-sr"> yes</span></td><td class="c">own only</td><td class="c">–<span class="sp-sr"> no</span></td></tr>
+            <tr><td>Manage allocations</td><td class="c">✓<span class="sp-sr"> yes</span></td><td class="c">–<span class="sp-sr"> no</span></td><td class="c">–<span class="sp-sr"> no</span></td><td class="c">–<span class="sp-sr"> no</span></td><td class="c">–<span class="sp-sr"> no</span></td></tr>
+            <tr><td>Project settings, members, roles, board columns</td><td class="c">✓<span class="sp-sr"> yes</span></td><td class="c">–<span class="sp-sr"> no</span></td><td class="c">–<span class="sp-sr"> no</span></td><td class="c">–<span class="sp-sr"> no</span></td><td class="c">–<span class="sp-sr"> no</span></td></tr>
+            <tr><td>Connect GitHub</td><td class="c">✓<span class="sp-sr"> yes</span></td><td class="c">–<span class="sp-sr"> no</span></td><td class="c">–<span class="sp-sr"> no</span></td><td class="c">–<span class="sp-sr"> no</span></td><td class="c">–<span class="sp-sr"> no</span></td></tr>
+            <tr><td>Create a calendar feed</td><td class="c">✓<span class="sp-sr"> yes</span></td><td class="c">✓<span class="sp-sr"> yes</span></td><td class="c">✓<span class="sp-sr"> yes</span></td><td class="c">✓<span class="sp-sr"> yes</span></td><td class="c">–<span class="sp-sr"> no</span></td></tr>
+            <tr><td>Complete, reopen, archive, restore the project</td><td class="c">✓<span class="sp-sr"> yes</span></td><td class="c">–<span class="sp-sr"> no</span></td><td class="c">–<span class="sp-sr"> no</span></td><td class="c">–<span class="sp-sr"> no</span></td><td class="c">–<span class="sp-sr"> no</span></td></tr>
+          </table></div>
+        </section>
+        <section class="sp-doc__part" id="faq" aria-labelledby="faq-h">
+          <h3 id="faq-h">Common questions</h3>
+          <h4>Why can't I change anything in a project?</h4>
+          <p>Either your role is <b>Viewer</b>, or the project is <b>completed</b> or <b>archived</b> (a banner under the tabs says so), or the whole workspace is archived. A Project Manager can reopen or restore it.</p>
+          <h4>Why is a task marked "Blocked"?</h4>
+          <p>Another task that blocks it isn't done yet. See the task's <b>Dependencies</b> section; the blocker's key links to it.</p>
+          <h4>Why don't I see the Backlog or Sprints tab?</h4>
+          <p>The project is a <b>Kanban</b> project; those tabs exist only in Scrum projects.</p>
+          <h4>Why is the "Overallocated people" row missing on the Status card?</h4>
+          <p>It is only shown to the Project Manager, Product Owner and Scrum Master; for everyone else it doesn't affect the label either.</p>
+          <h4>My calendar doesn't show a change yet.</h4>
+          <p>Calendar apps download the feed on their own schedule; Google Calendar can take up to a day. Nothing needs to be done.</p>
+          <h4>I lost my calendar link.</h4>
+          <p>It can't be shown again. Click <b>Regenerate link</b> and add the new link to your calendar; the old one stops working.</p>
+          <h4>Where can I watch all the videos?</h4>
+          <p>All 13 are at the <a href="#videos">top of this page</a>.</p>
+        </section>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer closing footer--dark ground-inverse" id="contact" aria-labelledby="close-h">
+  <div class="wrap">
+    <div class="closing__cta close--type">
+      <div class="section-head">
+        <h2 id="close-h">Start your next sprint in Sprintory</h2>
+        <p class="t-small muted">Sign up with email or Google, then invite your team.</p>
+      </div>
+      <a class="btn btn--primary btn--xl btn--wide" href="/register">Create your workspace<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+    </div>
+    <div class="closing__links">
+      <div class="grid">
+        <div class="span-4 stack-4">
+          <a class="nav__logo" href="index.html"><span class="mark sp-mark" aria-hidden="true"></span>Sprintory</a>
+          <p class="footer__lede">Project management for Scrum and Kanban teams.</p>
+        </div>
+        <div class="span-2 footer__col"><h3>Product</h3><ul><li><a href="index.html#board">Backlog</a></li><li><a href="index.html#scrum">Board</a></li><li><a href="how-to-use.html">How to use</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Scrum</h3><ul><li><a href="index.html#scrum">Sprints</a></li><li><a href="index.html#methods">Roles</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>AI</h3><ul><li><a href="index.html#ai">Sprint plans</a></li><li><a href="index.html#ai">Estimates</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Reports</h3><ul><li><a href="index.html#tour">Burndown</a></li><li><a href="index.html#faq">Questions</a></li><li><a href="/login">Log in</a></li></ul></div>
+      </div>
+      <div class="footer__legal">
+        <span>&copy; 2026 Sprintory</span>
+        <span>Product names and logos are trademarks of their owners.</span>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script type="module" src="assets/system.js"></script>
+<script type="module" src="assets/motion/motion.js"></script>
+<script>
+(() => {
+  // what each video shows, and its moments as [second, name]. The title, length, file and poster are in the list's row.
+  const VIDEOS = {
+    "01": { about: "Sign in, then find your way through Home, the sidebar, search and notifications.", moments: [[2, "Sign in"], [10, "Pick a workspace"], [15, "Your Home page"], [19, "The sidebar"], [30, "Search with Ctrl + K"], [35, "Notifications"], [39, "Light and dark mode"], [43, "Account menu"]] },
+    "02": { about: "Name a project, choose Scrum or Kanban, then add people and set their roles.", moments: [[3, "The Projects page"], [11, "Create a project"], [17, "The project key"], [27, "The Overview"], [34, "Add people"], [46, "Change a role"]] },
+    "03": { about: "Fill the backlog, plan a sprint, hold the retrospective and complete the sprint.", moments: [[3, "The Backlog"], [10, "Add a task"], [18, "Plan a sprint"], [23, "Open or move a task"], [31, "The Sprints tab"], [36, "Ended sprints"], [39, "The retrospective"], [49, "Vote on cards"], [53, "Complete a sprint"]] },
+    "04": { about: "Move cards, open a task, comment with a mention and log your time.", moments: [[3, "The Board"], [6, "Move a card"], [10, "Open a task"], [23, "The full page"], [27, "Subtasks"], [29, "Dependencies"], [34, "Comments and mentions"], [44, "History"], [47, "Log time"]] },
+    "05": { about: "Read the bars, arrows and conflicts, then follow a milestone to its tasks.", moments: [[3, "The Timeline"], [12, "Zoom"], [20, "Conflicts"], [25, "Choose a sprint"], [29, "Milestones"], [35, "A milestone's page"]] },
+    "06": { about: "See what each of the six reports answers, then export one as PDF or CSV.", moments: [[2, "The Reports tab"], [9, "Progress"], [14, "Sprint"], [18, "Burndown"], [23, "Velocity"], [28, "Time"], [31, "Workload history"], [35, "Export a report"]] },
+    "07": { about: "Plan each person's share of time and spot who has too much.", moments: [[3, "Team capacity"], [8, "The Allocations page"], [13, "Allocate a person"], [25, "The Workload page"]] },
+    "08": { about: "Read the health label, the risks behind it and where to fix each one.", moments: [[2, "The Status card"], [8, "Follow a risk"], [14, "Overdue tasks"], [17, "Health on other pages"]] },
+    "09": { about: "Run a Kanban board with a WIP limit and share files with the project.", moments: [[4, "A Kanban board"], [13, "Add a task"], [19, "Move a task"], [22, "Project files"], [28, "Attach a file to tasks"]] },
+    "10": { about: "Write in the project chat, mention a person and read your notifications.", moments: [[2, "The project chat"], [13, "The Chats page"], [16, "Notifications"]] },
+    "11": { about: "Set up board columns, GitHub and a calendar link, then your own preferences.", moments: [[4, "Project settings"], [10, "Board columns"], [17, "GitHub"], [26, "Calendar link"], [31, "Your own settings"], [39, "Notification choices"]] },
+    "12": { about: "Close a finished project, read its summary and download the handover ZIP.", moments: [[3, "Complete a project"], [16, "The closure summary"], [23, "The handover ZIP"], [34, "Archive and restore"]] },
+    "13": { about: "Invite people, group them into teams and see who changed what.", moments: [[4, "Members and roles"], [12, "Invite people"], [21, "Teams"], [40, "The audit log"]] }
+  };
+  const $ = (id) => document.getElementById(id);
+  const player = $("player");
+  const video = player.querySelector("video");
+  const rows = [...document.querySelectorAll("[data-video]")];
+  const title = (row) => row.querySelector("span").textContent;
+  const clock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+  const wide = matchMedia("(min-width: 1024px)");
+
+  // the rows' ids are for the page without this script; here the player is what #video-03 leads to
+  rows.forEach((r) => r.parentElement.removeAttribute("id"));
+
+  const play = () => video.play().catch(() => {}); // refused by the browser: its own play button is there
+  const seek = (s) => {
+    // before the first play there is no length yet, so the jump waits for it
+    if (video.readyState > 0) video.currentTime = s;
+    else video.addEventListener("loadedmetadata", () => { video.currentTime = s; }, { once: true });
+    play();
+  };
+
+  const select = (id) => {
+    const row = rows.find((r) => r.dataset.video === id);
+    if (!row) return false;
+    if (video.getAttribute("src") !== row.getAttribute("href")) {
+      video.poster = row.dataset.poster;
+      video.src = row.getAttribute("href");
+    }
+    rows.forEach((r) => (r === row ? r.setAttribute("aria-current", "true") : r.removeAttribute("aria-current")));
+    $("now-h").textContent = title(row);
+    $("now-about").textContent = VIDEOS[id]?.about ?? "";
+    const moments = VIDEOS[id]?.moments ?? [];
+    $("now-moments").hidden = !moments.length;
+    $("now-moments").querySelector("ol").replaceChildren(...moments.map(([s, name]) => {
+      const li = document.createElement("li");
+      const button = document.createElement("button");
+      const time = document.createElement("span");
+      button.type = "button";
+      time.textContent = clock(s);
+      button.append(time, name);
+      button.addEventListener("click", () => { seek(s); show(); });
+      li.append(button);
+      return li;
+    }));
+    const next = rows[rows.indexOf(row) + 1];
+    $("now-next").hidden = !next;
+    if (next) {
+      const link = $("now-next").firstElementChild;
+      link.href = `#video-${next.dataset.video}`;
+      link.textContent = `Next: ${title(next)}`;
+    }
+    return true;
+  };
+
+  // bring the player into view only when it isn't there already
+  const show = () => {
+    const box = video.getBoundingClientRect();
+    if (box.top < 72 || box.bottom > innerHeight) player.scrollIntoView();
+  };
+  const idOf = (hash) => hash.match(/^#video-(\w+)$/)?.[1];
+
+  // a row, "Watch" in the guide and "Next": the video plays, and its address goes into the url (Back returns to the text)
+  document.addEventListener("click", (e) => {
+    const link = e.target.closest("a[data-video], a[href^='#video-']");
+    if (!link || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    const id = link.dataset.video ?? idOf(link.hash);
+    if (!select(id)) return;
+    e.preventDefault();
+    if (location.hash !== `#video-${id}`) {
+      history.replaceState({ y: scrollY }, "");
+      history.pushState(null, "", `#video-${id}`);
+    }
+    show();
+    if (!link.dataset.video) video.focus({ preventScroll: true });
+    play();
+  });
+
+  // a url with #video-03 has that video chosen and in view, never playing by itself;
+  // Back returns to where the reader was when they opened a video
+  const fromUrl = () => {
+    const chosen = select(idOf(location.hash));
+    if (history.state?.y !== undefined) scrollTo(0, history.state.y);
+    else if (chosen) show();
+    return chosen;
+  };
+  addEventListener("popstate", fromUrl);
+
+  // the contents and the moments are open where there's room, folded on a phone
+  const fold = () => { $("toc").open = wide.matches; };
+  fold();
+  wide.addEventListener("change", fold);
+  $("now-moments").open = matchMedia("(min-width: 768px)").matches;
+  $("toc").addEventListener("click", (e) => {
+    if (!wide.matches && e.target.closest("a")) $("toc").open = false;
+  });
+
+  // mark the part being read
+  const links = new Map([...document.querySelectorAll("#toc a")].map((a) => [a.hash.slice(1), a]));
+  const spy = new IntersectionObserver((entries) => {
+    const hit = entries.find((entry) => entry.isIntersecting);
+    if (!hit) return;
+    links.forEach((a, id) => (id === hit.target.id ? a.setAttribute("aria-current", "true") : a.removeAttribute("aria-current")));
+  }, { rootMargin: "-20% 0px -75% 0px" });
+  links.forEach((_, id) => spy.observe($(id)));
+
+  if (!fromUrl()) select(rows[0].dataset.video);
+})();
+</script>
+</body>
+</html>
