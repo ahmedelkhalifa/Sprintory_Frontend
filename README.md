@@ -97,7 +97,8 @@ The unit tests cover pure helpers only. **There are no component, browser or end
 
 | | |
 | --- | --- |
-| [docs/README.md](docs/README.md) | Documentation index, status words, known gaps |
+| [docs/overview.md](docs/overview.md) | **Start here:** what Sprintory is and its core ideas, in plain language |
+| [docs/README.md](docs/README.md) | Documentation index |
 | [docs/architecture.md](docs/architecture.md) | Providers, routing, guards, state, real-time |
 | [docs/authentication.md](docs/authentication.md) | Sign-up, sign-in, sessions, invitations |
 | [docs/api-integration.md](docs/api-integration.md) | Client, API modules, errors, files |
