@@ -1,6 +1,6 @@
 import api from "./client";
 
-// The Assistant's chat (PMP-199, backend docs/ai-docs.md §14.2-§14.4; summary in dev-docs/assistant.md).
+// The Assistant's chat (PMP-199, backend docs/ai-docs.md; see docs/features/assistant-and-ai.md).
 // Conversations are private: the backend lists and opens only the caller's own, in this project, and answers 404 for
 // anyone else's id (a PM's or admin's too) and for an expired one. Project members with VIEW_WORK only, Viewers included.
 

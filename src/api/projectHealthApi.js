@@ -1,6 +1,6 @@
 import api from "./client";
 
-// Project health (R24, PMP-57), see the backend's docs/project-health-docs.md (summary in dev-docs/project-health.md).
+// Project health (R24, PMP-57), see the backend's docs/project-health-docs.md (see docs/features/reporting-and-analytics.md).
 // Nothing is stored: the backend works out the label and the four signals on every request, with the same code as
 // the Timeline, Workload, Milestones and Burndown pages. Project members only; a workspace admin outside gets 404.
 

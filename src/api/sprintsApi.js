@@ -1,7 +1,7 @@
 import api from "./client";
 import { MAX_PAGE_SIZE, readAllPages } from "../utils/page";
 
-// Sprints of a Scrum project (backend sprints-docs.md, R14/R15; summary in dev-docs/sprints.md).
+// Sprints of a Scrum project (backend sprints-docs.md, R14/R15; see docs/features/boards-and-sprints.md).
 // Reading needs VIEW_WORK, every change MANAGE_SPRINTS (the Scrum Master). A sprint is PLANNED, ACTIVE, COMPLETED or
 // CANCELLED; an ended one is read-only. Its `taskIds` are its top-level tasks in sprint order.
 
