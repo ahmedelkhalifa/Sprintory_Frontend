@@ -3,9 +3,7 @@ import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { Box, CircularProgress } from "@mui/material";
 import { invitePath, pendingInvite } from "../../utils/invitation";
-
-// the landing page is public/welcome/index.html, served as a plain file, so it needs a full page load
-const LANDING_PATH = "/welcome/index.html";
+import { LANDING_PATH } from "../../utils/landing";
 
 const LandingRedirect = () => {
   useEffect(() => {

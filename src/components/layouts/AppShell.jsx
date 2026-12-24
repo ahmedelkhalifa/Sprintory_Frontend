@@ -8,7 +8,7 @@ import {
 } from "@mui/material";
 import {
   HomeOutlined, FolderOpenOutlined, HistoryOutlined, GroupOutlined, SettingsOutlined,
-  LogoutOutlined, MenuRounded, MenuOpenRounded, ChatBubbleOutlineOutlined,
+  HelpOutlineOutlined, LogoutOutlined, MenuRounded, MenuOpenRounded, ChatBubbleOutlineOutlined,
 } from "@mui/icons-material";
 import Logo from "../general/Logo";
 import GlobalSearch from "../search/GlobalSearch";
@@ -17,6 +17,7 @@ import { useWorkspaces } from "../../context/WorkspaceContext";
 import UndoDeleteProvider from "../../context/UndoDeleteProvider";
 import AskRin from "../assistant/rin/AskRin";
 import UserAvatar from "../general/UserAvatar";
+import { HOW_TO_USE_PATH } from "../../utils/landing";
 import { isWorkspaceAdmin, workspacePath } from "../../utils/workspace";
 import { HEADER_HEIGHT, SHELL_EASE, SIDEBAR_RAIL_WIDTH, SIDEBAR_WIDTH, TOP_BAR_BUTTON_SX } from "../../theme/layout";
 import { hoverTransition, pressable } from "../../theme/motion";
@@ -271,6 +272,19 @@ const AppShell = () => {
               )}
             </Box>
             <Divider />
+            {/* the videos and the guide, a page outside the app: a new tab keeps the work open beside it */}
+            <MenuItem
+              component="a"
+              href={HOW_TO_USE_PATH}
+              target="_blank"
+              rel="noopener"
+              onClick={() => setUserMenuAnchor(null)}
+            >
+              <ListItemIcon>
+                <HelpOutlineOutlined fontSize="small" />
+              </ListItemIcon>
+              How to use
+            </MenuItem>
             <MenuItem onClick={handleLogout}>
               <ListItemIcon>
                 <LogoutOutlined fontSize="small" />
