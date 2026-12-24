@@ -1,6 +1,6 @@
 import api from "./client";
 
-// The Assistant's insights (R32–R37, PMP-192), see the backend's docs/ai-docs.md (summary in dev-docs/assistant.md).
+// The Assistant's insights (R32–R37, PMP-192), see the backend's docs/ai-docs.md (see docs/features/assistant-and-ai.md).
 // Nothing is stored but the caller's own dismissals: the backend works the insights out on every request.
 // Project members with VIEW_WORK only; anyone else, a workspace admin outside the project too, gets 404.
 

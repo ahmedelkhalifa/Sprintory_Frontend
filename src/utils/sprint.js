@@ -1,7 +1,7 @@
 import { projectTabPath } from "./project.js";
 import { formatEstimate, sumEstimates } from "./task.js";
 
-// Pure helpers for sprints (backend sprints-docs.md; summary in dev-docs/sprints.md).
+// Pure helpers for sprints (backend sprints-docs.md; see docs/features/boards-and-sprints.md).
 
 // the answer the Scrum Master gives when completing a sprint (sprints-docs §2, `goalAchieved`)
 export const GOAL_ACHIEVED = [
